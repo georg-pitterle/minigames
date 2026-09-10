@@ -6,8 +6,13 @@ import type { Renderer } from './renderer'
 import { createRenderer } from './renderer'
 
 export interface Scene {
-  /** Gibt eine Szene zurück, um zu wechseln — sonst nichts. */
-  // biome-ignore lint/suspicious/noConfusingVoidType: contract specifies `Scene | void`, not `| undefined`
+  /**
+   * Gibt eine Szene zurück, um zu wechseln — sonst nichts.
+   *
+   * `void` statt `undefined`, damit eine Szene, die nie wechselt, ihr `update` als `: void`
+   * deklarieren darf. Mit `Scene | undefined` wäre genau diese Implementierung nicht zuweisbar.
+   */
+  // biome-ignore lint/suspicious/noConfusingVoidType: siehe Kommentar oben, `void` hält `update(): void` zuweisbar
   update(dt: number, input: InputState): Scene | void
   render(g: Renderer, alpha: number): void
 }
