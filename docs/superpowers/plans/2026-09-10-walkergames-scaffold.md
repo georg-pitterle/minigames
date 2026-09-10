@@ -265,6 +265,12 @@ describe('advance', () => {
     expect(result.steps).toBe(5)
     expect(result.remainder).toBe(0)
   })
+
+  it('behält die Zeit, wenn keine Schritte erlaubt sind', () => {
+    const result = advance(0, STEP * 10, STEP, 0)
+    expect(result.steps).toBe(0)
+    expect(result.remainder).toBeCloseTo(STEP * 10)
+  })
 })
 ```
 
@@ -299,7 +305,8 @@ export function advance(
     steps += 1
   }
 
-  if (steps === maxSteps && remainder >= stepMs) {
+  // maxSteps === 0 hieße sonst: verstrichene Zeit verwerfen, ohne je zu updaten.
+  if (maxSteps > 0 && steps === maxSteps && remainder >= stepMs) {
     remainder = 0
   }
 
@@ -310,7 +317,7 @@ export function advance(
 - [ ] **Step 5: Test laufen lassen, Erfolg prüfen**
 
 Run: `npm test -- loop`
-Expected: PASS, 5 Tests.
+Expected: PASS, 6 Tests.
 
 - [ ] **Step 6: Fehlschlagenden Test für `runLoop` schreiben**
 
@@ -395,6 +402,31 @@ describe('runLoop', () => {
     loop.stop()
     expect(fake.pending).toBe(false)
   })
+
+  it('bricht den laufenden Frame ab, wenn update stop aufruft', () => {
+    const fake = createFakeScheduler()
+    let updates = 0
+    let renders = 0
+
+    const loop = runLoop({
+      tickRate: 60,
+      update: () => {
+        updates += 1
+        loop.stop()
+      },
+      render: () => {
+        renders += 1
+      },
+      scheduler: fake.scheduler,
+    })
+
+    fake.frame(0)
+    fake.frame(STEP * 2)
+
+    expect(updates).toBe(1)
+    expect(renders).toBe(1)
+    expect(fake.pending).toBe(false)
+  })
 })
 ```
 
@@ -410,7 +442,7 @@ Expected: FAIL — "runLoop is not a function".
 An `packages/core/src/loop.ts` anhängen:
 
 ```ts
-export type Scheduler = {
+export interface Scheduler {
   requestFrame(cb: (timeMs: number) => void): number
   cancelFrame(id: number): void
 }
@@ -449,7 +481,9 @@ export function runLoop(options: LoopOptions): LoopHandle {
     const { steps, remainder } = advance(accumulator, frameTime, stepMs, maxStepsPerFrame)
     accumulator = remainder
 
-    for (let i = 0; i < steps; i += 1) update(dt)
+    // stop() darf mitten im Frame greifen: keine weiteren Updates, kein Render, kein Nachlegen.
+    for (let i = 0; i < steps && running; i += 1) update(dt)
+    if (!running) return
     render(accumulator / stepMs)
 
     frameId = scheduler.requestFrame(frame)
@@ -469,7 +503,7 @@ export function runLoop(options: LoopOptions): LoopHandle {
 - [ ] **Step 9: Test laufen lassen, Erfolg prüfen**
 
 Run: `npm test -- loop`
-Expected: PASS, 8 Tests.
+Expected: PASS, 10 Tests.
 
 - [ ] **Step 10: Öffentliche API anlegen**
 
