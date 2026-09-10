@@ -1102,6 +1102,40 @@ describe('createScoreStore', () => {
     storage.setItem(KEY, JSON.stringify({ snake: 'viele' }))
     expect(createScoreStore(storage).best('snake')).toBe(0)
   })
+
+  it('ignoriert ein gespeichertes Array', () => {
+    storage.setItem(KEY, JSON.stringify([1, 2, 3]))
+    expect(createScoreStore(storage).best('snake')).toBe(0)
+  })
+
+  it('ignoriert einen gespeicherten Skalar', () => {
+    storage.setItem(KEY, JSON.stringify(42))
+    expect(createScoreStore(storage).best('snake')).toBe(0)
+  })
+
+  it('liefert 0, wenn schon der Lesezugriff wirft', () => {
+    const blocked: Storage = {
+      ...createMemoryStorage(),
+      getItem: () => {
+        throw new Error('Storage gesperrt')
+      },
+    }
+
+    expect(createScoreStore(blocked).best('snake')).toBe(0)
+  })
+
+  it('zählt den Punktestand, auch wenn das Schreiben wirft', () => {
+    const readOnly: Storage = {
+      ...createMemoryStorage(),
+      setItem: () => {
+        throw new Error('Speicher voll')
+      },
+    }
+    const store = createScoreStore(readOnly)
+
+    expect(store.submit('snake', 9)).toBe(9)
+    expect(store.best('snake')).toBe(0)
+  })
 })
 ```
 
@@ -1123,10 +1157,10 @@ export type ScoreStore = {
 type ScoreTable = Record<string, number>
 
 function read(storage: Storage): ScoreTable {
-  const raw = storage.getItem(STORAGE_KEY)
-  if (raw === null) return {}
-
   try {
+    const raw = storage.getItem(STORAGE_KEY)
+    if (raw === null) return {}
+
     const parsed: unknown = JSON.parse(raw)
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {}
 
@@ -1136,6 +1170,8 @@ function read(storage: Storage): ScoreTable {
     }
     return table
   } catch {
+    // Der Zugriff auf Storage kann ganz gesperrt sein (Sandbox, Privatsphäre-Einstellungen),
+    // nicht nur der Inhalt beschädigt. Deshalb liegt auch getItem im try.
     return {}
   }
 }
@@ -1169,7 +1205,7 @@ export function createScoreStore(storage: Storage = localStorage): ScoreStore {
 - [ ] **Step 4: Tests laufen lassen, Erfolg prüfen**
 
 Run: `npm test -- storage`
-Expected: PASS, 6 Tests.
+Expected: PASS, 10 Tests.
 
 - [ ] **Step 5: Exporte ergänzen**
 
