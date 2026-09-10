@@ -16,7 +16,7 @@
 - `@walker/core` hat **keine** Laufzeit-Abhängigkeiten.
 - Spiele importieren nie andere Spiele; geteilt wird nur über `@walker/core`.
 - Spiellogik ist rein: bekommt `dt` und `InputState`, gibt neuen Zustand zurück. Kein `Date.now()`, kein ungeseedetes `Math.random()`, kein Canvas-Zugriff in Logik-Modulen. Zufall wird als `rng: () => number` hineingereicht.
-- Benannte Exporte, keine Default-Exporte. `type` für Datenformen, `interface` nur für implementierbare Verträge.
+- Benannte Exporte, keine Default-Exporte. Ausnahme: Framework-Configdateien (`vite.config.ts`, `vitest.config.ts`), die vom Werkzeug per Default-Export geladen werden. `type` für Datenformen, `interface` nur für implementierbare Verträge.
 - Kein E2E-Testing, kein Screenshot-Testing.
 - `npm run verify` (typecheck + check + test) muss vor jedem Commit grün sein.
 - Jede AGENTS.md bleibt unter 150 Zeilen.
@@ -2168,7 +2168,8 @@ Bewusst ohne Spiel-Engine. Klingt eine Aufgabe nach Phaser oder PixiJS: erst fra
 
 ## Code-Style
 
-Benannte Exporte, keine Default-Exporte. `type` für Datenformen, `interface` nur für
+Benannte Exporte, keine Default-Exporte — außer in `vite.config.ts` und `vitest.config.ts`,
+die die Werkzeuge per Default-Export laden. `type` für Datenformen, `interface` nur für
 Verträge, die implementiert werden (`Scene`). Formatierung macht Biome — nicht von Hand.
 
 ​```ts
