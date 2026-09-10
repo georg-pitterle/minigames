@@ -754,7 +754,7 @@ export function createInput(options: { keyboard?: EventTarget; touch?: EventTarg
 - [ ] **Step 4: Tests laufen lassen, Erfolg prüfen**
 
 Run: `npm test -- input`
-Expected: PASS, 7 Tests.
+Expected: PASS, 8 Tests.
 
 - [ ] **Step 5: Exporte ergänzen**
 
