@@ -2251,6 +2251,16 @@ Jede Änderung an einem Export trifft alle Spiele.
 - Kein `console.log` in `update`- oder `render`-Pfaden. Die laufen 60-mal pro Sekunde.
 - `Math.random()` und `Date.now()` nicht aufrufen. Beides wird von außen hineingereicht.
 
+## Zusagen der Input-API
+
+- `createInput({ keyboard: window })` ruft für **jede** gemappte Taste `preventDefault()` auf,
+  ungeachtet des Event-Ziels. Gewollt: Pfeiltasten und Leertaste sollen die Seite nicht scrollen.
+  Preis: Eine Spielseite darf kein Textfeld enthalten. Braucht ein Spiel eines (Namenseingabe),
+  muss `createInput` vorher um eine Zielprüfung erweitert werden — nicht das Textfeld um einen Workaround.
+- `snapshot()` genau einmal pro Update-Schritt aufrufen. Der zweite Aufruf im selben Schritt
+  verliert alle Taps, weil `snapshot()` die Tap-Menge leert.
+- Ein zweiter Finger setzt den Swipe-Ursprung neu. Multitouch-Gesten sind nicht vorgesehen.
+
 ## Tests
 
 Reine Logik wird getestet: `advance`, `ActionTracker`, `keyToAction`, `swipeToAction`,
