@@ -62,4 +62,38 @@ describe('createScoreStore', () => {
     storage.setItem(KEY, JSON.stringify({ snake: 'viele' }))
     expect(createScoreStore(storage).best('snake')).toBe(0)
   })
+
+  it('ignoriert ein gespeichertes Array', () => {
+    storage.setItem(KEY, JSON.stringify([1, 2, 3]))
+    expect(createScoreStore(storage).best('snake')).toBe(0)
+  })
+
+  it('ignoriert einen gespeicherten Skalar', () => {
+    storage.setItem(KEY, JSON.stringify(42))
+    expect(createScoreStore(storage).best('snake')).toBe(0)
+  })
+
+  it('liefert 0, wenn schon der Lesezugriff wirft', () => {
+    const blocked: Storage = {
+      ...createMemoryStorage(),
+      getItem: () => {
+        throw new Error('Storage gesperrt')
+      },
+    }
+
+    expect(createScoreStore(blocked).best('snake')).toBe(0)
+  })
+
+  it('zählt den Punktestand, auch wenn das Schreiben wirft', () => {
+    const readOnly: Storage = {
+      ...createMemoryStorage(),
+      setItem: () => {
+        throw new Error('Speicher voll')
+      },
+    }
+    const store = createScoreStore(readOnly)
+
+    expect(store.submit('snake', 9)).toBe(9)
+    expect(store.best('snake')).toBe(0)
+  })
 })

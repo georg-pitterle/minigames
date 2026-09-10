@@ -8,10 +8,10 @@ export type ScoreStore = {
 type ScoreTable = Record<string, number>
 
 function read(storage: Storage): ScoreTable {
-  const raw = storage.getItem(STORAGE_KEY)
-  if (raw === null) return {}
-
   try {
+    const raw = storage.getItem(STORAGE_KEY)
+    if (raw === null) return {}
+
     const parsed: unknown = JSON.parse(raw)
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {}
 
@@ -21,6 +21,8 @@ function read(storage: Storage): ScoreTable {
     }
     return table
   } catch {
+    // Der Zugriff auf Storage kann ganz gesperrt sein (Sandbox, Privatsphäre-Einstellungen),
+    // nicht nur der Inhalt beschädigt.
     return {}
   }
 }
