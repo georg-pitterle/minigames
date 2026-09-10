@@ -15,7 +15,7 @@ Explizites Nebenziel: Das Repo muss für einen Coding-Agenten stabil bearbeitbar
 |---|---|---|
 | Sprache | TypeScript, `strict` | — |
 | Rendering | Canvas2D über eigenen Mini-Core | Arcade-Spiele brauchen keine Engine; Bundle <50 KB; volle Kontrolle |
-| Paketmanager | pnpm workspaces | — |
+| Paketmanager | npm workspaces | — |
 | Build | Vite, Multi-Page | Ein Entry pro Spiel + Hub, ein `dist/` |
 | Tests | Vitest | Kein DOM nötig, weil Logik von Rendering getrennt ist |
 | Lint/Format | Biome | Ein Binary, ein Befehl, weniger Config-Drift als ESLint+Prettier |
@@ -30,7 +30,6 @@ Escape-Hatch: Spiele sind unabhängige Workspace-Pakete. Ein einzelnes Spiel dar
 WalkerGames/
 ├─ AGENTS.md
 ├─ package.json                 # private, nur Scripts + devDeps
-├─ pnpm-workspace.yaml
 ├─ tsconfig.base.json           # strict, noUncheckedIndexedAccess
 ├─ biome.json
 ├─ vite.config.ts
@@ -109,21 +108,21 @@ Spiellogik erhält `dt` und `InputState` und gibt neuen Zustand zurück. Kein Ca
 
 | Zweck | Befehl |
 |---|---|
-| Dev-Server | `pnpm dev` |
-| Ein Spiel isoliert | `pnpm dev --open /games/snake/` |
-| Build | `pnpm build` |
-| Tests | `pnpm test` |
-| Ein Test | `pnpm test <pattern>` |
-| Lint + Format-Check | `pnpm check` |
-| Autofix | `pnpm check:fix` |
-| Typen | `pnpm typecheck` |
-| Vor Commit | `pnpm verify` (typecheck + check + test) |
+| Dev-Server | `npm run dev` |
+| Ein Spiel isoliert | `npm run dev -- --open /games/snake/` |
+| Build | `npm run build` |
+| Tests | `npm test` |
+| Ein Test | `npm test -- <pattern>` |
+| Lint + Format-Check | `npm run check` |
+| Autofix | `npm run check:fix` |
+| Typen | `npm run typecheck` |
+| Vor Commit | `npm run verify` (typecheck + check + test) |
 
 ## AGENTS.md
 
 Drei Dateien; die nächstliegende gewinnt.
 
-**Wurzel (~60 Zeilen):** Stack · Commands-Tabelle · Code-Style mit einem Beispiel (benannte Exporte, `type` für Datenformen, keine Default-Exporte) · Architektur-Regel (Spiele importieren nie andere Spiele) · Boundaries (`dist/`, `pnpm-lock.yaml`, `game.json`-Schema nicht eigenmächtig ändern) · Git-Konvention · Verhalten bei Unklarheit.
+**Wurzel (~60 Zeilen):** Stack · Commands-Tabelle · Code-Style mit einem Beispiel (benannte Exporte, `type` für Datenformen, keine Default-Exporte) · Architektur-Regel (Spiele importieren nie andere Spiele) · Boundaries (`dist/`, `package-lock.json`, `game.json`-Schema nicht eigenmächtig ändern) · Git-Konvention · Verhalten bei Unklarheit.
 
 **`packages/core/AGENTS.md` (~20 Zeilen):** API ist stabil, Änderungen brechen alle Spiele. Kein `console.log` in Hot-Loops. Keine neuen Laufzeit-Abhängigkeiten.
 

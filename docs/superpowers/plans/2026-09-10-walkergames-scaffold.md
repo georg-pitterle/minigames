@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Ein lauffähiges pnpm-Monorepo mit geteiltem Canvas2D-Core, Snake als Referenzspiel, einer Hub-Startseite und drei AGENTS.md-Dateien.
+**Goal:** Ein lauffähiges npm-Monorepo mit geteiltem Canvas2D-Core, Snake als Referenzspiel, einer Hub-Startseite und drei AGENTS.md-Dateien.
 
 **Architecture:** Ein Vite-Multi-Page-Build über den Repo-Root. `@walker/core` liefert Game-Loop, Input, Renderer, Szenen, Audio und Highscore-Speicher; Spiele liegen als eigenständige Workspace-Pakete unter `games/<id>/` und teilen ausschließlich über `@walker/core`. Ein Vite-Plugin liest `games/*/game.json` zur Buildzeit und speist daraus sowohl die Entry-Points des Builds als auch die Spieleliste des Hubs.
 
-**Tech Stack:** TypeScript (strict), Vite, Vitest, Biome, pnpm workspaces, Canvas2D, WebAudio.
+**Tech Stack:** TypeScript (strict), Vite, Vitest, Biome, npm workspaces, Canvas2D, WebAudio.
 
 **Spec:** `docs/superpowers/specs/2026-09-10-walkergames-monorepo-design.md`
 
@@ -18,7 +18,7 @@
 - Spiellogik ist rein: bekommt `dt` und `InputState`, gibt neuen Zustand zurück. Kein `Date.now()`, kein ungeseedetes `Math.random()`, kein Canvas-Zugriff in Logik-Modulen. Zufall wird als `rng: () => number` hineingereicht.
 - Benannte Exporte, keine Default-Exporte. `type` für Datenformen, `interface` nur für implementierbare Verträge.
 - Kein E2E-Testing, kein Screenshot-Testing.
-- `pnpm verify` (typecheck + check + test) muss vor jedem Commit grün sein.
+- `npm run verify` (typecheck + check + test) muss vor jedem Commit grün sein.
 - Jede AGENTS.md bleibt unter 150 Zeilen.
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`).
 
@@ -28,14 +28,13 @@ Bewusst getroffen; bei Widerspruch gilt dieser Plan.
 
 1. **Hub-HTML liegt als `index.html` im Repo-Root**, nicht unter `hub/`. Vite leitet Output-Pfade aus den Input-Pfaden relativ zum Root ab; `hub/index.html` landete sonst als `dist/hub/index.html` statt `dist/index.html`. `hub/src/` bleibt wie in der Spec.
 2. **Ein einziges `tsconfig.json`** statt `tsconfig.base.json` plus Ableitungen. Ein Paket-Set, ein `tsc --noEmit`, weniger Config-Fläche.
-3. **Versionen werden bei der Installation aufgelöst** (`pnpm add -D <paket>` ohne Pin) statt im Plan festgeschrieben. Ein Plan mit gepinnten Versionen veraltet zwischen Schreiben und Ausführen.
+3. **Versionen werden bei der Installation aufgelöst** (`npm i -D <paket>` ohne Pin) statt im Plan festgeschrieben. Ein Plan mit gepinnten Versionen veraltet zwischen Schreiben und Ausführen.
 
 ## File Structure
 
 | Datei | Verantwortung |
 |---|---|
-| `package.json` | Root: Scripts, devDeps. Privat, kein Publish |
-| `pnpm-workspace.yaml` | Workspace-Globs `packages/*`, `games/*` |
+| `package.json` | Root: Workspace-Globs, Scripts, devDeps. Privat, kein Publish |
 | `tsconfig.json` | Compileroptionen für das ganze Repo |
 | `biome.json` | Lint + Format |
 | `vitest.config.ts` | Testlauf, getrennt von `vite.config.ts` |
@@ -61,11 +60,11 @@ Bewusst getroffen; bei Widerspruch gilt dieser Plan.
 ### Task 1: Workspace-Gerüst und Toolchain
 
 **Files:**
-- Create: `package.json`, `pnpm-workspace.yaml`, `tsconfig.json`, `biome.json`, `vitest.config.ts`, `.gitignore`, `.gitattributes`
+- Create: `package.json`, `tsconfig.json`, `biome.json`, `vitest.config.ts`, `.gitignore`, `.gitattributes`
 
 **Interfaces:**
 - Consumes: nichts
-- Produces: die Scripts `dev`, `build`, `preview`, `test`, `test:watch`, `typecheck`, `check`, `check:fix`, `verify`. Alle folgenden Tasks rufen `pnpm verify` auf.
+- Produces: die Scripts `dev`, `build`, `preview`, `test`, `test:watch`, `typecheck`, `check`, `check:fix`, `verify`. Alle folgenden Tasks rufen `npm run verify` auf.
 
 - [ ] **Step 1: Root-`package.json` anlegen**
 
@@ -74,6 +73,7 @@ Bewusst getroffen; bei Widerspruch gilt dieser Plan.
   "name": "walkergames",
   "private": true,
   "type": "module",
+  "workspaces": ["packages/*", "games/*"],
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -83,22 +83,16 @@ Bewusst getroffen; bei Widerspruch gilt dieser Plan.
     "typecheck": "tsc --noEmit",
     "check": "biome check .",
     "check:fix": "biome check --write .",
-    "verify": "pnpm typecheck && pnpm check && pnpm test"
+    "verify": "npm run typecheck && npm run check && npm test"
   }
 }
 ```
 
 `--passWithNoTests` ist nötig, weil `vitest run` ohne Testdateien mit Exit-Code 1 abbricht und dieser Task noch keine Tests hat.
 
-- [ ] **Step 2: `pnpm-workspace.yaml` anlegen**
+Das `workspaces`-Feld ersetzt eine eigene Workspace-Datei; npm liest die Globs direkt aus `package.json`.
 
-```yaml
-packages:
-  - packages/*
-  - games/*
-```
-
-- [ ] **Step 3: Git-Dateien anlegen**
+- [ ] **Step 2: Git-Dateien anlegen**
 
 `.gitignore`:
 
@@ -116,12 +110,12 @@ dist/
 * text=auto eol=lf
 ```
 
-- [ ] **Step 4: Werkzeuge installieren**
+- [ ] **Step 3: Werkzeuge installieren**
 
-Run: `pnpm add -D typescript vite vitest @biomejs/biome @types/node`
-Expected: `node_modules/` und `pnpm-lock.yaml` entstehen, die fünf Pakete stehen in `devDependencies`.
+Run: `npm i -D typescript vite vitest @biomejs/biome @types/node`
+Expected: `node_modules/` und `package-lock.json` entstehen, die fünf Pakete stehen in `devDependencies`.
 
-- [ ] **Step 5: `tsconfig.json` anlegen**
+- [ ] **Step 4: `tsconfig.json` anlegen**
 
 ```json
 {
@@ -147,7 +141,7 @@ Expected: `node_modules/` und `pnpm-lock.yaml` entstehen, die fünf Pakete stehe
 }
 ```
 
-- [ ] **Step 6: `biome.json` anlegen**
+- [ ] **Step 5: `biome.json` anlegen**
 
 ```json
 {
@@ -167,14 +161,14 @@ Expected: `node_modules/` und `pnpm-lock.yaml` entstehen, die fünf Pakete stehe
 }
 ```
 
-- [ ] **Step 7: Config gegen die installierte Biome-Version abgleichen**
+- [ ] **Step 6: Config gegen die installierte Biome-Version abgleichen**
 
 Die installierte Version kann ein neueres Schema erwarten als die eingetragene URL.
 
-Run: `pnpm biome migrate --write`
+Run: `npx biome migrate --write`
 Expected: entweder "No migration needed" oder eine angepasste `biome.json`. Beides ist in Ordnung — danach passt die Config zur installierten Version.
 
-- [ ] **Step 8: `vitest.config.ts` anlegen**
+- [ ] **Step 7: `vitest.config.ts` anlegen**
 
 Getrennt von `vite.config.ts`, damit der Testlauf nicht das Multi-Page-Setup und das Manifest-Plugin lädt.
 
@@ -189,16 +183,16 @@ export default defineConfig({
 })
 ```
 
-- [ ] **Step 9: Verify laufen lassen**
+- [ ] **Step 8: Verify laufen lassen**
 
-Run: `pnpm verify`
+Run: `npm run verify`
 Expected: `tsc` gibt nichts aus, `biome check` meldet keine Fehler, Vitest meldet "No test files found, exiting with code 0". Gesamt-Exit 0.
 
-- [ ] **Step 10: Commit**
+- [ ] **Step 9: Commit**
 
 ```bash
-git add package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.json biome.json vitest.config.ts .gitignore .gitattributes
-git commit -m "chore: set up pnpm workspace with vite, vitest and biome"
+git add package.json package-lock.json tsconfig.json biome.json vitest.config.ts .gitignore .gitattributes
+git commit -m "chore: set up npm workspaces with vite, vitest and biome"
 ```
 
 ---
@@ -276,7 +270,7 @@ describe('advance', () => {
 
 - [ ] **Step 3: Test laufen lassen, Fehlschlag prüfen**
 
-Run: `pnpm test loop`
+Run: `npm test -- loop`
 Expected: FAIL — `Failed to resolve import "./loop"`.
 
 - [ ] **Step 4: `advance` implementieren**
@@ -315,7 +309,7 @@ export function advance(
 
 - [ ] **Step 5: Test laufen lassen, Erfolg prüfen**
 
-Run: `pnpm test loop`
+Run: `npm test -- loop`
 Expected: PASS, 5 Tests.
 
 - [ ] **Step 6: Fehlschlagenden Test für `runLoop` schreiben**
@@ -408,7 +402,7 @@ Der erste Frame liefert `frameTime` 0, weil noch kein Vorgänger-Zeitstempel exi
 
 - [ ] **Step 7: Test laufen lassen, Fehlschlag prüfen**
 
-Run: `pnpm test loop`
+Run: `npm test -- loop`
 Expected: FAIL — "runLoop is not a function".
 
 - [ ] **Step 8: `runLoop` implementieren**
@@ -474,7 +468,7 @@ export function runLoop(options: LoopOptions): LoopHandle {
 
 - [ ] **Step 9: Test laufen lassen, Erfolg prüfen**
 
-Run: `pnpm test loop`
+Run: `npm test -- loop`
 Expected: PASS, 8 Tests.
 
 - [ ] **Step 10: Öffentliche API anlegen**
@@ -488,13 +482,13 @@ export type { LoopHandle, LoopOptions, Scheduler, StepResult } from './loop'
 
 - [ ] **Step 11: Verlinken und verifizieren**
 
-Run: `pnpm install && pnpm verify`
+Run: `npm install && npm run verify`
 Expected: `@walker/core` wird als Workspace-Paket verlinkt, Gesamt-Exit 0.
 
 - [ ] **Step 12: Commit**
 
 ```bash
-git add packages/core pnpm-lock.yaml
+git add packages/core package-lock.json
 git commit -m "feat(core): add fixed-timestep game loop"
 ```
 
@@ -585,7 +579,7 @@ describe('ActionTracker', () => {
 
 - [ ] **Step 2: Tests laufen lassen, Fehlschlag prüfen**
 
-Run: `pnpm test input`
+Run: `npm test -- input`
 Expected: FAIL — `Failed to resolve import "./input"`.
 
 - [ ] **Step 3: `input.ts` implementieren**
@@ -725,7 +719,7 @@ export function createInput(options: { keyboard?: EventTarget; touch?: EventTarg
 
 - [ ] **Step 4: Tests laufen lassen, Erfolg prüfen**
 
-Run: `pnpm test input`
+Run: `npm test -- input`
 Expected: PASS, 7 Tests.
 
 - [ ] **Step 5: Exporte ergänzen**
@@ -739,7 +733,7 @@ export type { Action, InputSource, InputState } from './input'
 
 - [ ] **Step 6: Verify**
 
-Run: `pnpm verify`
+Run: `npm run verify`
 Expected: Exit 0.
 
 - [ ] **Step 7: Commit**
@@ -905,7 +899,7 @@ describe('stepScene', () => {
 
 - [ ] **Step 3: Test laufen lassen, Fehlschlag prüfen**
 
-Run: `pnpm test scene`
+Run: `npm test -- scene`
 Expected: FAIL — `Failed to resolve import "./scene"`.
 
 - [ ] **Step 4: `scene.ts` implementieren**
@@ -972,12 +966,12 @@ export type { GameOptions, Scene } from './scene'
 
 - [ ] **Step 6: Test laufen lassen, Erfolg prüfen**
 
-Run: `pnpm test scene`
+Run: `npm test -- scene`
 Expected: PASS, 3 Tests.
 
 - [ ] **Step 7: Verify**
 
-Run: `pnpm verify`
+Run: `npm run verify`
 Expected: Exit 0.
 
 - [ ] **Step 8: Commit**
@@ -1076,7 +1070,7 @@ describe('createScoreStore', () => {
 
 - [ ] **Step 2: Tests laufen lassen, Fehlschlag prüfen**
 
-Run: `pnpm test storage`
+Run: `npm test -- storage`
 Expected: FAIL — `Failed to resolve import "./storage"`.
 
 - [ ] **Step 3: `storage.ts` implementieren**
@@ -1137,7 +1131,7 @@ export function createScoreStore(storage: Storage = localStorage): ScoreStore {
 
 - [ ] **Step 4: Tests laufen lassen, Erfolg prüfen**
 
-Run: `pnpm test storage`
+Run: `npm test -- storage`
 Expected: PASS, 6 Tests.
 
 - [ ] **Step 5: Exporte ergänzen**
@@ -1151,7 +1145,7 @@ export type { ScoreStore } from './storage'
 
 - [ ] **Step 6: Verify**
 
-Run: `pnpm verify`
+Run: `npm run verify`
 Expected: Exit 0.
 
 - [ ] **Step 7: Commit**
@@ -1244,7 +1238,7 @@ export type { Audio, Beep } from './audio'
 
 - [ ] **Step 3: Verify**
 
-Run: `pnpm verify`
+Run: `npm run verify`
 Expected: Exit 0.
 
 - [ ] **Step 4: Commit**
@@ -1284,7 +1278,7 @@ git commit -m "feat(core): add lazy WebAudio beeps"
   "private": true,
   "type": "module",
   "dependencies": {
-    "@walker/core": "workspace:*"
+    "@walker/core": "*"
   }
 }
 ```
@@ -1434,7 +1428,7 @@ describe('tick', () => {
 
 - [ ] **Step 3: Tests laufen lassen, Fehlschlag prüfen**
 
-Run: `pnpm test logic`
+Run: `npm test -- logic`
 Expected: FAIL — `Failed to resolve import "./logic"`.
 
 - [ ] **Step 4: `logic.ts` implementieren**
@@ -1553,18 +1547,18 @@ export function tick(state: SnakeState, rng: Rng): SnakeState {
 
 - [ ] **Step 5: Tests laufen lassen, Erfolg prüfen**
 
-Run: `pnpm test logic`
+Run: `npm test -- logic`
 Expected: PASS, 12 Tests.
 
 - [ ] **Step 6: Verlinken und verifizieren**
 
-Run: `pnpm install && pnpm verify`
+Run: `npm install && npm run verify`
 Expected: `@walker/game-snake` wird verlinkt, Gesamt-Exit 0.
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add games/snake pnpm-lock.yaml
+git add games/snake package-lock.json
 git commit -m "feat(snake): add pure game logic"
 ```
 
@@ -1653,7 +1647,7 @@ describe('readGames', () => {
 
 - [ ] **Step 3: Tests laufen lassen, Fehlschlag prüfen**
 
-Run: `pnpm test games-manifest`
+Run: `npm test -- games-manifest`
 Expected: FAIL — `Failed to resolve import "./games-manifest"`.
 
 - [ ] **Step 4: `games-manifest.ts` implementieren**
@@ -1696,7 +1690,7 @@ export function readGames(root: string): GameManifest[] {
 
 - [ ] **Step 5: Tests laufen lassen, Erfolg prüfen**
 
-Run: `pnpm test games-manifest`
+Run: `npm test -- games-manifest`
 Expected: PASS, 4 Tests.
 
 - [ ] **Step 6: Vite-Plugin implementieren**
@@ -1889,17 +1883,20 @@ if (games.length === 0) {
 
 - [ ] **Step 10: Verify**
 
-Run: `pnpm verify`
+Run: `npm run verify`
 Expected: Exit 0, 4 neue Tests in `tools/`.
 
 - [ ] **Step 11: Hub im Browser prüfen**
 
-Run: `pnpm dev`
-Expected: `http://localhost:5173/` zeigt die Überschrift "WalkerGames" und den Hinweis "Noch keine Spiele." — Snake hat noch keine `game.json`. Danach Server beenden.
+Dev-Server im Hintergrund starten (`npm run dev`), dann mit den Playwright-Tools prüfen:
+`browser_navigate` auf `http://localhost:5173/`, `browser_snapshot`, `browser_console_messages`.
+
+Expected: Überschrift "WalkerGames" und der Hinweis "Noch keine Spiele." — Snake hat noch keine
+`game.json`. Keine Fehler in der Konsole. Danach Server beenden.
 
 - [ ] **Step 12: Build prüfen**
 
-Run: `pnpm build`
+Run: `npm run build`
 Expected: `dist/index.html` entsteht. Exit 0.
 
 - [ ] **Step 13: Commit**
@@ -2077,30 +2074,34 @@ runGame({ canvas, scene: new SnakeScene() })
 
 - [ ] **Step 4: Verify**
 
-Run: `pnpm verify`
+Run: `npm run verify`
 Expected: Exit 0.
 
-- [ ] **Step 5: Im Browser spielen**
+- [ ] **Step 5: Im Browser prüfen**
 
-Run: `pnpm dev --open /games/snake/`
-Expected und von Hand zu prüfen:
-- Die Schlange läuft los und reagiert auf Pfeiltasten und WASD.
-- Futter fressen erhöht "Score" und lässt einen kurzen hohen Ton hören.
-- Gegen die Wand oder in sich selbst fahren zeigt "Game over" und einen tiefen Ton.
-- Leertaste startet neu.
-- Nach einem Reload steht der vorige Punktestand bei "Best".
-- Die Gegenrichtung wird ignoriert (nach rechts fahrend Pfeil-Links drücken tötet nicht).
+Dev-Server im Hintergrund starten (`npm run dev`), dann mit den Playwright-Tools prüfen:
 
-Danach Server beenden.
+1. `browser_navigate` auf `http://localhost:5173/games/snake/`.
+2. `browser_console_messages` — keine Fehler.
+3. `browser_evaluate` mit
+   `() => { const c = document.querySelector('canvas'); return { w: c.width, h: c.height } }`
+   — beide Werte größer als 0, das Canvas ist also auf Geräteauflösung skaliert.
+4. `browser_take_screenshot` — Spielfeld, rotes Futter, grüne Schlange, Zeile "Score 0   Best 0".
+5. `browser_press_key` `ArrowDown`, kurz warten, erneut Screenshot — die Schlange ist gewachsen
+   oder hat die Richtung gewechselt, das Bild unterscheidet sich vom vorigen.
+
+Ton, Spielgefühl und Bestwert-über-Reload prüft der Mensch am Ende der Plan-Ausführung; das ist
+über Playwright nicht sinnvoll abzunehmen. Danach Server beenden.
 
 - [ ] **Step 6: Hub prüfen**
 
-Run: `pnpm dev`
-Expected: `http://localhost:5173/` listet jetzt "Snake"; der Link führt nach `/games/snake/`. Danach Server beenden.
+Dev-Server starten, `browser_navigate` auf `http://localhost:5173/`.
+Expected: Der Hub listet jetzt "Snake" mit Beschreibung; der Link zeigt auf `/games/snake/`.
+Danach Server beenden.
 
 - [ ] **Step 7: Build prüfen**
 
-Run: `pnpm build`
+Run: `npm run build`
 Expected: `dist/index.html` und `dist/games/snake/index.html` entstehen. Exit 0.
 
 - [ ] **Step 8: Commit**
@@ -2129,24 +2130,24 @@ Diese Datei kommt zuletzt, damit sie beschreibt, was existiert, statt was geplan
 # WalkerGames
 
 Monorepo für kleine Arcade-Spiele. TypeScript (strict), Canvas2D über den eigenen Core
-`@walker/core`, pnpm workspaces, Vite Multi-Page-Build, Vitest, Biome.
+`@walker/core`, npm workspaces, Vite Multi-Page-Build, Vitest, Biome.
 Bewusst ohne Spiel-Engine. Klingt eine Aufgabe nach Phaser oder PixiJS: erst fragen.
 
 ## Commands
 
 | Zweck | Befehl |
 |---|---|
-| Dev-Server | `pnpm dev` |
-| Ein Spiel isoliert | `pnpm dev --open /games/snake/` |
-| Build nach `dist/` | `pnpm build` |
-| Alle Tests | `pnpm test` |
-| Ein Test | `pnpm test <pattern>` |
-| Lint + Format prüfen | `pnpm check` |
-| Autofix | `pnpm check:fix` |
-| Typen | `pnpm typecheck` |
-| Vor jedem Commit | `pnpm verify` |
+| Dev-Server | `npm run dev` |
+| Ein Spiel isoliert | `npm run dev -- --open /games/snake/` |
+| Build nach `dist/` | `npm run build` |
+| Alle Tests | `npm test` |
+| Ein Test | `npm test -- <pattern>` |
+| Lint + Format prüfen | `npm run check` |
+| Autofix | `npm run check:fix` |
+| Typen | `npm run typecheck` |
+| Vor jedem Commit | `npm run verify` |
 
-`pnpm verify` muss grün sein, bevor committet wird.
+`npm run verify` muss grün sein, bevor committet wird.
 
 ## Struktur
 
@@ -2181,7 +2182,7 @@ export function move(position: Vec, delta: Vec): Vec {
 ## Nicht anfassen
 
 - `dist/` — generiert.
-- `pnpm-lock.yaml` — nur über `pnpm`-Befehle ändern.
+- `package-lock.json` — nur über `npm`-Befehle ändern.
 - Das `game.json`-Schema — ein neues Feld erfordert Anpassungen in
   `tools/games-manifest.ts` und im Hub. Nicht einseitig ändern.
 
@@ -2238,14 +2239,14 @@ Ein Ordner pro Spiel. `snake/` ist die Referenz — bei Unsicherheit dort nachse
 
 1. `games/<id>/` anlegen. `<id>` kleingeschrieben, Bindestriche statt Leerzeichen.
 2. `package.json`: Name `@walker/game-<id>`, `"private": true`, `"type": "module"`,
-   Abhängigkeit `"@walker/core": "workspace:*"`.
+   Abhängigkeit `"@walker/core": "*"`.
 3. `game.json` mit `id`, `title`, `description`, `tags`. Die `id` muss dem Ordnernamen
    entsprechen, sonst bricht der Build ab.
 4. `index.html` mit `<canvas id="game">` und `<script type="module" src="./src/main.ts">`.
 5. `src/logic.ts` — reiner Zustand, keine Browser-APIs.
 6. `src/logic.test.ts` — Tests für Kollision, Punktestand, Spielende.
 7. `src/main.ts` — `Scene`-Implementierung, am Ende `runGame({ canvas, scene })`.
-8. `pnpm install`, dann `pnpm dev --open /games/<id>/`.
+8. `npm install`, dann `npm run dev -- --open /games/<id>/`.
 
 Der Hub findet das Spiel automatisch über `game.json`; es gibt kein zentrales Register.
 Nach dem Anlegen den Dev-Server neu starten — die Entry-Liste entsteht beim Config-Laden.
@@ -2262,7 +2263,7 @@ Nach dem Anlegen den Dev-Server neu starten — die Entry-Liste entsteht beim Co
 
 - [ ] **Step 4: Angaben gegen das Repo prüfen**
 
-Run: `pnpm verify && pnpm build`
+Run: `npm run verify && npm run build`
 Expected: Exit 0. Zusätzlich von Hand prüfen: Jeder in den drei Dateien genannte Befehl steht so in `package.json`, jeder genannte Pfad existiert, jeder genannte Export steht in `packages/core/src/index.ts`.
 
 - [ ] **Step 5: Länge prüfen**
@@ -2281,8 +2282,8 @@ git commit -m "docs: add nested AGENTS.md files for repo, core and games"
 
 ## Fertig, wenn
 
-- `pnpm verify` grün ist.
-- `pnpm build` `dist/index.html` und `dist/games/snake/index.html` erzeugt.
+- `npm run verify` grün ist.
+- `npm run build` `dist/index.html` und `dist/games/snake/index.html` erzeugt.
 - Snake im Browser spielbar ist, Punkte zählt und den Bestwert über einen Reload behält.
 - Der Hub Snake listet und der Link funktioniert.
 - Die drei AGENTS.md-Dateien existieren, unter 150 Zeilen liegen und nur Befehle und Pfade
