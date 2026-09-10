@@ -19,14 +19,14 @@ export function advance(
     steps += 1
   }
 
-  if (steps === maxSteps && remainder >= stepMs) {
+  if (maxSteps > 0 && steps === maxSteps && remainder >= stepMs) {
     remainder = 0
   }
 
   return { steps, remainder }
 }
 
-export type Scheduler = {
+export interface Scheduler {
   requestFrame(cb: (timeMs: number) => void): number
   cancelFrame(id: number): void
 }
@@ -65,7 +65,8 @@ export function runLoop(options: LoopOptions): LoopHandle {
     const { steps, remainder } = advance(accumulator, frameTime, stepMs, maxStepsPerFrame)
     accumulator = remainder
 
-    for (let i = 0; i < steps; i += 1) update(dt)
+    for (let i = 0; i < steps && running; i += 1) update(dt)
+    if (!running) return
     render(accumulator / stepMs)
 
     frameId = scheduler.requestFrame(frame)

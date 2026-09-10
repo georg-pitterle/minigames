@@ -32,6 +32,12 @@ describe('advance', () => {
     expect(result.steps).toBe(5)
     expect(result.remainder).toBe(0)
   })
+
+  it('behält die Zeit, wenn keine Schritte erlaubt sind', () => {
+    const result = advance(0, STEP * 10, STEP, 0)
+    expect(result.steps).toBe(0)
+    expect(result.remainder).toBeCloseTo(STEP * 10)
+  })
 })
 
 function createFakeScheduler() {
@@ -110,6 +116,31 @@ describe('runLoop', () => {
     })
 
     loop.stop()
+    expect(fake.pending).toBe(false)
+  })
+
+  it('bricht den laufenden Frame ab, wenn update stop aufruft', () => {
+    const fake = createFakeScheduler()
+    let updates = 0
+    let renders = 0
+
+    const loop = runLoop({
+      tickRate: 60,
+      update: () => {
+        updates += 1
+        loop.stop()
+      },
+      render: () => {
+        renders += 1
+      },
+      scheduler: fake.scheduler,
+    })
+
+    fake.frame(0)
+    fake.frame(STEP * 2)
+
+    expect(updates).toBe(1)
+    expect(renders).toBe(1)
     expect(fake.pending).toBe(false)
   })
 })
