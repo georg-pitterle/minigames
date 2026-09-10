@@ -838,8 +838,11 @@ export function createRenderer(canvas: HTMLCanvasElement): CreatedRenderer {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   }
 
+  // ResizeObserver statt window-resize: feuert auch beim ersten Layout und bei Größenänderungen,
+  // die das Fenster nicht betreffen. Ohne das bleibt ein noch nicht ausgelegtes Canvas 0×0.
+  const observer = new ResizeObserver(resize)
+  observer.observe(canvas)
   resize()
-  window.addEventListener('resize', resize)
 
   const renderer: Renderer = {
     get width() {
@@ -879,7 +882,7 @@ export function createRenderer(canvas: HTMLCanvasElement): CreatedRenderer {
   return {
     renderer,
     dispose() {
-      window.removeEventListener('resize', resize)
+      observer.disconnect()
     },
   }
 }
