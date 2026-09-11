@@ -1,3 +1,5 @@
+export type { Audio, Beep } from './audio'
+export { createAudio } from './audio'
 export type { Action, InputSource, InputState } from './input'
 export { ActionTracker, createInput, keyToAction, swipeToAction } from './input'
 export type { LoopHandle, LoopOptions, Scheduler, StepResult } from './loop'
