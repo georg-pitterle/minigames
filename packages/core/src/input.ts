@@ -81,6 +81,9 @@ export function createInput(
       if (!action) return
       event.preventDefault()
       tracker.press(action)
+      // Auch als Tap vormerken: Wird die Taste noch vor dem nächsten snapshot() losgelassen,
+      // wäre sie sonst aus #held verschwunden, bevor sie je jemand gesehen hat.
+      tracker.tap(action)
     }
     const onKeyUp = (event: Event) => {
       const action = keyToAction((event as KeyboardEvent).code)
