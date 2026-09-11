@@ -1103,13 +1103,21 @@ describe('createScoreStore', () => {
     expect(createScoreStore(storage).best('snake')).toBe(0)
   })
 
-  it('ignoriert ein gespeichertes Array', () => {
+  it('übernimmt keine Werte aus einem gespeicherten Array', () => {
     storage.setItem(KEY, JSON.stringify([1, 2, 3]))
-    expect(createScoreStore(storage).best('snake')).toBe(0)
+    const store = createScoreStore(storage)
+
+    // Ohne die Array-Prüfung in read() lieferte Object.entries die Indizes als Schlüssel,
+    // '0' bekäme also den Wert 1. Genau darauf zielt die Abfrage.
+    expect(store.best('0')).toBe(0)
+    expect(store.best('snake')).toBe(0)
   })
 
-  it('ignoriert einen gespeicherten Skalar', () => {
+  it('wirft nicht bei einem gespeicherten Skalar', () => {
     storage.setItem(KEY, JSON.stringify(42))
+
+    // Über best() ist der Skalar-Zweig des Guards nicht beobachtbar: Object.entries(42)
+    // ist ohnehin leer. Der Test hält nur fest, dass der Lesepfad hier nicht wirft.
     expect(createScoreStore(storage).best('snake')).toBe(0)
   })
 
