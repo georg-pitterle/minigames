@@ -1,0 +1,69 @@
+# WalkerGames
+
+Monorepo für kleine Arcade-Spiele. TypeScript (strict), Canvas2D über den eigenen Core
+`@walker/core`, npm workspaces, Vite Multi-Page-Build, Vitest, Biome.
+Bewusst ohne Spiel-Engine. Klingt eine Aufgabe nach Phaser oder PixiJS: erst fragen.
+
+## Commands
+
+| Zweck | Befehl |
+|---|---|
+| Dev-Server | `npm run dev` |
+| Ein Spiel isoliert | `npm run dev -- --open /games/snake/` |
+| Build nach `dist/` | `npm run build` |
+| Alle Tests | `npm test` |
+| Ein Test | `npm test -- <pattern>` |
+| Lint + Format prüfen | `npm run check` |
+| Autofix | `npm run check:fix` |
+| Typen | `npm run typecheck` |
+| Vor jedem Commit | `npm run verify` |
+
+`npm run verify` muss grün sein, bevor committet wird.
+
+## Struktur
+
+- `packages/core` — geteilte Spieltechnik. Siehe `packages/core/AGENTS.md`.
+- `games/<id>` — ein Spiel pro Ordner. Siehe `games/AGENTS.md`.
+- `index.html` + `hub/src` — Startseite, listet Spiele aus `games/*/game.json`.
+- `tools/` — Build-Hilfen: Manifest-Leser und Vite-Plugin.
+
+## Regeln
+
+- Spiele importieren nie andere Spiele. Geteilt wird ausschließlich über `@walker/core`.
+- Spiellogik ist rein: bekommt `dt` und `InputState`, gibt neuen Zustand zurück.
+  Kein `Date.now()`, kein `Math.random()`, kein Canvas-Zugriff in Logik-Modulen.
+  Zufall wird als `rng: () => number` hineingereicht; `Math.random` einsetzen darf nur `main.ts`.
+- Neue Laufzeit-Abhängigkeit? Erst fragen. `@walker/core` bleibt abhängigkeitsfrei.
+- Neues Spiel angelegt: Dev-Server neu starten. Die Entry-Liste entsteht beim Laden von
+  `vite.config.ts`.
+
+## Code-Style
+
+Benannte Exporte, keine Default-Exporte — außer in `vite.config.ts` und `vitest.config.ts`,
+die die Werkzeuge per Default-Export laden. `type` für Datenformen, `interface` nur für
+Verträge, die implementiert werden (`Scene`). Formatierung macht Biome — nicht von Hand.
+
+```ts
+export type Vec = { x: number; y: number }
+
+export function move(position: Vec, delta: Vec): Vec {
+  return { x: position.x + delta.x, y: position.y + delta.y }
+}
+```
+
+## Nicht anfassen
+
+- `dist/` — generiert.
+- `package-lock.json` — nur über `npm`-Befehle ändern.
+- Das `game.json`-Schema — ein neues Feld erfordert Anpassungen in
+  `tools/games-manifest.ts` und im Hub. Nicht einseitig ändern.
+
+## Git
+
+Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`), ein Thema pro Commit.
+Feature-Arbeit auf einem Branch; `main` bleibt lauffähig.
+
+## Bei Unklarheit
+
+Fragen statt raten — besonders bei neuer Abhängigkeit, Änderung an der `core`-API
+und Änderung am `game.json`-Schema.
