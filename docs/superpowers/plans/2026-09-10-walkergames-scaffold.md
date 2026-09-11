@@ -551,7 +551,13 @@ git commit -m "feat(core): add fixed-timestep game loop"
 
 ```ts
 import { describe, expect, it } from 'vitest'
-import { ActionTracker, keyToAction, swipeToAction } from './input'
+import { ActionTracker, createInput, keyToAction, swipeToAction } from './input'
+
+function keyEvent(type: string, code: string): Event {
+  const event = new Event(type, { cancelable: true })
+  Object.assign(event, { code })
+  return event
+}
 
 describe('keyToAction', () => {
   it('bildet Pfeiltasten und WASD auf dieselben Aktionen ab', () => {
@@ -607,6 +613,51 @@ describe('ActionTracker', () => {
     expect(first.isDown('left')).toBe(true)
     expect(first.wasPressed('left')).toBe(true)
     expect(tracker.snapshot().isDown('left')).toBe(false)
+  })
+})
+
+// Node stellt EventTarget und Event als Globals bereit, deshalb ist auch die
+// Tastatur-Anbindung ohne Browser prüfbar.
+describe('createInput', () => {
+  it('verliert keinen Tastendruck, der vor dem nächsten Frame endet', () => {
+    const keyboard = new EventTarget()
+    const input = createInput({ keyboard })
+
+    keyboard.dispatchEvent(keyEvent('keydown', 'ArrowUp'))
+    keyboard.dispatchEvent(keyEvent('keyup', 'ArrowUp'))
+
+    const frame = input.snapshot()
+    expect(frame.wasPressed('up')).toBe(true)
+    expect(input.snapshot().isDown('up')).toBe(false)
+
+    input.dispose()
+  })
+
+  it('meldet eine gehaltene Taste über mehrere Frames, ohne wasPressed zu wiederholen', () => {
+    const keyboard = new EventTarget()
+    const input = createInput({ keyboard })
+
+    keyboard.dispatchEvent(keyEvent('keydown', 'ArrowRight'))
+    expect(input.snapshot().wasPressed('right')).toBe(true)
+
+    const second = input.snapshot()
+    expect(second.isDown('right')).toBe(true)
+    expect(second.wasPressed('right')).toBe(false)
+
+    keyboard.dispatchEvent(keyEvent('keyup', 'ArrowRight'))
+    expect(input.snapshot().isDown('right')).toBe(false)
+
+    input.dispose()
+  })
+
+  it('hört nach dispose nicht mehr zu', () => {
+    const keyboard = new EventTarget()
+    const input = createInput({ keyboard })
+
+    input.dispose()
+    keyboard.dispatchEvent(keyEvent('keydown', 'ArrowUp'))
+
+    expect(input.snapshot().isDown('up')).toBe(false)
   })
 })
 ```
@@ -702,6 +753,9 @@ export function createInput(options: { keyboard?: EventTarget; touch?: EventTarg
       if (!action) return
       event.preventDefault()
       tracker.press(action)
+      // Auch als Tap vormerken: Wird die Taste noch vor dem nächsten snapshot() losgelassen,
+      // wäre sie sonst aus #held verschwunden, bevor sie je jemand gesehen hat.
+      tracker.tap(action)
     }
     const onKeyUp = (event: Event) => {
       const action = keyToAction((event as KeyboardEvent).code)
@@ -754,7 +808,7 @@ export function createInput(options: { keyboard?: EventTarget; touch?: EventTarg
 - [ ] **Step 4: Tests laufen lassen, Erfolg prüfen**
 
 Run: `npm test -- input`
-Expected: PASS, 8 Tests.
+Expected: PASS, 11 Tests.
 
 - [ ] **Step 5: Exporte ergänzen**
 
