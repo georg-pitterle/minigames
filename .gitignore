@@ -3,3 +3,6 @@ dist/
 .vite/
 *.local
 .DS_Store
+
+# Persönliche Dateien, nicht Teil des Projekts
+assets/
