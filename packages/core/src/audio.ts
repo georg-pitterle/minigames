@@ -30,11 +30,14 @@ export function createAudio(): Audio {
       const oscillator = context.createOscillator()
       const envelope = context.createGain()
       const now = context.currentTime
-      const end = now + durationMs / 1000
+      // exponentialRampToValueAtTime verlangt einen positiven Startwert. `gain: 0` wäre ein
+      // laut Typ erlaubter Parameter, würde aber werfen — deshalb hier abklemmen.
+      const level = Math.max(gain, 0.0001)
+      const end = now + Math.max(durationMs, 0) / 1000
 
       oscillator.type = type
       oscillator.frequency.value = freq
-      envelope.gain.setValueAtTime(gain, now)
+      envelope.gain.setValueAtTime(level, now)
       envelope.gain.exponentialRampToValueAtTime(0.0001, end)
 
       oscillator.connect(envelope)
@@ -42,6 +45,7 @@ export function createAudio(): Audio {
       oscillator.start(now)
       oscillator.stop(end)
     },
+    /** Schließt den AudioContext. Ein späteres `play()` legt einen neuen an. */
     dispose() {
       void ctx?.close()
       ctx = null
