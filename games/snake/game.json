@@ -1,0 +1,6 @@
+{
+  "id": "snake",
+  "title": "Snake",
+  "description": "Klassische Schlange. Iss, wachse, stoß nirgends an.",
+  "tags": ["arcade", "singleplayer"]
+}
