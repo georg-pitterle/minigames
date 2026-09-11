@@ -1709,6 +1709,8 @@ import { readGames } from './games-manifest'
 
 const okRoot = fileURLToPath(new URL('./__fixtures__/ok/', import.meta.url))
 const badRoot = fileURLToPath(new URL('./__fixtures__/bad/', import.meta.url))
+const badTitleRoot = fileURLToPath(new URL('./__fixtures__/bad-title/', import.meta.url))
+const badTagsRoot = fileURLToPath(new URL('./__fixtures__/bad-tags/', import.meta.url))
 const emptyRoot = fileURLToPath(new URL('./__fixtures__/', import.meta.url))
 
 describe('readGames', () => {
@@ -1726,6 +1728,14 @@ describe('readGames', () => {
 
   it('lehnt ein Manifest ab, dessen id nicht zum Ordner passt', () => {
     expect(() => readGames(badRoot)).toThrow(/mismatch/)
+  })
+
+  it('lehnt ein Manifest ohne title ab', () => {
+    expect(() => readGames(badTitleRoot)).toThrow(/title/)
+  })
+
+  it('lehnt tags ab, die keine Liste von Strings sind', () => {
+    expect(() => readGames(badTagsRoot)).toThrow(/tags/)
   })
 })
 ```
@@ -1751,6 +1761,34 @@ export type GameManifest = {
 }
 
 /**
+ * Prüft eine geparste `game.json` vollständig, statt sie nur zu casten. Manifeste werden von
+ * Hand geschrieben — ein Tippfehler soll beim Build eine lesbare Meldung ergeben und nicht
+ * als "undefined" auf der Startseite landen.
+ */
+function toManifest(value: unknown, file: string, dir: string): GameManifest {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new Error(`${file}: erwartet ein JSON-Objekt`)
+  }
+
+  const { id, title, description, tags } = value as Record<string, unknown>
+
+  if (id !== dir) {
+    throw new Error(`${file}: id "${String(id)}" passt nicht zum Ordner "${dir}"`)
+  }
+  if (typeof title !== 'string' || title.length === 0) {
+    throw new Error(`${file}: title fehlt oder ist kein nicht-leerer String`)
+  }
+  if (typeof description !== 'string') {
+    throw new Error(`${file}: description fehlt oder ist kein String`)
+  }
+  if (!Array.isArray(tags) || tags.some((tag) => typeof tag !== 'string')) {
+    throw new Error(`${file}: tags muss eine Liste von Strings sein`)
+  }
+
+  return { id: dir, title, description, tags: tags as string[] }
+}
+
+/**
  * Einzige Registrierungsstelle für Spiele: der Ordner selbst.
  * Kein zentrales Register, das man zu pflegen vergessen kann.
  */
@@ -1762,13 +1800,7 @@ export function readGames(root: string): GameManifest[] {
     .filter((entry) => entry.isDirectory())
     .map((entry) => ({ dir: entry.name, file: join(gamesDir, entry.name, 'game.json') }))
     .filter((candidate) => existsSync(candidate.file))
-    .map(({ dir, file }) => {
-      const manifest = JSON.parse(readFileSync(file, 'utf8')) as GameManifest
-      if (manifest.id !== dir) {
-        throw new Error(`game.json id "${manifest.id}" passt nicht zum Ordner "${dir}"`)
-      }
-      return manifest
-    })
+    .map(({ dir, file }) => toManifest(JSON.parse(readFileSync(file, 'utf8')), file, dir))
     .sort((a, b) => a.title.localeCompare(b.title))
 }
 ```
@@ -1776,7 +1808,7 @@ export function readGames(root: string): GameManifest[] {
 - [ ] **Step 5: Tests laufen lassen, Erfolg prüfen**
 
 Run: `npm test -- games-manifest`
-Expected: PASS, 4 Tests.
+Expected: PASS, 6 Tests.
 
 - [ ] **Step 6: Vite-Plugin implementieren**
 
@@ -1969,7 +2001,7 @@ if (games.length === 0) {
 - [ ] **Step 10: Verify**
 
 Run: `npm run verify`
-Expected: Exit 0, 4 neue Tests in `tools/`.
+Expected: Exit 0, 6 neue Tests in `tools/`.
 
 - [ ] **Step 11: Hub im Browser prüfen**
 
