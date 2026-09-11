@@ -96,7 +96,7 @@ interface Scene {
 
 ### Kernprinzip
 
-Spiellogik erhält `dt` und `InputState` und gibt neuen Zustand zurück. Kein Canvas-Zugriff, kein `Date.now()`, kein `Math.random()` ohne injizierten Seed. Damit ist Spiellogik ohne Browser testbar und Verhalten verifizierbar statt behauptet.
+Spiellogik erhält Zustand und einen injizierten `rng: () => number` und gibt neuen Zustand zurück. Kein Canvas-Zugriff, kein `Date.now()`, kein `Math.random()`. `dt` und `InputState` erreichen erst die Präsentationsschicht in `main.ts`; dort endet die Reinheit. Damit ist Spiellogik ohne Browser testbar und Verhalten verifizierbar statt behauptet.
 
 ## Tests
 

@@ -30,9 +30,11 @@ Bewusst ohne Spiel-Engine. Klingt eine Aufgabe nach Phaser oder PixiJS: erst fra
 ## Regeln
 
 - Spiele importieren nie andere Spiele. Geteilt wird ausschließlich über `@walker/core`.
-- Spiellogik ist rein: bekommt `dt` und `InputState`, gibt neuen Zustand zurück.
-  Kein `Date.now()`, kein `Math.random()`, kein Canvas-Zugriff in Logik-Modulen.
-  Zufall wird als `rng: () => number` hineingereicht; `Math.random` einsetzen darf nur `main.ts`.
+- Zwei Schichten pro Spiel. `logic.ts` ist rein: nimmt Zustand und `rng: () => number`,
+  gibt neuen Zustand zurück. Kein `Date.now()`, kein `Math.random()`, kein Canvas-Zugriff.
+- `main.ts` ist die Kompositionswurzel: dort kommen `dt` und `InputState` aus `Scene.update`
+  an, dort wird `Math.random` hineingereicht, dort laufen Ton und Highscore. `Scene.update`
+  ist damit ausdrücklich nicht rein — die Reinheit endet an dieser Grenze.
 - Neue Laufzeit-Abhängigkeit? Erst fragen. `@walker/core` bleibt abhängigkeitsfrei.
 - Neues Spiel angelegt: Dev-Server neu starten. Die Entry-Liste entsteht beim Laden von
   `vite.config.ts`.

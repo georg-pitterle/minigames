@@ -15,7 +15,7 @@
 - TypeScript `strict: true` und `noUncheckedIndexedAccess: true` für das ganze Repo.
 - `@walker/core` hat **keine** Laufzeit-Abhängigkeiten.
 - Spiele importieren nie andere Spiele; geteilt wird nur über `@walker/core`.
-- Spiellogik ist rein: bekommt `dt` und `InputState`, gibt neuen Zustand zurück. Kein `Date.now()`, kein ungeseedetes `Math.random()`, kein Canvas-Zugriff in Logik-Modulen. Zufall wird als `rng: () => number` hineingereicht.
+- Spiellogik ist rein: `logic.ts` nimmt Zustand und `rng: () => number` und gibt neuen Zustand zurück. Kein `Date.now()`, kein `Math.random()`, kein Canvas-Zugriff. `dt` und `InputState` kommen erst in `Scene.update` an, also in `main.ts` — diese Schicht ist ausdrücklich nicht rein.
 - Benannte Exporte, keine Default-Exporte. Ausnahme: Framework-Configdateien (`vite.config.ts`, `vitest.config.ts`), die vom Werkzeug per Default-Export geladen werden. `type` für Datenformen, `interface` nur für implementierbare Verträge.
 - Kein E2E-Testing, kein Screenshot-Testing.
 - `npm run verify` (typecheck + check + test) muss vor jedem Commit grün sein.
