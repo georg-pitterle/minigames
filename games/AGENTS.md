@@ -7,8 +7,9 @@ Ein Ordner pro Spiel. `snake/` ist die Referenz — bei Unsicherheit dort nachse
 1. `games/<id>/` anlegen. `<id>` kleingeschrieben, Bindestriche statt Leerzeichen.
 2. `package.json`: Name `@walker/game-<id>`, `"private": true`, `"type": "module"`,
    Abhängigkeit `"@walker/core": "*"`.
-3. `game.json` mit `id`, `title`, `description`, `tags`. Die `id` muss dem Ordnernamen
-   entsprechen, sonst bricht der Build ab.
+3. `game.json` mit `id`, `title`, `description`, `tags`. Der Build prüft alle vier:
+   `id` gleich Ordnername, `title` nicht leer, `description` ein String, `tags` eine Liste
+   von Strings. Verstoß bricht den Build ab, siehe `tools/games-manifest.ts`.
 4. `index.html` mit `<canvas id="game">` und `<script type="module" src="./src/main.ts">`.
 5. `src/logic.ts` — reiner Zustand, keine Browser-APIs.
 6. `src/logic.test.ts` — Tests für Kollision, Punktestand, Spielende.

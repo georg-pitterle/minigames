@@ -61,7 +61,7 @@ export function move(position: Vec, delta: Vec): Vec {
 ## Git
 
 Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`), ein Thema pro Commit.
-Feature-Arbeit auf einem Branch; `main` bleibt lauffähig.
+Trunk ist `master`. Feature-Arbeit auf einem Branch; `master` bleibt lauffähig.
 
 ## Bei Unklarheit
 

@@ -27,8 +27,12 @@ Jede Änderung an einem Export trifft alle Spiele.
 Reine Logik wird getestet: `advance`, `ActionTracker`, `keyToAction`, `swipeToAction`,
 `stepScene`, `createScoreStore`. Neue reine Logik ohne Test wird nicht übernommen.
 
-Browser-Glue wird nicht unit-getestet: `renderer.ts`, `audio.ts`, die DOM-Listener in
-`createInput`, `runGame`. Entsteht dort Logik, wandert sie vorher in eine reine Funktion.
+Auch die Tastatur-Anbindung von `createInput` ist getestet: Node stellt `EventTarget` und
+`Event` bereit, synthetische Events reichen. Siehe `src/input.test.ts`.
+
+Ohne Unit-Tests bleiben nur `renderer.ts`, `audio.ts` und `runGame` — sie brauchen ein
+echtes Canvas beziehungsweise einen `AudioContext`. Entsteht dort Logik, wandert sie
+vorher in eine reine Funktion.
 
 Der Loop ist über `Scheduler` testbar — Tests geben einen eigenen Scheduler herein statt
 `requestAnimationFrame` zu benutzen. Siehe `src/loop.test.ts`.
