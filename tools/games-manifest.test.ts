@@ -5,6 +5,8 @@ import { readGames } from './games-manifest'
 const okRoot = fileURLToPath(new URL('./__fixtures__/ok/', import.meta.url))
 const badRoot = fileURLToPath(new URL('./__fixtures__/bad/', import.meta.url))
 const emptyRoot = fileURLToPath(new URL('./__fixtures__/', import.meta.url))
+const badTitleRoot = fileURLToPath(new URL('./__fixtures__/bad-title/', import.meta.url))
+const badTagsRoot = fileURLToPath(new URL('./__fixtures__/bad-tags/', import.meta.url))
 
 describe('readGames', () => {
   it('liest alle Manifeste und sortiert nach Titel', () => {
@@ -21,5 +23,13 @@ describe('readGames', () => {
 
   it('lehnt ein Manifest ab, dessen id nicht zum Ordner passt', () => {
     expect(() => readGames(badRoot)).toThrow(/mismatch/)
+  })
+
+  it('lehnt ein Manifest ohne title ab', () => {
+    expect(() => readGames(badTitleRoot)).toThrow(/title/)
+  })
+
+  it('lehnt tags ab, die keine Liste von Strings sind', () => {
+    expect(() => readGames(badTagsRoot)).toThrow(/tags/)
   })
 })
