@@ -143,4 +143,21 @@ describe('runLoop', () => {
     expect(renders).toBe(1)
     expect(fake.pending).toBe(false)
   })
+
+  it('hält an und reicht den Fehler durch, wenn update wirft', () => {
+    const fake = createFakeScheduler()
+
+    runLoop({
+      tickRate: 60,
+      update: () => {
+        throw new Error('kaputt')
+      },
+      render: () => {},
+      scheduler: fake.scheduler,
+    })
+
+    fake.frame(0)
+    expect(() => fake.frame(STEP)).toThrow('kaputt')
+    expect(fake.pending).toBe(false)
+  })
 })

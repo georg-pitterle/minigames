@@ -22,14 +22,14 @@ describe('readGames', () => {
   })
 
   it('lehnt ein Manifest ab, dessen id nicht zum Ordner passt', () => {
-    expect(() => readGames(badRoot)).toThrow(/mismatch/)
+    expect(() => readGames(badRoot)).toThrow(/passt nicht zum Ordner/)
   })
 
   it('lehnt ein Manifest ohne title ab', () => {
-    expect(() => readGames(badTitleRoot)).toThrow(/title/)
+    expect(() => readGames(badTitleRoot)).toThrow(/title fehlt/)
   })
 
   it('lehnt tags ab, die keine Liste von Strings sind', () => {
-    expect(() => readGames(badTagsRoot)).toThrow(/tags/)
+    expect(() => readGames(badTagsRoot)).toThrow(/tags muss eine Liste/)
   })
 })

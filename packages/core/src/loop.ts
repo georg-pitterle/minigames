@@ -59,15 +59,24 @@ export function runLoop(options: LoopOptions): LoopHandle {
   const frame = (timeMs: number) => {
     if (!running) return
 
-    const frameTime = previous === null ? 0 : timeMs - previous
-    previous = timeMs
+    try {
+      const frameTime = previous === null ? 0 : timeMs - previous
+      previous = timeMs
 
-    const { steps, remainder } = advance(accumulator, frameTime, stepMs, maxStepsPerFrame)
-    accumulator = remainder
+      const { steps, remainder } = advance(accumulator, frameTime, stepMs, maxStepsPerFrame)
+      accumulator = remainder
 
-    for (let i = 0; i < steps && running; i += 1) update(dt)
-    if (!running) return
-    render(accumulator / stepMs)
+      // stop() darf mitten im Frame greifen: keine weiteren Updates, kein Render, kein Nachlegen.
+      for (let i = 0; i < steps && running; i += 1) update(dt)
+      if (!running) return
+      render(accumulator / stepMs)
+    } catch (error) {
+      // Ohne das bliebe die Schleife als Zombie zurück: running === true, aber nie wieder ein
+      // Frame angefordert — samt Listenern, die weiter hängen. Lieber sauber anhalten und werfen.
+      running = false
+      scheduler.cancelFrame(frameId)
+      throw error
+    }
 
     frameId = scheduler.requestFrame(frame)
   }

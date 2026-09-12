@@ -64,6 +64,12 @@ function keyEvent(type: string, code: string): Event {
   return event
 }
 
+function touchEvent(type: string, x: number, y: number): Event {
+  const event = new Event(type, { cancelable: true })
+  Object.assign(event, { changedTouches: [{ clientX: x, clientY: y }] })
+  return event
+}
+
 describe('createInput', () => {
   it('verliert keinen Tastendruck, der vor dem nächsten Frame endet', () => {
     const keyboard = new EventTarget()
@@ -104,5 +110,30 @@ describe('createInput', () => {
     keyboard.dispatchEvent(keyEvent('keydown', 'ArrowUp'))
 
     expect(input.snapshot().isDown('up')).toBe(false)
+  })
+
+  it('macht aus einer Wischgeste eine Richtung', () => {
+    const touch = new EventTarget()
+    const input = createInput({ touch })
+
+    touch.dispatchEvent(touchEvent('touchstart', 10, 10))
+    touch.dispatchEvent(touchEvent('touchend', 90, 14))
+
+    expect(input.snapshot().wasPressed('right')).toBe(true)
+
+    input.dispose()
+  })
+
+  it('hält eine Wischrichtung nicht über den Frame hinaus', () => {
+    const touch = new EventTarget()
+    const input = createInput({ touch })
+
+    touch.dispatchEvent(touchEvent('touchstart', 10, 10))
+    touch.dispatchEvent(touchEvent('touchend', 10, 90))
+
+    expect(input.snapshot().isDown('down')).toBe(true)
+    expect(input.snapshot().isDown('down')).toBe(false)
+
+    input.dispose()
   })
 })
