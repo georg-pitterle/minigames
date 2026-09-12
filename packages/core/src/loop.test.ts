@@ -144,20 +144,43 @@ describe('runLoop', () => {
     expect(fake.pending).toBe(false)
   })
 
-  it('hält an und reicht den Fehler durch, wenn update wirft', () => {
-    const fake = createFakeScheduler()
+  it('bleibt angehalten, nachdem update geworfen hat', () => {
+    // Eigener Scheduler statt createFakeScheduler: Der Test muss den Frame-Callback nach dem
+    // Wurf erneut aufrufen können. Genau daran unterscheidet sich eine sauber angehaltene
+    // Schleife von einer, die mit running === true als Zombie zurückbleibt.
+    const callbacks: Array<(timeMs: number) => void> = []
+    const scheduler: Scheduler = {
+      requestFrame(cb) {
+        callbacks.push(cb)
+        return callbacks.length
+      },
+      cancelFrame() {},
+    }
+    let updates = 0
 
     runLoop({
       tickRate: 60,
       update: () => {
+        updates += 1
         throw new Error('kaputt')
       },
       render: () => {},
-      scheduler: fake.scheduler,
+      scheduler,
     })
 
-    fake.frame(0)
-    expect(() => fake.frame(STEP)).toThrow('kaputt')
-    expect(fake.pending).toBe(false)
+    const frame = callbacks[0]
+    if (!frame) throw new Error('runLoop hat keinen Frame angefordert')
+
+    frame(0)
+    expect(() => frame(STEP)).toThrow('kaputt')
+    expect(updates).toBe(1)
+
+    // Ein verspäteter Callback nach dem Wurf darf nichts mehr ausführen.
+    try {
+      frame(STEP * 2)
+    } catch {
+      // Die ungefixte Schleife wirft hier erneut; entscheidend ist der Zähler darunter.
+    }
+    expect(updates).toBe(1)
   })
 })
