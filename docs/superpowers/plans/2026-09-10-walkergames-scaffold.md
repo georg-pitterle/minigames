@@ -1,5 +1,11 @@
 # WalkerGames Gerüst Implementation Plan
 
+> **Status: ausgeführt.** Dieser Plan ist abgeschlossen und dient als Protokoll. Die Codeblöcke
+> wurden während der Ausführung an Review-Fixes angepasst, die Fixes aus dem abschließenden
+> Gesamt-Review aber nicht mehr zurückgeführt (Loop hält bei Fehlern sauber an, Touch-Tests,
+> präzisere Manifest-Assertions). **Bei jeder Abweichung ist der Code im Repo maßgeblich** —
+> diesen Plan nicht erneut ausführen, um Dateien „wiederherzustellen".
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Ein lauffähiges npm-Monorepo mit geteiltem Canvas2D-Core, Snake als Referenzspiel, einer Hub-Startseite und drei AGENTS.md-Dateien.
@@ -2295,153 +2301,24 @@ git commit -m "feat(snake): add playable scene, manifest and entry point"
 
 Diese Datei kommt zuletzt, damit sie beschreibt, was existiert, statt was geplant war. Vor dem Commit jede Angabe gegen das Repo prüfen — eine veraltete AGENTS.md ist schlechter als keine.
 
-- [ ] **Step 1: Wurzel-`AGENTS.md` schreiben**
+- [ ] **Steps 1–3: Die drei Dateien schreiben**
 
-```markdown
-# WalkerGames
+> **Nach Abschluss geändert.** Hier standen ursprünglich die vollständigen Texte aller drei
+> Dateien. Sie wurden entfernt: Reviews haben die ausgelieferten Dateien danach viermal
+> korrigiert, und eine Volltext-Kopie im Plan veraltet zwangsläufig. Wer diesen Plan erneut
+> ausführt, würde die Korrekturen sonst mit dem alten Stand überschreiben.
+>
+> **Maßgeblich sind allein die Dateien im Repo:** `AGENTS.md`, `packages/core/AGENTS.md`,
+> `games/AGENTS.md`.
 
-Monorepo für kleine Arcade-Spiele. TypeScript (strict), Canvas2D über den eigenen Core
-`@walker/core`, npm workspaces, Vite Multi-Page-Build, Vitest, Biome.
-Bewusst ohne Spiel-Engine. Klingt eine Aufgabe nach Phaser oder PixiJS: erst fragen.
+Inhaltlich decken die Dateien ab:
 
-## Commands
-
-| Zweck | Befehl |
-|---|---|
-| Dev-Server | `npm run dev` |
-| Ein Spiel isoliert | `npm run dev -- --open /games/snake/` |
-| Build nach `dist/` | `npm run build` |
-| Alle Tests | `npm test` |
-| Ein Test | `npm test -- <pattern>` |
-| Lint + Format prüfen | `npm run check` |
-| Autofix | `npm run check:fix` |
-| Typen | `npm run typecheck` |
-| Vor jedem Commit | `npm run verify` |
-
-`npm run verify` muss grün sein, bevor committet wird.
-
-## Struktur
-
-- `packages/core` — geteilte Spieltechnik. Siehe `packages/core/AGENTS.md`.
-- `games/<id>` — ein Spiel pro Ordner. Siehe `games/AGENTS.md`.
-- `index.html` + `hub/src` — Startseite, listet Spiele aus `games/*/game.json`.
-- `tools/` — Build-Hilfen: Manifest-Leser und Vite-Plugin.
-
-## Regeln
-
-- Spiele importieren nie andere Spiele. Geteilt wird ausschließlich über `@walker/core`.
-- Spiellogik ist rein: bekommt `dt` und `InputState`, gibt neuen Zustand zurück.
-  Kein `Date.now()`, kein `Math.random()`, kein Canvas-Zugriff in Logik-Modulen.
-  Zufall wird als `rng: () => number` hineingereicht; `Math.random` einsetzen darf nur `main.ts`.
-- Neue Laufzeit-Abhängigkeit? Erst fragen. `@walker/core` bleibt abhängigkeitsfrei.
-- Neues Spiel angelegt: Dev-Server neu starten. Die Entry-Liste entsteht beim Laden von
-  `vite.config.ts`.
-
-## Code-Style
-
-Benannte Exporte, keine Default-Exporte — außer in `vite.config.ts` und `vitest.config.ts`,
-die die Werkzeuge per Default-Export laden. `type` für Datenformen, `interface` nur für
-Verträge, die implementiert werden (`Scene`). Formatierung macht Biome — nicht von Hand.
-
-​```ts
-export type Vec = { x: number; y: number }
-
-export function move(position: Vec, delta: Vec): Vec {
-  return { x: position.x + delta.x, y: position.y + delta.y }
-}
-​```
-
-## Nicht anfassen
-
-- `dist/` — generiert.
-- `package-lock.json` — nur über `npm`-Befehle ändern.
-- Das `game.json`-Schema — ein neues Feld erfordert Anpassungen in
-  `tools/games-manifest.ts` und im Hub. Nicht einseitig ändern.
-
-## Git
-
-Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`), ein Thema pro Commit.
-Feature-Arbeit auf einem Branch; `main` bleibt lauffähig.
-
-## Bei Unklarheit
-
-Fragen statt raten — besonders bei neuer Abhängigkeit, Änderung an der `core`-API
-und Änderung am `game.json`-Schema.
-```
-
-Die beiden mit `​` markierten Zeilen im Code-Style-Block sind im Plan escaped; in der echten Datei stehen dort normale ```-Fences.
-
-- [ ] **Step 2: `packages/core/AGENTS.md` schreiben**
-
-```markdown
-# @walker/core
-
-Geteilte Spieltechnik: Loop, Input, Renderer, Szenen, Audio, Highscores.
-Jede Änderung an einem Export trifft alle Spiele.
-
-## Regeln
-
-- Keine Laufzeit-Abhängigkeiten. Dieses Paket hat keinen `dependencies`-Block, und das bleibt so.
-- Nichts aus `games/` importieren. Der Core kennt keine Spiele.
-- Öffentliche API ist alles, was `src/index.ts` re-exportiert. Eine Signatur ändern heißt,
-  alle Aufrufstellen in `games/` im selben Commit mitzuziehen.
-- Kein `console.log` in `update`- oder `render`-Pfaden. Die laufen 60-mal pro Sekunde.
-- `Math.random()` und `Date.now()` nicht aufrufen. Beides wird von außen hineingereicht.
-
-## Zusagen der Input-API
-
-- `createInput({ keyboard: window })` ruft für **jede** gemappte Taste `preventDefault()` auf,
-  ungeachtet des Event-Ziels. Gewollt: Pfeiltasten und Leertaste sollen die Seite nicht scrollen.
-  Preis: Eine Spielseite darf kein Textfeld enthalten. Braucht ein Spiel eines (Namenseingabe),
-  muss `createInput` vorher um eine Zielprüfung erweitert werden — nicht das Textfeld um einen Workaround.
-- `snapshot()` genau einmal pro Update-Schritt aufrufen. Der zweite Aufruf im selben Schritt
-  verliert alle Taps, weil `snapshot()` die Tap-Menge leert.
-- Ein zweiter Finger setzt den Swipe-Ursprung neu. Multitouch-Gesten sind nicht vorgesehen.
-
-## Tests
-
-Reine Logik wird getestet: `advance`, `ActionTracker`, `keyToAction`, `swipeToAction`,
-`stepScene`, `createScoreStore`. Neue reine Logik ohne Test wird nicht übernommen.
-
-Browser-Glue wird nicht unit-getestet: `renderer.ts`, `audio.ts`, die DOM-Listener in
-`createInput`, `runGame`. Entsteht dort Logik, wandert sie vorher in eine reine Funktion.
-
-Der Loop ist über `Scheduler` testbar — Tests geben einen eigenen Scheduler herein statt
-`requestAnimationFrame` zu benutzen. Siehe `src/loop.test.ts`.
-```
-
-- [ ] **Step 3: `games/AGENTS.md` schreiben**
-
-```markdown
-# games/
-
-Ein Ordner pro Spiel. `snake/` ist die Referenz — bei Unsicherheit dort nachsehen.
-
-## Neues Spiel anlegen
-
-1. `games/<id>/` anlegen. `<id>` kleingeschrieben, Bindestriche statt Leerzeichen.
-2. `package.json`: Name `@walker/game-<id>`, `"private": true`, `"type": "module"`,
-   Abhängigkeit `"@walker/core": "*"`.
-3. `game.json` mit `id`, `title`, `description`, `tags`. Die `id` muss dem Ordnernamen
-   entsprechen, sonst bricht der Build ab.
-4. `index.html` mit `<canvas id="game">` und `<script type="module" src="./src/main.ts">`.
-5. `src/logic.ts` — reiner Zustand, keine Browser-APIs.
-6. `src/logic.test.ts` — Tests für Kollision, Punktestand, Spielende.
-7. `src/main.ts` — `Scene`-Implementierung, am Ende `runGame({ canvas, scene })`.
-8. `npm install`, dann `npm run dev -- --open /games/<id>/`.
-
-Der Hub findet das Spiel automatisch über `game.json`; es gibt kein zentrales Register.
-Nach dem Anlegen den Dev-Server neu starten — die Entry-Liste entsteht beim Config-Laden.
-
-## Regeln
-
-- Logik in `logic.ts`, Darstellung in `main.ts`. Tests treffen nur `logic.ts`.
-- `logic.ts` bekommt Zufall als Parameter (`rng: () => number`) und ruft ihn nie selbst.
-  `Math.random` einsetzen darf nur `main.ts`.
-- Zustand wird nicht mutiert: Funktionen geben einen neuen Zustand zurück.
-- Kein Import aus einem anderen Spiel.
-- Feste Spielfeldgröße in Zellen; die Umrechnung in Pixel passiert erst in `render`.
-```
+- **Wurzel:** Stack, Befehlstabelle, Struktur, die Reinheitsgrenze zwischen `logic.ts` und
+  `main.ts`, Code-Style mit einem Beispiel, was nicht angefasst wird, Git, Verhalten bei Unklarheit.
+- **`packages/core`:** Regeln für die geteilte API, die Zusagen der Input-API, welche Module
+  getestet sind und welche nicht.
+- **`games`:** Rezept für ein neues Spiel, das geprüfte `game.json`-Schema, Eingabe
+  (`wasPressed` statt `isDown`), Regeln für Logik und Darstellung.
 
 - [ ] **Step 4: Angaben gegen das Repo prüfen**
 

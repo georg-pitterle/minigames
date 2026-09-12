@@ -59,10 +59,11 @@ Ein Vite-Plugin scannt zur Buildzeit `games/*/game.json` und erzeugt daraus die 
   "id": "snake",
   "title": "Snake",
   "description": "Klassische Schlange. Iss, wachse, stoß nirgends an.",
-  "tags": ["arcade", "singleplayer"],
-  "thumbnail": "thumb.png"
+  "tags": ["arcade", "singleplayer"]
 }
 ```
+
+Genau diese vier Felder, alle Pflicht. `tools/games-manifest.ts` prüft sie beim Build und verwirft unbekannte Felder stillschweigend — ein neues Feld braucht deshalb eine Änderung dort und im Hub.
 
 ### Build-Output
 
@@ -79,17 +80,17 @@ runGame({ canvas, scene: new TitleScene(), tickRate: 60 })
 
 interface Scene {
   update(dt: number, input: InputState): Scene | void  // Rückgabe = Szenenwechsel
-  render(g: Renderer): void
+  render(g: Renderer, alpha: number): void
 }
 ```
 
 | Modul | Verantwortung |
 |---|---|
 | `loop` | Fixer Timestep für deterministische Updates, variables Rendering mit Interpolation |
-| `scene` | Szenen-Stack; Wechsel durch Rückgabewert aus `update` |
+| `scene` | Genau eine aktive Szene, kein Stack; Wechsel durch Rückgabewert aus `update` |
 | `input` | Tastatur + Touch → semantische Aktionen (`up`/`down`/`fire`); pro Frame eingefroren |
 | `renderer` | Dünne Canvas2D-Hülle: `clear`, `rect`, `sprite`, `text`. Kein nach außen sichtbarer Zustand |
-| `audio` | WebAudio, Sound-Pool, respektiert Autoplay-Policy |
+| `audio` | WebAudio, ein Oszillator pro `play`, kein Pool; `AudioContext` entsteht erst beim ersten Ton (Autoplay-Policy) |
 | `storage` | Highscores in localStorage, versioniertes Schema |
 
 `core` bleibt frei von Laufzeit-Abhängigkeiten.
@@ -100,7 +101,7 @@ Spiellogik erhält Zustand und einen injizierten `rng: () => number` und gibt ne
 
 ## Tests
 
-- `packages/core`: Unit-Tests für `loop` (Timestep-Akkumulator), `input`, `storage`. Der Renderer wird nicht getestet, nur seine Aufrufe.
+- `packages/core`: Unit-Tests für `loop`, `input` (reine Logik sowie Tastatur- und Touch-Anbindung über synthetische Events), `scene` (`stepScene`) und `storage`. `renderer`, `audio` und `runGame` bleiben ungetestet — sie brauchen ein echtes Canvas bzw. einen `AudioContext`.
 - `games/*`: Tests für reine Logik — Kollision, Punktestand, Spielende. Kein DOM, kein Canvas.
 - Kein E2E, kein Screenshot-Testing.
 
