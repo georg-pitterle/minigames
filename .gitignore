@@ -6,3 +6,6 @@ dist/
 
 # Private Fotos: nur lokal, nie einchecken. Die Ausschnitt-Liste assets/faces.json wird eingecheckt.
 assets/personal_images/
+
+# Playwright-Screenshots und -Logs aus Browser-Prüfungen, können private Fotos zeigen
+.playwright-mcp/

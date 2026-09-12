@@ -6,6 +6,9 @@ import {
   runGame,
   type Scene,
 } from '@walker/core'
+import faceList from '../../../assets/faces.json'
+import { drawFood, drawSnake } from './draw'
+import { loadFaces, nextFaceIndex, urlsByFileName } from './faces'
 import { createGame, type SnakeState, tick, turn } from './logic'
 
 const GAME_ID = 'snake'
@@ -14,6 +17,15 @@ const ROWS = 20
 const STEP_SECONDS = 0.12
 const DIRECTIONS = ['up', 'down', 'left', 'right'] as const
 
+// Fehlen die privaten Fotos (frischer Klon), ist diese Zuordnung leer; der Build scheitert nicht.
+const photoUrls = urlsByFileName(
+  import.meta.glob<string>('/assets/personal_images/*.{jpg,jpeg,png,webp}', {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  }),
+)
+
 /**
  * main.ts ist die Kompositionswurzel: hier darf Math.random in die
  * reine Logik hineingereicht werden. logic.ts ruft es nie selbst.
@@ -21,15 +33,25 @@ const DIRECTIONS = ['up', 'down', 'left', 'right'] as const
 class SnakeScene implements Scene {
   #state: SnakeState = createGame({ cols: COLS, rows: ROWS, rng: Math.random })
   #elapsed = 0
+  #clock = 0
   #scores = createScoreStore()
   #audio = createAudio()
   #best = 0
+  #faces: HTMLCanvasElement[] = []
+  #faceIndex: number | null = null
+  #foodKey = ''
 
   constructor() {
     this.#best = this.#scores.best(GAME_ID)
+    void loadFaces(faceList, photoUrls).then((faces) => {
+      this.#faces = faces
+      this.#faceIndex = nextFaceIndex(null, faces.length, Math.random)
+    })
   }
 
   update(dt: number, input: InputState): void {
+    this.#clock += dt
+
     for (const direction of DIRECTIONS) {
       if (input.wasPressed(direction)) this.#state = turn(this.#state, direction)
     }
@@ -39,6 +61,7 @@ class SnakeScene implements Scene {
         this.#state = createGame({ cols: COLS, rows: ROWS, rng: Math.random })
         this.#elapsed = 0
       }
+      this.#syncFood()
       return
     }
 
@@ -56,31 +79,39 @@ class SnakeScene implements Scene {
         this.#best = this.#scores.submit(GAME_ID, this.#state.score)
       }
     }
+
+    this.#syncFood()
+  }
+
+  /** Neues Futter an neuer Stelle bekommt ein neues Gesicht. */
+  #syncFood(): void {
+    const key = `${this.#state.food.x},${this.#state.food.y}`
+    if (key === this.#foodKey) return
+    this.#foodKey = key
+    this.#faceIndex = nextFaceIndex(this.#faceIndex, this.#faces.length, Math.random)
   }
 
   render(g: Renderer): void {
     const state = this.#state
-    const cell = Math.floor(Math.min(g.width, g.height - 40) / Math.max(COLS, ROWS))
+    // Mindestens 1: Ein Canvas unter 40 px Höhe ergäbe sonst eine negative Zelle,
+    // und ctx.arc wirft bei negativem Radius.
+    const cell = Math.max(1, Math.floor(Math.min(g.width, g.height - 40) / Math.max(COLS, ROWS)))
     const boardWidth = cell * COLS
     const boardHeight = cell * ROWS
-    const offsetX = Math.floor((g.width - boardWidth) / 2)
-    const offsetY = Math.floor((g.height - boardHeight) / 2) + 12
+    const board = {
+      offsetX: Math.floor((g.width - boardWidth) / 2),
+      offsetY: Math.floor((g.height - boardHeight) / 2) + 12,
+      cell,
+    }
 
     g.clear('#0e1116')
-    g.rect(offsetX, offsetY, boardWidth, boardHeight, '#151a21')
-    g.rect(offsetX + state.food.x * cell, offsetY + state.food.y * cell, cell, cell, '#e5484d')
+    g.rect(board.offsetX, board.offsetY, boardWidth, boardHeight, '#151a21')
 
-    state.body.forEach((segment, index) => {
-      g.rect(
-        offsetX + segment.x * cell + 1,
-        offsetY + segment.y * cell + 1,
-        cell - 2,
-        cell - 2,
-        index === 0 ? '#8ce99a' : '#40c057',
-      )
-    })
+    const face = this.#faceIndex === null ? null : (this.#faces[this.#faceIndex] ?? null)
+    drawFood(g, board, state.food, face)
+    drawSnake(g, board, state.body, state.direction, this.#clock)
 
-    g.text(`Score ${state.score}   Best ${this.#best}`, offsetX, offsetY - 12, {
+    g.text(`Score ${state.score}   Best ${this.#best}`, board.offsetX, board.offsetY - 12, {
       color: '#9aa4b2',
       size: 14,
     })
