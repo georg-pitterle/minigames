@@ -19,6 +19,17 @@ Ein Ordner pro Spiel. `snake/` ist die Referenz — bei Unsicherheit dort nachse
 Der Hub findet das Spiel automatisch über `game.json`; es gibt kein zentrales Register.
 Nach dem Anlegen den Dev-Server neu starten — die Entry-Liste entsteht beim Config-Laden.
 
+## Eingabe
+
+`Scene.update` bekommt ein `InputState` mit `isDown(action)` und `wasPressed(action)`.
+Aktionen sind `up`, `down`, `left`, `right`, `fire`, `pause` — belegt mit Pfeiltasten, WASD,
+Leertaste/Enter und Escape/P, dazu Wischgesten.
+
+- Zum Steuern `wasPressed` nehmen, nicht `isDown`: eine Wischgeste gilt nur einen Frame,
+  `isDown` funktioniert deshalb nur mit Tastatur. Details in `packages/core/AGENTS.md`.
+- Eine Spielseite darf kein Textfeld enthalten. Alle gemappten Tasten werden geschluckt,
+  damit Pfeiltasten die Seite nicht scrollen.
+
 ## Regeln
 
 - Logik in `logic.ts`, Darstellung in `main.ts`. Tests treffen nur `logic.ts`.

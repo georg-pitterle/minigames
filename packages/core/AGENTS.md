@@ -20,6 +20,10 @@ Jede Änderung an einem Export trifft alle Spiele.
   muss `createInput` vorher um eine Zielprüfung erweitert werden — nicht das Textfeld um einen Workaround.
 - `snapshot()` genau einmal pro Update-Schritt aufrufen. Der zweite Aufruf im selben Schritt
   verliert alle Taps, weil `snapshot()` die Tap-Menge leert.
+- Tastatur und Touch unterscheiden sich bei `isDown`. Eine gehaltene Taste bleibt `isDown`,
+  solange sie gedrückt ist. Eine Wischgeste dagegen gilt genau einen Frame — `isDown` ist
+  danach wieder falsch, eine Richtung lässt sich per Touch nicht halten. Wer mit `isDown`
+  statt `wasPressed` steuert, baut ein Spiel, das nur mit Tastatur funktioniert.
 - Ein zweiter Finger setzt den Swipe-Ursprung neu. Multitouch-Gesten sind nicht vorgesehen.
 
 ## Tests
