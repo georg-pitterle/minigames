@@ -67,28 +67,37 @@ export function drawSnake(
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
 
-  // Von hinten nach vorn, damit vordere Segmente über den hinteren liegen.
+  const segments: Array<{ from: Point; to: Point; width: number; index: number }> = []
   for (let i = body.length - 1; i >= 1; i -= 1) {
     const segment = body[i]
     const ahead = body[i - 1]
     if (!segment || !ahead) continue
+    segments.push({
+      from: cellCenter(board, segment),
+      to: cellCenter(board, ahead),
+      width: bodyWidth(i, body.length) * board.cell,
+      index: i,
+    })
+  }
 
-    const from = cellCenter(board, segment)
-    const to = cellCenter(board, ahead)
-    const width = bodyWidth(i, body.length) * board.cell
+  // Schicht für Schicht über den ganzen Körper: erst alle dunklen Ränder, dann alle Grundfarben,
+  // dann alle hellen Rücken. Pro Segment gezeichnet, verdeckte der Rand des nächsten Segments
+  // den Rücken des vorigen, und der Körper sah aus wie aneinandergereihte Würstchen.
+  const layers: Array<[string, number]> = [
+    [SKIN_DARK, 1],
+    [SKIN, 0.72],
+    [SKIN_LIGHT, 0.28],
+  ]
+  for (const [color, factor] of layers) {
+    ctx.strokeStyle = color
+    for (const { from, to, width } of segments) {
+      ctx.lineWidth = width * factor
+      stroke(ctx, from, to)
+    }
+  }
 
-    // Dunkler Rand, Grundfarbe, heller Rücken: drei Striche ergeben einen runden Schlauch.
-    ctx.strokeStyle = SKIN_DARK
-    ctx.lineWidth = width
-    stroke(ctx, from, to)
-    ctx.strokeStyle = SKIN
-    ctx.lineWidth = width * 0.72
-    stroke(ctx, from, to)
-    ctx.strokeStyle = SKIN_LIGHT
-    ctx.lineWidth = width * 0.28
-    stroke(ctx, from, to)
-
-    if (i % 2 === 0) drawScale(ctx, from, to, width)
+  for (const { from, to, width, index } of segments) {
+    if (index % 2 === 0) drawScale(ctx, from, to, width)
   }
 
   drawHead(ctx, cellCenter(board, head), headAngle(direction), board.cell, tongueOut(clock))
@@ -158,14 +167,16 @@ function drawHead(
   ctx.fill()
 
   for (const side of [-1, 1]) {
-    // Gelbes Auge mit Schlitzpupille.
+    // Gelbes Auge mit Schlitzpupille. Die Pupille wird gegen die Kopfdrehung zurückgedreht und
+    // steht so immer senkrecht zum Bildschirm; mitgedreht läge sie bei waagerechtem Kopf quer
+    // und sähe aus wie ein Minuszeichen.
     ctx.fillStyle = '#f2c230'
     ctx.beginPath()
     ctx.arc(s * 0.12, side * s * 0.24, s * 0.1, 0, Math.PI * 2)
     ctx.fill()
     ctx.fillStyle = '#111111'
     ctx.beginPath()
-    ctx.ellipse(s * 0.12, side * s * 0.24, s * 0.08, s * 0.025, 0, 0, Math.PI * 2)
+    ctx.ellipse(s * 0.12, side * s * 0.24, s * 0.025, s * 0.08, -angle, 0, Math.PI * 2)
     ctx.fill()
 
     // Nasenloch an der Schnauze.
