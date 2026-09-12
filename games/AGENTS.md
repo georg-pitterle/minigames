@@ -38,3 +38,5 @@ Leertaste/Enter und Escape/P, dazu Wischgesten.
 - Zustand wird nicht mutiert: Funktionen geben einen neuen Zustand zurück.
 - Kein Import aus einem anderen Spiel.
 - Feste Spielfeldgröße in Zellen; die Umrechnung in Pixel passiert erst in `render`.
+- Eigene Formen, Verläufe und Drehungen über `g.context`, immer mit `save()`/`restore()`
+  paarweise. Beispiel: `snake/src/draw.ts`.

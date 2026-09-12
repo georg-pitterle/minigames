@@ -9,6 +9,11 @@ export type TextOptions = {
 export type Renderer = {
   readonly width: number
   readonly height: number
+  /**
+   * Roher Canvas2D-Kontext, bereits auf CSS-Pixel skaliert. Notausgang für alles, was
+   * `rect`/`sprite`/`text` nicht abdecken. Nutzung immer mit `save()`/`restore()` klammern.
+   */
+  readonly context: CanvasRenderingContext2D
   clear(color?: string): void
   rect(x: number, y: number, w: number, h: number, color: string): void
   sprite(image: CanvasImageSource, x: number, y: number, w?: number, h?: number): void
@@ -48,6 +53,7 @@ export function createRenderer(canvas: HTMLCanvasElement): CreatedRenderer {
     get height() {
       return canvas.clientHeight
     },
+    context: ctx,
     clear(color = '#000') {
       ctx.fillStyle = color
       ctx.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight)

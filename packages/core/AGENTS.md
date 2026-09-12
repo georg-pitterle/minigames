@@ -12,6 +12,13 @@ Jede Änderung an einem Export trifft alle Spiele.
 - Kein `console.log` in `update`- oder `render`-Pfaden. Die laufen 60-mal pro Sekunde.
 - `Math.random()` und `Date.now()` nicht aufrufen. Beides wird von außen hineingereicht.
 
+## Renderer.context
+
+`g.context` ist der rohe Canvas2D-Kontext, bereits auf CSS-Pixel skaliert — für alles, was
+`rect`, `sprite` und `text` nicht können. Bewusst ein Notausgang statt eines Renderers, der
+Canvas2D Methode für Methode nachbaut. Wer ihn benutzt, klammert mit `save()`/`restore()`:
+Transformationen und Stile dürfen nicht in den nächsten Zeichenaufruf durchsickern.
+
 ## Zusagen der Input-API
 
 - `createInput({ keyboard: window })` ruft für **jede** gemappte Taste `preventDefault()` auf,
