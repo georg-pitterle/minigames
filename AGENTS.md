@@ -26,6 +26,7 @@ Bewusst ohne Spiel-Engine. Klingt eine Aufgabe nach Phaser oder PixiJS: erst fra
 - `games/<id>` — ein Spiel pro Ordner. Siehe `games/AGENTS.md`.
 - `index.html` + `hub/src` — Startseite, listet Spiele aus `games/*/game.json`.
 - `tools/` — Build-Hilfen: Manifest-Leser und Vite-Plugin.
+- `assets/faces.json` — Gesichts-Ausschnitte aus den Fotos, eingecheckt.
 
 ## Regeln
 
@@ -55,6 +56,8 @@ export function move(position: Vec, delta: Vec): Vec {
 
 ## Nicht anfassen
 
+- `assets/personal_images/` — private Fotos, nur lokal. Nie einchecken, verschieben,
+  umbenennen oder verändern. Ohne sie läuft jedes Spiel weiter, nur ohne Gesichter.
 - `dist/` — generiert.
 - `package-lock.json` — nur über `npm`-Befehle ändern.
 - Das `game.json`-Schema — ein neues Feld erfordert Anpassungen in

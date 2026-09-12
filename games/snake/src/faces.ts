@@ -95,3 +95,63 @@ export function urlsByFileName(modules: Readonly<Record<string, string>>): Recor
   }
   return byName
 }
+
+const SPRITE_SIZE = 128
+
+/**
+ * Lädt alle Gesichter der Liste und schneidet jedes einmal kreisrund in ein eigenes Canvas.
+ * Fehlt ein Foto oder lädt es nicht, fällt nur dieses Gesicht weg. Löst nie mit einem Fehler auf.
+ */
+export async function loadFaces(
+  list: unknown,
+  urls: Readonly<Record<string, string>>,
+): Promise<HTMLCanvasElement[]> {
+  const { faces, problems } = parseFaces(list)
+  for (const problem of problems) console.warn(problem)
+
+  const sprites = await Promise.all(
+    faces.map(async (face) => {
+      const url = urls[face.file]
+      if (url === undefined) {
+        console.warn(`faces.json: Foto ${face.file} fehlt in assets/personal_images/`)
+        return null
+      }
+      try {
+        const image = await loadImage(url)
+        return cutCircle(image, cropSquare(face, image.naturalWidth, image.naturalHeight))
+      } catch {
+        console.warn(`faces.json: Foto ${face.file} konnte nicht verarbeitet werden`)
+        return null
+      }
+    }),
+  )
+
+  return sprites.filter((sprite): sprite is HTMLCanvasElement => sprite !== null)
+}
+
+function loadImage(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image()
+    image.onload = () => resolve(image)
+    image.onerror = () => reject(new Error(url))
+    image.src = url
+  })
+}
+
+// naturalWidth/naturalHeight und drawImage berücksichtigen die EXIF-Drehung,
+// deshalb stimmen die Koordinaten aus faces.json mit dem angezeigten Bild überein.
+function cutCircle(image: HTMLImageElement, crop: Crop): HTMLCanvasElement {
+  const sprite = document.createElement('canvas')
+  sprite.width = SPRITE_SIZE
+  sprite.height = SPRITE_SIZE
+
+  const ctx = sprite.getContext('2d')
+  if (!ctx) throw new Error('Canvas2D-Kontext nicht verfügbar')
+
+  ctx.beginPath()
+  ctx.arc(SPRITE_SIZE / 2, SPRITE_SIZE / 2, SPRITE_SIZE / 2, 0, Math.PI * 2)
+  ctx.clip()
+  ctx.drawImage(image, crop.sx, crop.sy, crop.side, crop.side, 0, 0, SPRITE_SIZE, SPRITE_SIZE)
+
+  return sprite
+}

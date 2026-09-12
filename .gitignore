@@ -4,5 +4,5 @@ dist/
 *.local
 .DS_Store
 
-# Persönliche Dateien, nicht Teil des Projekts
-assets/
+# Private Fotos: nur lokal, nie einchecken. Die Ausschnitt-Liste assets/faces.json wird eingecheckt.
+assets/personal_images/

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import faceList from '../../../assets/faces.json'
 import { cropSquare, type Face, nextFaceIndex, parseFaces, urlsByFileName } from './faces'
 
 function face(overrides: Partial<Face> = {}): Face {
@@ -117,5 +118,13 @@ describe('urlsByFileName', () => {
       'georg_portrait.jpg': '/assets/georg_portrait-abc123.jpg',
       'katja_grinsen.jpg': '/assets/katja_grinsen-def456.jpg',
     })
+  })
+})
+
+describe('assets/faces.json', () => {
+  it('ist vollständig gültig', () => {
+    const { faces, problems } = parseFaces(faceList)
+    expect(problems).toEqual([])
+    expect(faces).toHaveLength(faceList.length)
   })
 })
