@@ -259,10 +259,19 @@ export function drawPlayHint(g: Renderer, clock: number): void {
   const radius = base * (1 + 0.08 * Math.sin(clock * 4))
 
   ctx.save()
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.9)'
+  // Schatten und grüner Rand heben den Knopf von hellen Wolken und Konfetti ab.
+  ctx.shadowColor = 'rgba(30, 60, 90, 0.35)'
+  ctx.shadowBlur = radius * 0.3
+  ctx.shadowOffsetY = radius * 0.06
+  ctx.fillStyle = '#ffffff'
   ctx.beginPath()
   ctx.arc(x, y, radius, 0, TAU)
   ctx.fill()
+
+  ctx.shadowColor = 'transparent'
+  ctx.strokeStyle = color(3)
+  ctx.lineWidth = Math.max(3, radius * 0.1)
+  ctx.stroke()
 
   ctx.fillStyle = color(3)
   ctx.beginPath()
