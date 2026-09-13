@@ -40,6 +40,9 @@ Bewusst ohne Spiel-Engine. Klingt eine Aufgabe nach Phaser oder PixiJS: erst fra
 - Neue Laufzeit-Abhängigkeit? Erst fragen. `@walker/core` bleibt abhängigkeitsfrei.
 - Neues Spiel angelegt: Dev-Server neu starten. Die Entry-Liste entsteht beim Laden von
   `vite.config.ts`.
+- Kein Inline-CSS, kein Inline-JS: kein `<style>`, kein `style="…"`, kein `<script>` ohne `src`,
+  keine `onclick="…"`. Der Server liefert mit strikter Content-Security-Policy aus. CSS gehört in
+  `.css`-Dateien, JS in `.ts`-Dateien. `tools/inline-code.test.ts` prüft jede HTML-Seite.
 
 ## Code-Style
 

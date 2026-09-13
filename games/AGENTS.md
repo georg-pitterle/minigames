@@ -10,7 +10,9 @@ Ein Ordner pro Spiel. `snake/` ist die Referenz — bei Unsicherheit dort nachse
 3. `game.json` mit `id`, `title`, `description`, `tags`. Der Build prüft alle vier:
    `id` gleich Ordnername, `title` nicht leer, `description` ein String, `tags` eine Liste
    von Strings. Verstoß bricht den Build ab, siehe `tools/games-manifest.ts`.
-4. `index.html` mit `<canvas id="game">` und `<script type="module" src="./src/main.ts">`.
+4. `index.html` mit `<canvas id="game">`, `<link rel="stylesheet" href="./style.css" />` und
+   `<script type="module" src="./src/main.ts">`. Styles in `style.css`, nie inline — siehe
+   CSP-Regel in `AGENTS.md`.
 5. `src/logic.ts` — reiner Zustand, keine Browser-APIs.
 6. `src/logic.test.ts` — Tests für Kollision, Punktestand, Spielende.
 7. `src/main.ts` — `Scene`-Implementierung, am Ende `runGame({ canvas, scene })`.
