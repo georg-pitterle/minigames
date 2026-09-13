@@ -2,13 +2,15 @@ import {
   createAudio,
   createScoreStore,
   type InputState,
+  loadFaces,
+  nextFaceIndex,
   type Renderer,
   runGame,
   type Scene,
+  urlsByFileName,
 } from '@walker/core'
 import faceList from '../../../assets/faces.json'
 import { drawFood, drawSnake } from './draw'
-import { loadFaces, nextFaceIndex, urlsByFileName } from './faces'
 import { createGame, type SnakeState, tick, turn } from './logic'
 
 const GAME_ID = 'snake'

@@ -19,6 +19,13 @@ Jede Änderung an einem Export trifft alle Spiele.
 Canvas2D Methode für Methode nachbaut. Wer ihn benutzt, klammert mit `save()`/`restore()`:
 Transformationen und Stile dürfen nicht in den nächsten Zeichenaufruf durchsickern.
 
+## Gesichter
+
+`faces.ts` prüft die Ausschnitt-Liste `assets/faces.json` und schneidet Gesichter aus den privaten
+Fotos. Der Core kennt die Fotos nicht: Liste und URLs kommen als Parameter. `import.meta.glob` ist
+Vite-spezifisch und steht deshalb in `main.ts` jedes Spiels, siehe `games/snake/src/main.ts`.
+`loadFaces` löst nie mit einem Fehler auf; fehlende Fotos kosten nur ihr Gesicht.
+
 ## Zusagen der Input-API
 
 - `createInput({ keyboard: window })` ruft für **jede** gemappte Taste `preventDefault()` auf,
@@ -41,12 +48,13 @@ Transformationen und Stile dürfen nicht in den nächsten Zeichenaufruf durchsic
 ## Tests
 
 Reine Logik wird getestet: `advance`, `ActionTracker`, `keyToAction`, `swipeToAction`,
-`toLocalPoint`, `stepScene`, `createScoreStore`. Neue reine Logik ohne Test wird nicht übernommen.
+`toLocalPoint`, `stepScene`, `createScoreStore`, `parseFaces`, `cropSquare`, `nextFaceIndex`,
+`urlsByFileName`. Neue reine Logik ohne Test wird nicht übernommen.
 
 Auch die Tastatur-Anbindung von `createInput` ist getestet: Node stellt `EventTarget` und
 `Event` bereit, synthetische Events reichen. Siehe `src/input.test.ts`.
 
-Ohne Unit-Tests bleiben nur `renderer.ts`, `audio.ts` und `runGame` — sie brauchen ein
+Ohne Unit-Tests bleiben nur `renderer.ts`, `audio.ts`, `loadFaces` und `runGame` — sie brauchen ein
 echtes Canvas beziehungsweise einen `AudioContext`. Entsteht dort Logik, wandert sie
 vorher in eine reine Funktion.
 

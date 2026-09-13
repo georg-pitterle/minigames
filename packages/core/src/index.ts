@@ -1,5 +1,7 @@
 export type { Audio, Beep } from './audio'
 export { createAudio } from './audio'
+export type { Crop, Face, ParsedFaces } from './faces'
+export { cropSquare, loadFaces, nextFaceIndex, parseFaces, urlsByFileName } from './faces'
 export type { Action, InputSource, InputState, Point } from './input'
 export { ActionTracker, createInput, keyToAction, swipeToAction, toLocalPoint } from './input'
 export type { LoopHandle, LoopOptions, Scheduler, StepResult } from './loop'

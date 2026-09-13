@@ -22,11 +22,12 @@ Bewusst ohne Spiel-Engine. Klingt eine Aufgabe nach Phaser oder PixiJS: erst fra
 
 ## Struktur
 
-- `packages/core` — geteilte Spieltechnik. Siehe `packages/core/AGENTS.md`.
+- `packages/core` — geteilte Spieltechnik inklusive Gesichter. Siehe `packages/core/AGENTS.md`.
 - `games/<id>` — ein Spiel pro Ordner. Siehe `games/AGENTS.md`.
 - `index.html` + `hub/src` — Startseite, listet Spiele aus `games/*/game.json`.
 - `tools/` — Build-Hilfen: Manifest-Leser und Vite-Plugin.
-- `assets/faces.json` — Gesichts-Ausschnitte aus den Fotos, eingecheckt.
+- `assets/faces.json` — Gesichts-Ausschnitte aus den Fotos, eingecheckt. Snake und Ballons laden
+  sie über `loadFaces` aus dem Core.
 
 ## Regeln
 
