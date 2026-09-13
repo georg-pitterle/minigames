@@ -39,6 +39,8 @@ Leertaste/Enter und Escape/P, dazu Wischgesten.
   `Math.random` einsetzen darf nur `main.ts`.
 - Zustand wird nicht mutiert: Funktionen geben einen neuen Zustand zurück.
 - Kein Import aus einem anderen Spiel.
-- Feste Spielfeldgröße in Zellen; die Umrechnung in Pixel passiert erst in `render`.
+- Gitterspiele rechnen in Zellen mit fester Feldgröße; die Umrechnung in Pixel passiert erst in
+  `render`. Spiele ohne Gitter dürfen in CSS-Pixeln rechnen, wenn die Feldgröße als Parameter in
+  die Logik kommt. Beispiel: `ballons/src/logic.ts`.
 - Eigene Formen, Verläufe und Drehungen über `g.context`, immer mit `save()`/`restore()`
   paarweise. Beispiel: `snake/src/draw.ts`.
