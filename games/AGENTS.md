@@ -27,6 +27,8 @@ Leertaste/Enter und Escape/P, dazu Wischgesten.
 
 - Zum Steuern `wasPressed` nehmen, nicht `isDown`: eine Wischgeste gilt nur einen Frame,
   `isDown` funktioniert deshalb nur mit Tastatur. Details in `packages/core/AGENTS.md`.
+- Für Tippspiele `input.taps` nehmen: Positionen in CSS-Pixeln relativ zum Canvas, ein Frame
+  lang, aus `pointerdown` — funktioniert mit Finger und Maus.
 - Eine Spielseite darf kein Textfeld enthalten. Alle gemappten Tasten werden geschluckt,
   damit Pfeiltasten die Seite nicht scrollen.
 

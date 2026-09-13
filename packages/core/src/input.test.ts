@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ActionTracker, createInput, keyToAction, swipeToAction } from './input'
+import { ActionTracker, createInput, keyToAction, swipeToAction, toLocalPoint } from './input'
 
 describe('keyToAction', () => {
   it('bildet Pfeiltasten und WASD auf dieselben Aktionen ab', () => {
@@ -23,6 +23,12 @@ describe('swipeToAction', () => {
     expect(swipeToAction(-80, 10)).toBe('left')
     expect(swipeToAction(10, 80)).toBe('down')
     expect(swipeToAction(10, -80)).toBe('up')
+  })
+})
+
+describe('toLocalPoint', () => {
+  it('zieht die linke obere Ecke des Ziels ab', () => {
+    expect(toLocalPoint(110, 220, { left: 10, top: 20 })).toEqual({ x: 100, y: 200 })
   })
 })
 
@@ -56,6 +62,17 @@ describe('ActionTracker', () => {
     expect(first.wasPressed('left')).toBe(true)
     expect(tracker.snapshot().isDown('left')).toBe(false)
   })
+
+  it('gibt vorgemerkte Positionen genau einen Frame heraus', () => {
+    const tracker = new ActionTracker()
+    tracker.point({ x: 3, y: 4 })
+    tracker.point({ x: 5, y: 6 })
+    expect(tracker.snapshot().taps).toEqual([
+      { x: 3, y: 4 },
+      { x: 5, y: 6 },
+    ])
+    expect(tracker.snapshot().taps).toEqual([])
+  })
 })
 
 function keyEvent(type: string, code: string): Event {
@@ -67,6 +84,12 @@ function keyEvent(type: string, code: string): Event {
 function touchEvent(type: string, x: number, y: number): Event {
   const event = new Event(type, { cancelable: true })
   Object.assign(event, { changedTouches: [{ clientX: x, clientY: y }] })
+  return event
+}
+
+function pointerEvent(x: number, y: number): Event {
+  const event = new Event('pointerdown', { cancelable: true })
+  Object.assign(event, { clientX: x, clientY: y })
   return event
 }
 
@@ -133,6 +156,31 @@ describe('createInput', () => {
 
     expect(input.snapshot().isDown('down')).toBe(true)
     expect(input.snapshot().isDown('down')).toBe(false)
+
+    input.dispose()
+  })
+
+  it('meldet ein pointerdown als Position in taps, genau einen Frame lang', () => {
+    const touch = new EventTarget()
+    const input = createInput({ touch })
+
+    touch.dispatchEvent(pointerEvent(30, 40))
+
+    expect(input.snapshot().taps).toEqual([{ x: 30, y: 40 }])
+    expect(input.snapshot().taps).toEqual([])
+
+    input.dispose()
+  })
+
+  it('rechnet taps relativ zur linken oberen Ecke des Ziels', () => {
+    const touch = Object.assign(new EventTarget(), {
+      getBoundingClientRect: () => ({ left: 10, top: 20 }),
+    })
+    const input = createInput({ touch })
+
+    touch.dispatchEvent(pointerEvent(30, 40))
+
+    expect(input.snapshot().taps).toEqual([{ x: 20, y: 20 }])
 
     input.dispose()
   })

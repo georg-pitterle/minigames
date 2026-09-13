@@ -6,6 +6,7 @@ import { stepScene } from './scene'
 const noInput: InputState = {
   isDown: () => false,
   wasPressed: () => false,
+  taps: [],
 }
 
 function makeScene(next?: Scene): Scene & { updates: number } {

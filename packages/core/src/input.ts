@@ -1,8 +1,15 @@
 export type Action = 'up' | 'down' | 'left' | 'right' | 'fire' | 'pause'
 
+export type Point = { x: number; y: number }
+
 export type InputState = {
   isDown(action: Action): boolean
   wasPressed(action: Action): boolean
+  /**
+   * Berührungen und Klicks seit dem letzten Schritt, in CSS-Pixeln relativ zum `touch`-Ziel.
+   * Gilt genau einen Frame.
+   */
+  readonly taps: readonly Point[]
 }
 
 const KEY_MAP: Record<string, Action> = {
@@ -31,9 +38,19 @@ export function swipeToAction(dx: number, dy: number, threshold = 24): Action {
   return dy > 0 ? 'down' : 'up'
 }
 
+/** Rechnet Client-Koordinaten in Koordinaten relativ zur linken oberen Ecke des Ziels um. */
+export function toLocalPoint(
+  clientX: number,
+  clientY: number,
+  rect: { left: number; top: number },
+): Point {
+  return { x: clientX - rect.left, y: clientY - rect.top }
+}
+
 export class ActionTracker {
   #held = new Set<Action>()
   #taps = new Set<Action>()
+  #points: Point[] = []
   #previous: ReadonlySet<Action> = new Set()
 
   press(action: Action): void {
@@ -49,16 +66,24 @@ export class ActionTracker {
     this.#taps.add(action)
   }
 
+  /** Position eines Tipps, gilt genau einen Frame. */
+  point(position: Point): void {
+    this.#points.push({ x: position.x, y: position.y })
+  }
+
   /** Friert den Zustand für einen Update-Schritt ein. */
   snapshot(): InputState {
     const down: ReadonlySet<Action> = new Set([...this.#held, ...this.#taps])
     const previous = this.#previous
+    const taps: readonly Point[] = this.#points
     this.#previous = down
     this.#taps.clear()
+    this.#points = []
 
     return {
       isDown: (action) => down.has(action),
       wasPressed: (action) => down.has(action) && !previous.has(action),
+      taps,
     }
   }
 }
@@ -116,11 +141,27 @@ export function createInput(
       tracker.tap(swipeToAction(point.clientX - startX, point.clientY - startY))
     }
 
+    // Im Browser ist das Ziel das Canvas. Ein reines EventTarget, etwa in Tests, hat kein Rechteck.
+    const origin = (): { left: number; top: number } => {
+      const target = touch as { getBoundingClientRect?: () => { left: number; top: number } }
+      return typeof target.getBoundingClientRect === 'function'
+        ? target.getBoundingClientRect()
+        : { left: 0, top: 0 }
+    }
+    // pointerdown statt touchend: Der Tipp zählt sofort bei Berührung, jeder Finger einzeln,
+    // und ein Mausklick erzeugt dasselbe Ereignis.
+    const onPointerDown = (event: Event) => {
+      const { clientX, clientY } = event as PointerEvent
+      tracker.point(toLocalPoint(clientX, clientY, origin()))
+    }
+
     touch.addEventListener('touchstart', onTouchStart, { passive: true })
     touch.addEventListener('touchend', onTouchEnd)
+    touch.addEventListener('pointerdown', onPointerDown)
     cleanups.push(() => {
       touch.removeEventListener('touchstart', onTouchStart)
       touch.removeEventListener('touchend', onTouchEnd)
+      touch.removeEventListener('pointerdown', onPointerDown)
     })
   }
 

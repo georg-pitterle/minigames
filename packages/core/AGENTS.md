@@ -27,6 +27,11 @@ Transformationen und Stile dürfen nicht in den nächsten Zeichenaufruf durchsic
   muss `createInput` vorher um eine Zielprüfung erweitert werden — nicht das Textfeld um einen Workaround.
 - `snapshot()` genau einmal pro Update-Schritt aufrufen. Der zweite Aufruf im selben Schritt
   verliert alle Taps, weil `snapshot()` die Tap-Menge leert.
+- `taps` enthält jede Berührung und jeden Klick seit dem letzten `snapshot()` als Position in
+  CSS-Pixeln relativ zum `touch`-Ziel. Quelle ist `pointerdown`: Der Tipp zählt sofort, jeder
+  Finger einzeln, ein Mausklick ebenso. Gilt genau einen Frame, wie Taps.
+- Ein Touch-Tipp erzeugt zusätzlich `fire` über die Wischlogik, ein Mausklick nicht. Ein Spiel,
+  das mit `taps` arbeitet, ignoriert `fire`.
 - Tastatur und Touch unterscheiden sich bei `isDown`. Eine gehaltene Taste bleibt `isDown`,
   solange sie gedrückt ist. Eine Wischgeste dagegen gilt genau einen Frame — `isDown` ist
   danach wieder falsch, eine Richtung lässt sich per Touch nicht halten. Wer mit `isDown`
@@ -36,7 +41,7 @@ Transformationen und Stile dürfen nicht in den nächsten Zeichenaufruf durchsic
 ## Tests
 
 Reine Logik wird getestet: `advance`, `ActionTracker`, `keyToAction`, `swipeToAction`,
-`stepScene`, `createScoreStore`. Neue reine Logik ohne Test wird nicht übernommen.
+`toLocalPoint`, `stepScene`, `createScoreStore`. Neue reine Logik ohne Test wird nicht übernommen.
 
 Auch die Tastatur-Anbindung von `createInput` ist getestet: Node stellt `EventTarget` und
 `Event` bereit, synthetische Events reichen. Siehe `src/input.test.ts`.
