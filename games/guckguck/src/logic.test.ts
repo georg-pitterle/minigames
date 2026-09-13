@@ -17,7 +17,7 @@ const LAYOUT = spotLayout(FIELD)
 function tapOn(spot: number): Point {
   const center = LAYOUT.centers[spot]
   if (!center) throw new Error(`kein Versteck ${spot}`)
-  return { x: center.x, y: center.y - LAYOUT.size * 0.35 }
+  return { x: center.x, y: center.y - LAYOUT.size * 0.6 }
 }
 
 function peek(overrides: Partial<Peek> = {}): Peek {

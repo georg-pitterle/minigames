@@ -44,6 +44,13 @@ export const HIDE_SECONDS = 0.35
 export const FOUND_SECONDS = 0.9
 export const WIGGLE_SECONDS = 0.4
 
+// Maße relativ zur Buschgröße. Ganz oben sitzt das Gesicht 1,25 Größen über dem Busch-Mittelpunkt:
+// Nur das Kinn bleibt hinter dem Busch, das Gesicht ist gut zu erkennen.
+export const PEEK_RISE = 1.25
+export const FACE_RADIUS = 0.55
+const HIT_OFFSET = 0.6
+const HIT_REACH = 1.3
+
 const HUD_HEIGHT = 60
 const FIRST_WAIT = 0.8
 const AFTER_FOUND_WAIT = 0.5
@@ -61,10 +68,10 @@ export function spotLayout(field: Field): Layout {
   const rows = SPOT_COUNT / cols
   const cellWidth = field.width / cols
   const cellHeight = Math.max(0, field.height - HUD_HEIGHT) / rows
-  const size = Math.max(0, Math.min(cellWidth, cellHeight) * 0.42)
+  const size = Math.max(0, Math.min(cellWidth, cellHeight) * 0.38)
   const centers = Array.from({ length: SPOT_COUNT }, (_, index) => ({
     x: ((index % cols) + 0.5) * cellWidth,
-    y: HUD_HEIGHT + (Math.floor(index / cols) + 0.68) * cellHeight,
+    y: HUD_HEIGHT + (Math.floor(index / cols) + 0.74) * cellHeight,
   }))
   return { centers, size }
 }
@@ -72,14 +79,14 @@ export function spotLayout(field: Field): Layout {
 /** Trefferfläche: ein Kreis, der Busch und hervorschauendes Gesicht zusammen abdeckt. */
 export function spotAt(layout: Layout, tap: Point): number | null {
   if (layout.size <= 0) return null
-  const reach = layout.size * 1.25
+  const reach = layout.size * HIT_REACH
   let best: number | null = null
   let bestDistance = Number.POSITIVE_INFINITY
 
   for (let index = 0; index < layout.centers.length; index += 1) {
     const center = layout.centers[index]
     if (!center) continue
-    const distance = Math.hypot(tap.x - center.x, tap.y - (center.y - layout.size * 0.35))
+    const distance = Math.hypot(tap.x - center.x, tap.y - (center.y - layout.size * HIT_OFFSET))
     if (distance <= reach && distance < bestDistance) {
       best = index
       bestDistance = distance

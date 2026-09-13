@@ -1,5 +1,5 @@
 import type { Point, Renderer } from '@walker/core'
-import { FOUND_SECONDS, WIGGLE_SECONDS } from './logic'
+import { FACE_RADIUS, FOUND_SECONDS, PEEK_RISE, WIGGLE_SECONDS } from './logic'
 
 const TAU = Math.PI * 2
 const BUSH_DARK = '#2e7d32'
@@ -67,8 +67,8 @@ export function drawSpot(ctx: CanvasRenderingContext2D, view: SpotView): void {
   if (height > 0) {
     const scale = foundTime === null ? 1 : foundBounce(foundTime)
     const x = center.x
-    const y = center.y - height * size * 0.75
-    const radius = size * 0.55 * scale
+    const y = center.y - height * size * PEEK_RISE
+    const radius = size * FACE_RADIUS * scale
     drawFace(ctx, x, y, radius, face)
     if (foundTime !== null) drawStars(ctx, x, y, size, foundTime, clock)
   }
