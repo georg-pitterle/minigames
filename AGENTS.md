@@ -26,8 +26,8 @@ Bewusst ohne Spiel-Engine. Klingt eine Aufgabe nach Phaser oder PixiJS: erst fra
 - `games/<id>` — ein Spiel pro Ordner. Siehe `games/AGENTS.md`.
 - `index.html` + `hub/src` — Startseite, listet Spiele aus `games/*/game.json`.
 - `tools/` — Build-Hilfen: Manifest-Leser und Vite-Plugin.
-- `assets/faces.json` — Gesichts-Ausschnitte aus den Fotos, eingecheckt. Snake und Ballons laden
-  sie über `loadFaces` aus dem Core.
+- `assets/faces.json` — Gesichts-Ausschnitte aus den Fotos, eingecheckt. Snake, Ballons und
+  Guck-guck laden sie über `loadFaces` aus dem Core.
 
 ## Regeln
 
