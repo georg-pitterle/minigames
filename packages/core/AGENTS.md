@@ -51,6 +51,9 @@ Mit `holdSeconds` navigiert erst langes Halten, ein Ring zeigt den Fortschritt. 
   solange sie gedrückt ist. Eine Wischgeste dagegen gilt genau einen Frame — `isDown` ist
   danach wieder falsch, eine Richtung lässt sich per Touch nicht halten. Wer mit `isDown`
   statt `wasPressed` steuert, baut ein Spiel, das nur mit Tastatur funktioniert.
+- Eine Wischrichtung zählt schon in `touchmove`, sobald der Finger die Schwelle überschreitet —
+  nicht erst beim Loslassen. Danach wandert der Ursprung mit: Eine Berührung kann mehrere
+  Richtungen melden, und ihr Loslassen erzeugt kein `fire` mehr.
 - Ein zweiter Finger setzt den Swipe-Ursprung neu. Multitouch-Gesten sind nicht vorgesehen.
 
 ## Tests

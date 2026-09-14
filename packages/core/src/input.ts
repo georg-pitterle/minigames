@@ -127,18 +127,35 @@ export function createInput(
   if (touch) {
     let startX = 0
     let startY = 0
+    let swiped = false
 
     const onTouchStart = (event: Event) => {
       const point = (event as TouchEvent).changedTouches[0]
       if (!point) return
       startX = point.clientX
       startY = point.clientY
+      swiped = false
+    }
+    // Die Richtung zählt, sobald der Finger weit genug gewandert ist — nicht erst beim Loslassen.
+    // Danach wandert der Ursprung mit, damit eine Berührung mehrere Kurven fahren kann.
+    const onTouchMove = (event: Event) => {
+      const point = (event as TouchEvent).changedTouches[0]
+      if (!point) return
+      const action = swipeToAction(point.clientX - startX, point.clientY - startY)
+      if (action === 'fire') return
+      tracker.tap(action)
+      startX = point.clientX
+      startY = point.clientY
+      swiped = true
     }
     const onTouchEnd = (event: Event) => {
       const point = (event as TouchEvent).changedTouches[0]
       if (!point) return
       event.preventDefault()
-      tracker.tap(swipeToAction(point.clientX - startX, point.clientY - startY))
+      const action = swipeToAction(point.clientX - startX, point.clientY - startY)
+      // Das Ende einer Wischgeste ist kein Tipp.
+      if (swiped && action === 'fire') return
+      tracker.tap(action)
     }
 
     // Im Browser ist das Ziel das Canvas. Ein reines EventTarget, etwa in Tests, hat kein Rechteck.
@@ -156,10 +173,12 @@ export function createInput(
     }
 
     touch.addEventListener('touchstart', onTouchStart, { passive: true })
+    touch.addEventListener('touchmove', onTouchMove, { passive: true })
     touch.addEventListener('touchend', onTouchEnd)
     touch.addEventListener('pointerdown', onPointerDown)
     cleanups.push(() => {
       touch.removeEventListener('touchstart', onTouchStart)
+      touch.removeEventListener('touchmove', onTouchMove)
       touch.removeEventListener('touchend', onTouchEnd)
       touch.removeEventListener('pointerdown', onPointerDown)
     })

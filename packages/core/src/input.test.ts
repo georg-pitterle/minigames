@@ -160,6 +160,46 @@ describe('createInput', () => {
     input.dispose()
   })
 
+  it('meldet die Richtung schon während der Finger noch liegt', () => {
+    const touch = new EventTarget()
+    const input = createInput({ touch })
+
+    touch.dispatchEvent(touchEvent('touchstart', 10, 10))
+    touch.dispatchEvent(touchEvent('touchmove', 10, 50))
+
+    expect(input.snapshot().wasPressed('down')).toBe(true)
+
+    input.dispose()
+  })
+
+  it('erlaubt mehrere Richtungen in einer Berührung', () => {
+    const touch = new EventTarget()
+    const input = createInput({ touch })
+
+    touch.dispatchEvent(touchEvent('touchstart', 10, 10))
+    touch.dispatchEvent(touchEvent('touchmove', 10, 50))
+    input.snapshot()
+    touch.dispatchEvent(touchEvent('touchmove', 60, 52))
+
+    expect(input.snapshot().wasPressed('right')).toBe(true)
+
+    input.dispose()
+  })
+
+  it('macht aus dem Loslassen nach einer Wischgeste kein fire', () => {
+    const touch = new EventTarget()
+    const input = createInput({ touch })
+
+    touch.dispatchEvent(touchEvent('touchstart', 10, 10))
+    touch.dispatchEvent(touchEvent('touchmove', 10, 50))
+    input.snapshot()
+    touch.dispatchEvent(touchEvent('touchend', 12, 52))
+
+    expect(input.snapshot().isDown('fire')).toBe(false)
+
+    input.dispose()
+  })
+
   it('meldet ein pointerdown als Position in taps, genau einen Frame lang', () => {
     const touch = new EventTarget()
     const input = createInput({ touch })
