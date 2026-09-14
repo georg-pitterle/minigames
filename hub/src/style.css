@@ -1,62 +1,266 @@
 :root {
-  color-scheme: dark;
-  --bg: #0e1116;
-  --panel: #151a21;
-  --text: #e6e9ee;
-  --muted: #9aa4b2;
-  --accent: #8ce99a;
+  color-scheme: light;
+  --sky-top: #8fd0ff;
+  --sky-bottom: #d8f0ff;
+  --grass-top: #b6e388;
+  --grass-bottom: #7cc35a;
+  --ink: #1f3a4d;
+  --cloud: rgba(255, 255, 255, 0.9);
+}
+
+html {
+  min-height: 100%;
+  background: var(--grass-bottom);
 }
 
 body {
+  position: relative;
   margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font:
-    16px / 1.5 system-ui,
-    sans-serif;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  color: var(--ink);
+  font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+  background: linear-gradient(
+    to bottom,
+    var(--sky-top) 0,
+    var(--sky-bottom) 17rem,
+    var(--grass-top) 17rem,
+    var(--grass-bottom) 100%
+  );
+  -webkit-tap-highlight-color: transparent;
 }
 
-main {
-  max-width: 42rem;
+/* Sonne und zwei Wolken, rein dekorativ. */
+.sky {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0;
+  pointer-events: none;
+}
+
+.sky::before {
+  content: "";
+  position: absolute;
+  top: 1.5rem;
+  right: 2rem;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  background: #ffe066;
+  box-shadow: 0 0 0 0.75rem rgba(255, 224, 102, 0.35);
+}
+
+.sky::after {
+  content: "";
+  position: absolute;
+  top: 3rem;
+  left: 8%;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--cloud);
+  box-shadow:
+    2.1rem -0.9rem 0 0.5rem var(--cloud),
+    4.4rem 0 0 -0.1rem var(--cloud),
+    calc(92vw - 16rem) 5.5rem 0 -0.3rem var(--cloud),
+    calc(92vw - 14.1rem) 4.8rem 0 0.3rem var(--cloud),
+    calc(92vw - 12.2rem) 5.5rem 0 -0.5rem var(--cloud);
+}
+
+.portal {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  max-width: 60rem;
   margin: 0 auto;
-  padding: 3rem 1.25rem;
+  padding: 3rem max(1rem, env(safe-area-inset-right)) 4rem max(1rem, env(safe-area-inset-left));
 }
 
-h1 {
-  margin: 0 0 2rem;
-  font-size: 2rem;
-  letter-spacing: -0.02em;
+.portal__title {
+  margin: 0 0 2.5rem;
+  text-align: center;
+  font-size: clamp(2.5rem, 9vw, 4rem);
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow:
+    0 3px 0 #2f7fc0,
+    0 6px 14px rgba(20, 60, 100, 0.3);
 }
 
-ul {
+.tiles {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.75rem;
+  /* 1fr statt fester Obergrenze: auto-fit rechnet sonst mit dem Maximum, und am Handy passt nur
+     eine Spalte. Die Breite des Grids begrenzt stattdessen die Kachelgröße. */
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+  max-width: 44rem;
+  margin-inline: auto;
+  gap: 1.25rem;
 }
 
-li {
-  background: var(--panel);
-  border-radius: 0.5rem;
-  padding: 1rem 1.25rem;
-}
-
-a {
-  color: var(--accent);
-  font-weight: 600;
+.tile {
+  --tile: #e5484d;
+  --tile-dark: #b3262b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 0.9rem 0.9rem 1.1rem;
+  border-radius: 1.75rem;
+  background: var(--tile);
+  box-shadow:
+    0 6px 0 var(--tile-dark),
+    0 12px 24px rgba(20, 50, 30, 0.25);
+  color: #ffffff;
+  text-align: center;
   text-decoration: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
 }
 
-a:hover {
-  text-decoration: underline;
+.tile--0 {
+  --tile: #e5484d;
+  --tile-dark: #b3262b;
 }
 
-p {
-  margin: 0.25rem 0 0;
-  color: var(--muted);
+/* Auf Gelb ist weiße Schrift schlecht lesbar. */
+.tile--1 {
+  --tile: #f5c211;
+  --tile-dark: #c79a00;
+  color: #3d2c00;
+}
+
+.tile--2 {
+  --tile: #3b82f6;
+  --tile-dark: #1d5fd0;
+}
+
+.tile--3 {
+  --tile: #30a46c;
+  --tile-dark: #1f7a4d;
+}
+
+.tile--4 {
+  --tile: #8e4ec6;
+  --tile-dark: #6a2fa0;
+}
+
+.tile__frame {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 1.25rem;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.tile__icon {
+  width: 78%;
+  height: 78%;
+}
+
+.tile__title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.tile__description {
+  font-size: 0.85rem;
+  line-height: 1.3;
+  opacity: 0.9;
+}
+
+.tile:active {
+  transform: translateY(4px) scale(0.96);
+  box-shadow:
+    0 2px 0 var(--tile-dark),
+    0 6px 12px rgba(20, 50, 30, 0.25);
+}
+
+.tile:focus-visible {
+  outline: 4px solid #ffffff;
+  outline-offset: 4px;
+}
+
+/* Nur mit echter Maus: Auf Touch-Geräten bliebe :hover nach dem Tippen hängen. */
+@media (hover: hover) {
+  .tile:hover {
+    animation: tile-wobble 600ms ease-in-out;
+  }
+}
+
+@keyframes tile-wobble {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  25% {
+    rotate: -2deg;
+  }
+  75% {
+    rotate: 2deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: none;
+  }
+
+  .tile:hover {
+    animation: none;
+  }
+
+  .tile:active {
+    transform: none;
+  }
 }
 
 .empty {
-  color: var(--muted);
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.85);
+  text-align: center;
+}
+
+/* Schmaler Bildschirm: kleinere Sonne, eine Wolke, Titel darunter statt dahinter. */
+@media (max-width: 30rem) {
+  .sky::before {
+    top: 1rem;
+    right: 1.25rem;
+    width: 3rem;
+    height: 3rem;
+    box-shadow: 0 0 0 0.5rem rgba(255, 224, 102, 0.35);
+  }
+
+  .sky::after {
+    top: 1.5rem;
+    left: 1.5rem;
+    width: 2rem;
+    height: 2rem;
+    box-shadow:
+      1.5rem -0.6rem 0 0.35rem var(--cloud),
+      3.1rem 0 0 -0.1rem var(--cloud);
+  }
+
+  .portal {
+    padding-top: 5.5rem;
+  }
+
+  .portal__title {
+    margin-bottom: 1.75rem;
+  }
+
+  .tiles {
+    gap: 1rem;
+  }
 }
