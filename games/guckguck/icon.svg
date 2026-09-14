@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <title>Guck-guck</title>
+  <circle cx="60" cy="46" r="26" fill="#ffffff" />
+  <circle cx="60" cy="46" r="23" fill="#ffd43b" />
+  <circle cx="51" cy="40" r="3.5" fill="#3d2c00" />
+  <circle cx="69" cy="40" r="3.5" fill="#3d2c00" />
+  <path d="M49 49 q11 10 22 0" fill="none" stroke="#3d2c00" stroke-width="3.5" stroke-linecap="round" />
+  <g fill="#2e7d32">
+    <ellipse cx="60" cy="96" rx="50" ry="20" />
+    <circle cx="30" cy="84" r="22" />
+    <circle cx="60" cy="80" r="22" />
+    <circle cx="90" cy="84" r="22" />
+  </g>
+  <g fill="#43a047">
+    <circle cx="30" cy="82" r="17" />
+    <circle cx="60" cy="78" r="17" />
+    <circle cx="90" cy="82" r="17" />
+  </g>
+  <g fill="#66bb6a">
+    <circle cx="24" cy="76" r="5" />
+    <circle cx="54" cy="71" r="5" />
+    <circle cx="84" cy="76" r="5" />
+  </g>
+</svg>

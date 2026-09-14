@@ -48,6 +48,13 @@ export function readGames(root: string): GameManifest[] {
     .filter((entry) => entry.isDirectory())
     .map((entry) => ({ dir: entry.name, file: join(gamesDir, entry.name, 'game.json') }))
     .filter((candidate) => existsSync(candidate.file))
-    .map(({ dir, file }) => toManifest(JSON.parse(readFileSync(file, 'utf8')), file, dir))
+    .map(({ dir, file }) => {
+      const manifest = toManifest(JSON.parse(readFileSync(file, 'utf8')), file, dir)
+      // Erst nach dem Manifest prüfen: Ein kaputtes game.json soll seinen eigenen Fehler melden.
+      if (!existsSync(join(gamesDir, dir, 'icon.svg'))) {
+        throw new Error(`${join(gamesDir, dir)}: icon.svg fehlt`)
+      }
+      return manifest
+    })
     .sort((a, b) => a.title.localeCompare(b.title))
 }

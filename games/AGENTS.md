@@ -10,13 +10,16 @@ Ein Ordner pro Spiel. `snake/` ist die Referenz — bei Unsicherheit dort nachse
 3. `game.json` mit `id`, `title`, `description`, `tags`. Der Build prüft alle vier:
    `id` gleich Ordnername, `title` nicht leer, `description` ein String, `tags` eine Liste
    von Strings. Verstoß bricht den Build ab, siehe `tools/games-manifest.ts`.
-4. `index.html` mit `<canvas id="game">`, `<link rel="stylesheet" href="./style.css" />` und
+4. `icon.svg`, quadratisch mit `viewBox="0 0 120 120"` und `<title>` (verlangt Biome). Farben
+   als `fill`/`stroke`-Attribute, nie `style`. Der Hub zeigt es groß auf der Kachel; fehlt es,
+   bricht der Build ab.
+5. `index.html` mit `<canvas id="game">`, `<link rel="stylesheet" href="./style.css" />` und
    `<script type="module" src="./src/main.ts">`. Styles in `style.css`, nie inline — siehe
    CSP-Regel in `AGENTS.md`.
-5. `src/logic.ts` — reiner Zustand, keine Browser-APIs.
-6. `src/logic.test.ts` — Tests für Kollision, Punktestand, Spielende.
-7. `src/main.ts` — `Scene`-Implementierung, am Ende `runGame({ canvas, scene })`.
-8. `npm install`, dann `npm run dev -- --open /games/<id>/`.
+6. `src/logic.ts` — reiner Zustand, keine Browser-APIs.
+7. `src/logic.test.ts` — Tests für Kollision, Punktestand, Spielende.
+8. `src/main.ts` — `Scene`-Implementierung, am Ende `runGame({ canvas, scene })`.
+9. `npm install`, dann `npm run dev -- --open /games/<id>/`.
 
 Der Hub findet das Spiel automatisch über `game.json`; es gibt kein zentrales Register.
 Nach dem Anlegen den Dev-Server neu starten — die Entry-Liste entsteht beim Config-Laden.
