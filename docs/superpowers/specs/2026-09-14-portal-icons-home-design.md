@@ -44,8 +44,9 @@ hinauswirft.
   - Guck-guck: grüner Busch, darüber schaut ein gelber Smiley hervor.
   - Snake: grüne Schlange mit Auge und Zunge, daneben ein roter Apfel.
 - Der Hub lädt die Icons mit
-  `import.meta.glob('/games/*/icon.svg', { eager: true, query: '?url', import: 'default' })`.
-  Vite bündelt sie damit in `dist/`.
+  `import.meta.glob('/games/*/icon.svg', { eager: true, query: '?url&no-inline', import: 'default' })`.
+  Vite legt sie damit als eigene Dateien in `dist/assets/` ab. Ohne `no-inline` würden SVGs unter
+  4 KB als `data:`-URI eingebettet, und die strikte CSP könnte sie blockieren.
 - Die reine Funktion `iconUrlsById(modules)` in `hub/src/icons.ts` ordnet die Glob-Schlüssel den
   Spiel-IDs zu, etwa `/games/snake/icon.svg` zu `snake`.
 - `readGames` prüft, ob `icon.svg` im Spielordner liegt. Fehlt die Datei, bricht der Build mit
@@ -86,7 +87,9 @@ export function mountHomeButton(options?: HomeButtonOptions): HomeButton
 - Das Haus-Symbol entsteht mit `createElementNS` als SVG-Elemente, nie über `innerHTML` mit Inline-Style.
 - `position: fixed` und `z-index` über dem Canvas. Die Lage bestimmt jedes Spiel in seiner eigenen
   `style.css` über den Selektor `.walker-home`. Der Core kennt keine Spiel-Layouts.
-- `show()` und `hide()` setzen `hidden`. Beide lassen sich beliebig oft aufrufen.
+- `show()` und `hide()` setzen `hidden`, aber nur, wenn sich der Wert ändert. Beide lassen sich
+  deshalb in jedem Update-Schritt aufrufen.
+- Nach `mountHomeButton` ist der Knopf sichtbar.
 - `dispose()` entfernt das Element und alle Listener.
 
 ### Tippen
@@ -135,8 +138,9 @@ erreichen die Listener am Canvas nicht. Ein Tipp auf den Knopf zählt deshalb ni
 
 ### Sichtbarkeit steuern
 
-`main.ts` rechnet in `update` aus, ob der Knopf sichtbar sein soll, merkt sich den letzten Wert und
-ruft `show()` oder `hide()` nur beim Wechsel.
+Ballons und Snake rufen direkt nach `mountHomeButton()` `hide()` auf, damit der Knopf nicht beim
+Start aufblitzt. Danach rechnet `main.ts` in jedem `update` aus, ob der Knopf sichtbar sein soll,
+und ruft `show()` oder `hide()`. Unnötige DOM-Schreibzugriffe verhindert der Core.
 
 ## Tests
 
