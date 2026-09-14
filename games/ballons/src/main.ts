@@ -2,6 +2,7 @@ import {
   createAudio,
   type InputState,
   loadFaces,
+  mountHomeButton,
   type Renderer,
   runGame,
   type Scene,
@@ -44,9 +45,11 @@ class BalloonsScene implements Scene {
   #audio = createAudio()
   #faces: HTMLCanvasElement[] = []
   #notes: Note[] = []
+  #home = mountHomeButton()
 
   constructor(canvas: HTMLCanvasElement) {
     this.#canvas = canvas
+    this.#home.hide()
     void loadFaces(faceList, photoUrls).then((faces) => {
       this.#faces = faces
     })
@@ -67,6 +70,10 @@ class BalloonsScene implements Scene {
       Math.random,
     )
     this.#state = after
+
+    // Der Haus-Knopf erscheint zusammen mit dem ▶, also erst nach der Sperrzeit der Feier.
+    if (after.phase === 'celebrating' && after.phaseTime >= CELEBRATION_LOCK) this.#home.show()
+    else this.#home.hide()
 
     // Beim Rundenwechsel fällt popped auf 0; das ergibt keinen Ton.
     const newlyPopped = Math.min(Math.max(after.popped - before.popped, 0), POP_SOUNDS_PER_STEP)

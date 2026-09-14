@@ -2,6 +2,7 @@ import {
   createAudio,
   type InputState,
   loadFaces,
+  mountHomeButton,
   type Renderer,
   runGame,
   type Scene,
@@ -21,6 +22,9 @@ const photoUrls = urlsByFileName(
 )
 
 const TONE_GAIN = 0.08
+
+/** Kleinkinder tippen überall hin. Zurück zum Portal geht es nur mit bewusstem Halten. */
+const HOME_HOLD_SECONDS = 1
 
 type Note = { at: number; freq: number; durationMs: number }
 
@@ -127,3 +131,4 @@ const canvas = document.querySelector<HTMLCanvasElement>('#game')
 if (!canvas) throw new Error('#game fehlt im Dokument')
 
 runGame({ canvas, scene: new GuckScene(canvas) })
+mountHomeButton({ holdSeconds: HOME_HOLD_SECONDS })

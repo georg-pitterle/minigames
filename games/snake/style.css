@@ -11,3 +11,10 @@ canvas {
   height: 100%;
   touch-action: none;
 }
+
+/* Unter dem Game-over-Text in der Bildmitte. */
+.walker-home {
+  top: calc(50% + 40px);
+  left: 50%;
+  margin-left: -32px;
+}

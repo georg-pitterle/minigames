@@ -3,6 +3,7 @@ import {
   createScoreStore,
   type InputState,
   loadFaces,
+  mountHomeButton,
   nextFaceIndex,
   type Renderer,
   runGame,
@@ -42,8 +43,10 @@ class SnakeScene implements Scene {
   #faces: HTMLCanvasElement[] = []
   #faceIndex: number | null = null
   #foodKey = ''
+  #home = mountHomeButton()
 
   constructor() {
+    this.#home.hide()
     this.#best = this.#scores.best(GAME_ID)
     void loadFaces(faceList, photoUrls).then((faces) => {
       this.#faces = faces
@@ -63,6 +66,7 @@ class SnakeScene implements Scene {
         this.#state = createGame({ cols: COLS, rows: ROWS, rng: Math.random })
         this.#elapsed = 0
       }
+      this.#syncHome()
       this.#syncFood()
       return
     }
@@ -82,7 +86,14 @@ class SnakeScene implements Scene {
       }
     }
 
+    this.#syncHome()
     this.#syncFood()
+  }
+
+  /** Der Weg zurück zum Portal erscheint erst nach dem Spielende. */
+  #syncHome(): void {
+    if (this.#state.over) this.#home.show()
+    else this.#home.hide()
   }
 
   /** Neues Futter an neuer Stelle bekommt ein neues Gesicht. */

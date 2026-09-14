@@ -37,6 +37,16 @@ Leertaste/Enter und Escape/P, dazu Wischgesten.
 - Eine Spielseite darf kein Textfeld enthalten. Alle gemappten Tasten werden geschluckt,
   damit Pfeiltasten die Seite nicht scrollen.
 
+## Zurück zum Portal
+
+Jedes Spiel hängt `mountHomeButton()` aus `@walker/core` ein und setzt die Lage in `style.css`
+über `.walker-home`. Wann der Knopf sichtbar ist, entscheidet `main.ts` mit `show()`/`hide()`:
+
+- Tippspiele für Kleinkinder, die immer laufen: `mountHomeButton({ holdSeconds: 1 })`, immer
+  sichtbar. Beispiel: `guckguck`.
+- Spiele mit Pause-Bild, Feier oder Spielende: einfacher Tipp, nur dort sichtbar.
+  Beispiele: `ballons` (neben dem ▶), `snake` (Game over).
+
 ## Regeln
 
 - Logik in `logic.ts`, Darstellung in `main.ts`. Tests treffen nur `logic.ts`.
