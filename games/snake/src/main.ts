@@ -35,6 +35,8 @@ const photoUrls = urlsByFileName(
  */
 class SnakeScene implements Scene {
   #state: SnakeState = createGame({ cols: COLS, rows: ROWS, rng: Math.random })
+  /** Die Schlange steht, bis jemand wischt oder eine Taste drückt — sonst ist sie tot, bevor das Handy richtig liegt. */
+  #waiting = true
   #elapsed = 0
   #clock = 0
   #scores = createScoreStore()
@@ -58,14 +60,24 @@ class SnakeScene implements Scene {
     this.#clock += dt
 
     for (const direction of DIRECTIONS) {
-      if (input.wasPressed(direction)) this.#state = turn(this.#state, direction)
+      if (!input.wasPressed(direction)) continue
+      this.#state = turn(this.#state, direction)
+      this.#waiting = false
     }
 
     if (this.#state.over) {
       if (input.wasPressed('fire')) {
         this.#state = createGame({ cols: COLS, rows: ROWS, rng: Math.random })
         this.#elapsed = 0
+        this.#waiting = true
       }
+      this.#syncHome()
+      this.#syncFood()
+      return
+    }
+
+    if (this.#waiting) {
+      if (input.wasPressed('fire')) this.#waiting = false
       this.#syncHome()
       this.#syncFood()
       return
@@ -129,8 +141,13 @@ class SnakeScene implements Scene {
       size: 14,
     })
 
-    if (state.over) {
-      g.text('Game over — Leertaste für neu', g.width / 2, g.height / 2, {
+    const message = state.over
+      ? 'Game over — tippen oder Leertaste'
+      : this.#waiting
+        ? 'Wischen oder Pfeiltaste'
+        : null
+    if (message) {
+      g.text(message, g.width / 2, g.height / 2, {
         color: '#e6e9ee',
         size: 20,
         align: 'center',
