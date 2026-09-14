@@ -4,8 +4,12 @@ dist/
 *.local
 .DS_Store
 
-# Private Fotos: nur lokal, nie einchecken. Die Ausschnitt-Liste assets/faces.json wird eingecheckt.
+# Private Fotos: nie einchecken. Die Ausschnitt-Liste assets/faces.json wird eingecheckt.
+# Beim Release gehen die Fotos über dist/ mit auf den Server, siehe ship.ps1.
 assets/personal_images/
+
+# Lokales Deploy-Script
+ship.ps1
 
 # Playwright-Screenshots und -Logs aus Browser-Prüfungen, können private Fotos zeigen
 .playwright-mcp/

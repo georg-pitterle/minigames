@@ -17,6 +17,7 @@ Bewusst ohne Spiel-Engine. Klingt eine Aufgabe nach Phaser oder PixiJS: erst fra
 | Autofix | `npm run check:fix` |
 | Typen | `npm run typecheck` |
 | Vor jedem Commit | `npm run verify` |
+| Release nach games.gpit.dedyn.io | `./ship.ps1` (lokal, nicht eingecheckt) |
 
 `npm run verify` muss grün sein, bevor committet wird.
 
@@ -60,8 +61,10 @@ export function move(position: Vec, delta: Vec): Vec {
 
 ## Nicht anfassen
 
-- `assets/personal_images/` — private Fotos, nur lokal. Nie einchecken, verschieben,
+- `assets/personal_images/` — private Fotos, nie im Repo. Nie einchecken, verschieben,
   umbenennen oder verändern. Ohne sie läuft jedes Spiel weiter, nur ohne Gesichter.
+  Beim Release gehen sie über `dist/` bewusst mit auf den Server; `ship.ps1` bricht ab,
+  wenn sie lokal fehlen.
 - `dist/` — generiert.
 - `package-lock.json` — nur über `npm`-Befehle ändern.
 - Das `game.json`-Schema — ein neues Feld erfordert Anpassungen in
