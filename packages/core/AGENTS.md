@@ -1,6 +1,6 @@
 # @walker/core
 
-Geteilte Spieltechnik: Loop, Input, Renderer, Szenen, Audio, Highscores.
+Geteilte Spieltechnik: Loop, Input, Renderer, Szenen, Audio, Highscores, Haus-Knopf.
 Jede Änderung an einem Export trifft alle Spiele.
 
 ## Regeln
@@ -25,6 +25,14 @@ Transformationen und Stile dürfen nicht in den nächsten Zeichenaufruf durchsic
 Fotos. Der Core kennt die Fotos nicht: Liste und URLs kommen als Parameter. `import.meta.glob` ist
 Vite-spezifisch und steht deshalb in `main.ts` jedes Spiels, siehe `games/snake/src/main.ts`.
 `loadFaces` löst nie mit einem Fehler auf; fehlende Fotos kosten nur ihr Gesicht.
+
+## Haus-Knopf
+
+`mountHomeButton({ holdSeconds? })` hängt einen runden Link zurück zur Spielauswahl an `body`.
+Aussehen in `home.css`, die Lage setzt jedes Spiel in seiner `style.css` über `.walker-home` —
+der Core kennt keine Spiel-Layouts. Als eigenes Element erreichen Tipps darauf das Canvas nicht.
+Mit `holdSeconds` navigiert erst langes Halten, ein Ring zeigt den Fortschritt. `show()` und
+`hide()` schreiben nur bei Änderung ins DOM und dürfen in jedem `update` laufen.
 
 ## Zusagen der Input-API
 
@@ -54,9 +62,9 @@ Reine Logik wird getestet: `advance`, `ActionTracker`, `keyToAction`, `swipeToAc
 Auch die Tastatur-Anbindung von `createInput` ist getestet: Node stellt `EventTarget` und
 `Event` bereit, synthetische Events reichen. Siehe `src/input.test.ts`.
 
-Ohne Unit-Tests bleiben nur `renderer.ts`, `audio.ts`, `loadFaces` und `runGame` — sie brauchen ein
-echtes Canvas beziehungsweise einen `AudioContext`. Entsteht dort Logik, wandert sie
-vorher in eine reine Funktion.
+Ohne Unit-Tests bleiben nur `renderer.ts`, `audio.ts`, `loadFaces`, `runGame` und
+`mountHomeButton` — sie brauchen ein echtes Canvas, einen `AudioContext` beziehungsweise ein DOM.
+Entsteht dort Logik, wandert sie vorher in eine reine Funktion.
 
 Der Loop ist über `Scheduler` testbar — Tests geben einen eigenen Scheduler herein statt
 `requestAnimationFrame` zu benutzen. Siehe `src/loop.test.ts`.
