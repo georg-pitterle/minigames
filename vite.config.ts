@@ -2,6 +2,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import { readGames } from './tools/games-manifest'
+import { offlineCachePlugin } from './tools/offline-cache'
 import { shrinkPhotosPlugin } from './tools/shrink-photos'
 import { walkerGamesPlugin } from './tools/walker-games-plugin'
 
@@ -13,10 +14,13 @@ const gameInputs = Object.fromEntries(
 
 export default defineConfig({
   root,
-  plugins: [walkerGamesPlugin(root), shrinkPhotosPlugin()],
+  plugins: [walkerGamesPlugin(root), shrinkPhotosPlugin(), offlineCachePlugin()],
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    // Der Service Worker liefert jedes Modul aus dem Cache. Chrome verwirft Preloads, die er
+    // selbst beantwortet, und lädt doppelt. Ohne Preload kostet nur der allererste Besuch eine Runde.
+    modulePreload: false,
     rollupOptions: {
       input: {
         hub: resolve(root, 'index.html'),
