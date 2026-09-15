@@ -1,0 +1,269 @@
+# Breakout: Steine abräumen, Foto freilegen
+
+**Datum:** 2026-09-15
+**Status:** Freigegeben
+
+## Zweck
+
+Breakout für Kinder. Hinter dem Steinfeld liegt eines der privaten Fotos. Jeder zerbrochene Stein legt ein Stück davon frei, bis das ganze Foto zu sehen ist.
+
+Das Kind kann nicht verlieren. Es gibt keine Leben, kein Game Over, keine Punkte und keinen Highscore. Lesen muss es nicht können.
+
+## Spielablauf
+
+### Runde
+
+- Runde `n` hat ein quadratisches Raster aus `k × k` Steinen mit `k = min(4 + 2 · (n − 1), 8)`, also 16, 36 und ab Runde 3 immer 64 Steine.
+- Jede Runde bekommt ein neues Foto, siehe „Foto".
+- Ein Stein bricht beim ersten Treffer.
+
+### Ball
+
+- Zu Rundenbeginn liegt der Ball ruhend mittig auf dem Paddle und fährt mit ihm mit.
+- Ein Tipp irgendwo oder die Leertaste startet ihn. Startwinkel zufällig 15–35° links oder rechts von der Senkrechten, nach oben.
+- Fällt der Ball unten aus dem Bild, gilt er 0,5 s als verloren. Danach liegt er wieder ruhend auf dem Paddle. Die Steine bleiben, wie sie sind.
+- Tempo in Pixeln pro Sekunde: `Diagonale · f`, mit `f` = 0,33 in Runde 1, 0,40 in Runde 2 und 0,47 ab Runde 3. Die Werte werden im Browser nachgestimmt.
+- Ball-Radius: 2 % der kürzeren Feldseite, mindestens 8 px.
+
+### Paddle
+
+- Breite 25 % der Feldbreite, mindestens 80 px. Höhe 2,5 % der Feldhöhe, mindestens 14 px.
+- Mittelpunkt `max(48 px, 10 % der Höhe)` über dem unteren Rand.
+- Ein Tipp setzt das Ziel des Paddles auf die x-Position des Tipps. Das Paddle gleitet mit höchstens `1,6 · Feldbreite` pro Sekunde dorthin und hält am Ziel an, ohne zu überschießen. Mehrere Tipps in einem Schritt: der letzte zählt.
+- Pfeiltasten links/rechts (und A/D) bewegen das Paddle mit derselben Geschwindigkeit und löschen ein Tipp-Ziel.
+- Das Paddle bleibt vollständig im Feld.
+- Ein Tipp startet einen ruhenden Ball **und** setzt das Ziel.
+
+### Abprallen
+
+- Wände links, rechts und oben reflektieren den Ball.
+- Das Paddle reflektiert nur einen Ball, der nach unten fliegt. Der neue Winkel hängt von der Trefferstelle ab: `t = (Ball.x − Paddle.x) / (Paddlebreite / 2)`, auf −1…1 geklemmt; Winkel zur Senkrechten `t · 65°`. Damit ist der Ball nie flacher als 25° zur Waagrechten. Das Tempo bleibt gleich.
+
+### Feier und nächste Runde
+
+- Mit dem letzten Stein beginnt die Feier: Der Ball verschwindet, das Foto funkelt, eine Fanfare aus vier aufsteigenden Tönen spielt.
+- Die ersten 1,5 s der Feier werden Tipps ignoriert.
+- Danach zeigen ein großes, pulsierendes ▶ und der Haus-Knopf daneben, dass es weitergeht. Ein Tipp irgendwo außerhalb des Haus-Knopfs startet Runde `n + 1`.
+
+## Layout
+
+Alles in CSS-Pixeln, berechnet aus der Feldgröße `w × h`:
+
+- Rand `m = max(12 px, 3 % der kürzeren Seite)`.
+- Oben ein Anzeigestreifen von 36 px.
+- Steinfeld: `x` von `m` bis `w − m`, `y` von 36 px bis `55 % · h`.
+- Die Steine füllen das Steinfeld lückenlos, `k` Spalten und `k` Reihen.
+- Darunter freier Raum, dann das Paddle.
+
+`layout(field, k)` rechnet das jedes Mal neu aus. Ändert sich die Feldgröße (Drehen, Fenster), wandern die Steine mit; Ball und Paddle werden ins Feld geklemmt.
+
+## Foto
+
+### Auswahl
+
+- Das Foto richtet sich nach dem Viewport: Ist das Feld höher als breit, kommen Fotos im Hochformat in Frage, sonst Fotos im Querformat. Ein Foto ist Hochformat, wenn es höher als breit ist.
+- Gibt es kein passendes Foto, kommen alle in Frage.
+- Nie dasselbe Foto zweimal hintereinander, solange mehr als eines in Frage kommt.
+- Die Wahl passiert beim Rundenwechsel. Laden die Fotos erst, während Runde 1 schon läuft, wählt `step` nachträglich, sobald welche da sind.
+- Dreht sich das Gerät mitten in einer Runde, bleibt das Foto; die nächste Runde wählt neu.
+
+### Ausschnitt
+
+- Das Foto füllt das Steinfeld vollständig (cover) und wird dabei beschnitten.
+- Der Ausschnitt zentriert sich auf den Mittelwert aller Gesichter aus `assets/faces.json`, die zu diesem Foto gehören. Ohne Eintrag auf die Bildmitte. Am Bildrand wird geklemmt, der Ausschnitt bleibt immer innerhalb des Fotos.
+
+### Mosaik-Steine
+
+- Jeder Stein zeigt die Durchschnittsfarbe seines Fotostücks. Das Kind sieht anfangs eine grobe Pixel-Ahnung des Bildes; jeder Treffer zeigt echtes Detail.
+- `main.ts` zeichnet den Ausschnitt in ein Offscreen-Canvas der Größe `8k × 8k`, liest die Pixel und mittelt pro Stein über die reine Funktion `averageColors`. Das Ergebnis wird zwischengespeichert und nur bei anderem Foto, anderem `k` oder anderem Seitenverhältnis des Steinfelds neu gerechnet.
+- Jeder Stein hat eine Kante: oben und links heller, unten und rechts dunkler. Zwischen den Steinen ist keine Lücke, damit das Foto nirgends vorzeitig durchscheint.
+
+### Ohne Fotos
+
+Fehlen die Fotos oder lädt keines, bekommt jede Reihe eine eigene Farbe aus einer Regenbogen-Palette. Hinter den Steinen liegt ein weicher Farbverlauf. Das Spiel läuft genauso.
+
+## Aussehen
+
+- Hintergrund außerhalb des Steinfelds: dunkles Blau.
+- Paddle: abgerundet, hell, mit Glanzlicht. Ball: weiß mit weichem Schatten.
+- Zerbrechender Stein: 0,3 s lang schrumpft er auf seinen Mittelpunkt und verblasst, dazu fliegen vier kleine Splitter in Steinfarbe diagonal weg. Alles aus `age` berechnet, ohne Zufall.
+- Funkeln in der Feier: kleine blinkende Sterne über dem Foto, Positionen aus dem Index abgeleitet, Helligkeit aus `phaseTime`.
+- Anzeige: oben mittig ein Balken über 60 % der Breite, gefüllt mit dem Anteil zerbrochener Steine. Klein oben links „Runde n", gedacht für Eltern.
+
+## Töne
+
+Nur Oszillatoren aus `createAudio`, keine Sounddateien. `main.ts` vergleicht den Zustand vor und nach `step`:
+
+| Ereignis | Ton |
+|---|---|
+| Stein bricht | kurzer `triangle`-Beep, Tonhöhe aus C-Dur-Pentatonik, obere Reihen höher; höchstens drei pro Schritt |
+| `paddleHits` steigt | tiefer `sine`-Plopp, 220 Hz, 60 ms |
+| Ball wechselt nach `lost` | zwei fallende Töne, 392 Hz und 262 Hz |
+| Feier beginnt | Fanfare C5, E5, G5, C6 wie bei Ballons |
+
+## Spiel: Aufteilung
+
+| Datei | Verantwortung |
+|---|---|
+| `games/breakout/package.json` | `@walker/game-breakout`, Abhängigkeit `@walker/core` |
+| `games/breakout/game.json` | `id: "breakout"`, `title: "Breakout"`, Beschreibung „Steine abräumen und ein Foto freilegen.", Tags `kind`, `touch` |
+| `games/breakout/icon.svg` | Paddle, Ball, Steinreihe mit Loch, `viewBox="0 0 120 120"`, `<title>` |
+| `games/breakout/index.html` | Canvas `#game`, `style.css`, `src/main.ts` |
+| `games/breakout/style.css` | Seite, Canvas, Lage von `.walker-home` neben dem ▶ |
+| `games/breakout/src/logic.ts` | rein: Runde, Layout, Paddle, Ball, Kollision, Feier, Foto-Wahl |
+| `games/breakout/src/photo.ts` | rein: `faceFocus`, `coverCrop`, `averageColors` |
+| `games/breakout/src/draw.ts` | Hintergrund, Foto, Mosaik-Steine, Zerbrechen, Paddle, Ball, Balken, Funkeln, ▶ |
+| `games/breakout/src/main.ts` | Kompositionswurzel: Feldgröße, `Math.random`, Fotos laden, Mosaik-Farben, Töne, Haus-Knopf |
+
+Kein Core-Umbau. `loadImage` ist im Core privat; Breakout lädt ganze Fotos mit einer eigenen kleinen Funktion in `main.ts`, statt die Core-API zu erweitern. Gesichter lädt Breakout nicht; es liest nur `faces.json` über `parseFaces` für den Fokus.
+
+## Logik-Schnittstelle
+
+Breakout ist kein Gitterspiel im Sinne von Snake: Ball und Paddle bewegen sich frei. Die Logik rechnet in CSS-Pixeln, die Feldgröße kommt jeden Schritt herein — wie bei Ballons.
+
+```ts
+export type Field = { width: number; height: number }
+export type Orientation = 'portrait' | 'landscape'
+export type Rect = { x: number; y: number; width: number; height: number }
+
+export type Layout = {
+  bricks: Rect // Steinfeld gesamt
+  brickWidth: number
+  brickHeight: number
+  paddle: Rect
+  ballRadius: number
+}
+
+export type Ball = { x: number; y: number; vx: number; vy: number }
+export type BallMode = 'resting' | 'flying' | 'lost'
+export type Breaking = { index: number; age: number }
+
+export type BreakoutState = {
+  round: number
+  size: number // k
+  bricks: readonly boolean[] // Reihe für Reihe, true = steht
+  breaking: readonly Breaking[]
+  paddleX: number | null // Mittelpunkt, null bis zum ersten gültigen Feld
+  paddleTarget: number | null
+  ball: Ball
+  ballMode: BallMode
+  lostTime: number
+  phase: 'playing' | 'celebrating'
+  phaseTime: number
+  photo: number | null // Index in die geladenen Fotos
+  paddleHits: number
+}
+
+export type StepInput = {
+  dt: number
+  taps: readonly Point[]
+  left: boolean
+  right: boolean
+  launch: boolean
+  field: Field
+  photos: readonly Orientation[]
+}
+
+export function createGame(): BreakoutState
+export function layout(field: Field, size: number): Layout
+export function step(state: BreakoutState, input: StepInput, rng: () => number): BreakoutState
+export function pickPhoto(
+  photos: readonly Orientation[],
+  want: Orientation,
+  last: number | null,
+  rng: () => number,
+): number | null
+```
+
+- `step` gibt einen neuen Zustand zurück und mutiert nicht.
+- Reihenfolge in `step`: Foto nachwählen, falls nötig; Tipps und Tasten auswerten; Paddle bewegen; Ball bewegen mit Kollisionen; Zerbrechen altern lassen und nach 0,3 s entfernen; Phase fortschreiben.
+- Ist Breite oder Höhe des Felds 0, bewegt sich nichts; nur Zeiten laufen weiter.
+- `createGame` setzt `paddleX` auf `null`; der erste Schritt mit gültigem Feld setzt es auf die Feldmitte. Ein ruhender Ball liegt in jedem Schritt mittig auf dem Paddle, `ball.x`/`ball.y` werden dafür neu gesetzt.
+
+### Kollision
+
+- Der Ball bewegt sich in Teilschritten, pro Teilschritt höchstens einen halben Radius weit. So tunnelt er auch bei großem `dt` nicht durch einen Stein.
+- Pro Teilschritt: Wände prüfen, dann Steine, dann Paddle.
+- Steine: Alle stehenden Steine, deren Rechteck den Ball-Kreis berührt, brechen gleichzeitig. Die Richtung ändert sich höchstens einmal, bestimmt am nächstgelegenen berührten Stein: Liegt der Ballmittelpunkt seitlich des Steins, dreht `vx`; ober- oder unterhalb, dreht `vy`; an einer Ecke die Achse mit der kleineren Eindringtiefe; liegt der Mittelpunkt im Stein, dreht `vy`. Eine Komponente dreht nur, wenn der Ball auf den Stein zufliegt.
+- Bricht der letzte Stein, wechselt die Phase sofort nach `celebrating`; der Ball wird nicht mehr bewegt.
+
+### Rundenwechsel
+
+`round + 1`, neues `size`, alle Steine stehen, `breaking` leer, `ballMode = 'resting'`, `paddleTarget = null`, `phase = 'playing'`, `phaseTime = 0`, `photo = pickPhoto(photos, Ausrichtung des Felds, bisheriges photo, rng)`.
+
+## Foto-Hilfen
+
+```ts
+export function faceFocus(faces: readonly Face[], file: string): { x: number; y: number }
+export function coverCrop(
+  image: { width: number; height: number },
+  area: { width: number; height: number },
+  focus: { x: number; y: number },
+): { sx: number; sy: number; sw: number; sh: number }
+export function averageColors(
+  data: Uint8ClampedArray, // RGBA
+  width: number,
+  height: number,
+  cols: number,
+  rows: number,
+): readonly string[] // '#rrggbb', Reihe für Reihe
+```
+
+- `faceFocus`: Mittelwert der `x`/`y` aller Einträge mit passendem `file`, sonst `{ x: 0.5, y: 0.5 }`.
+- `coverCrop`: `scale = max(area.width / image.width, area.height / image.height)`, Ausschnitt `area / scale`, zentriert auf `focus` in Bildpixeln, auf das Bild geklemmt.
+- `averageColors`: teilt das Pixelfeld in `cols × rows` Blöcke und mittelt je Block Rot, Grün und Blau.
+
+## Fehlerfälle
+
+| Fall | Verhalten |
+|---|---|
+| Fotos fehlen oder laden nicht | `photos` leer, Regenbogen-Steine über Verlauf, Warnung in der Konsole wie bei den anderen Spielen |
+| Fotos laden, während Runde 1 läuft | Foto wird nachgewählt, Steine färben sich um |
+| Canvas-Größe ändert sich | Layout neu, Ball und Paddle ins Feld geklemmt, Foto bleibt bis zur nächsten Runde |
+| Feldgröße 0 | nichts bewegt sich |
+| `faces.json` hat keinen Eintrag zum Foto | Ausschnitt auf die Bildmitte |
+| Ball steckt nach Resize in einem Stein | Stein bricht im nächsten Teilschritt, `vy` dreht |
+
+## Tests
+
+**Logik** (`games/breakout/src/logic.test.ts`)
+
+- Rastergröße 4, 6, 8 und ab Runde 3 gedeckelt.
+- `layout`: Steinfeld innerhalb des Felds, Paddle unten, Mindestgrößen greifen bei kleinem Feld.
+- Ein Tipp startet einen ruhenden Ball nach oben und setzt das Paddle-Ziel.
+- Das Paddle erreicht sein Ziel, ohne zu überschießen, und bleibt im Feld.
+- Pfeiltasten bewegen das Paddle und löschen das Ziel.
+- Der Ball prallt an linker, rechter und oberer Wand ab.
+- Ein Ball mit sehr großem `dt` tunnelt nicht durch einen Stein.
+- Ein getroffener Stein bricht, landet in `breaking`, und `vy` dreht.
+- Das Paddle lenkt ab: Treffer am Rand ergibt nie weniger als 25° zur Waagrechten; `paddleHits` steigt.
+- Ein aufwärts fliegender Ball durchfliegt das Paddle ohne Abprallen.
+- Ball unten raus: `lost`, nach 0,5 s `resting` auf dem Paddle, Steine unverändert.
+- Letzter Stein: `celebrating`, Ball bewegt sich nicht mehr.
+- Tipp in der Feier vor 1,5 s wird ignoriert, danach startet er Runde `n + 1` mit größerem Raster und neuem Foto.
+- Feldgröße 0: Zustand bleibt bis auf Zeiten gleich.
+- `pickPhoto`: passende Ausrichtung, Rückfall auf alle, keine Wiederholung, `null` ohne Fotos.
+- Laden Fotos während Runde 1, wird nachgewählt.
+
+**Foto-Hilfen** (`games/breakout/src/photo.test.ts`)
+
+- `faceFocus` mittelt passende Einträge, ignoriert fremde, fällt auf die Mitte zurück.
+- `coverCrop` hat das Seitenverhältnis des Steinfelds, liegt im Bild und klemmt am Rand.
+- `averageColors` mittelt Blöcke korrekt, auch bei zwei verschiedenfarbigen Hälften.
+
+**Browser** per Playwright: Screenshot mit Mosaik-Steinen, Klicks steuern das Paddle und starten den Ball, zerbrochene Steine zeigen das Foto, Konsole ohne Fehler außer dem bekannten `favicon.ico`-404. Wie es sich für ein Kind anfühlt, beurteilt der Mensch.
+
+Nicht unit-getestet: Zeichnen, Bilder laden und Töne.
+
+## Doku
+
+- `AGENTS.md`: Bei `assets/faces.json` Breakout ergänzen (liest nur den Fokus).
+- `games/AGENTS.md`: bei „Zurück zum Portal" Breakout als Beispiel für Feier mit ▶.
+
+## Bewusst nicht enthalten
+
+- Leben, Game Over, Punkte, Highscore
+- Power-ups, mehrere Bälle, harte Steine
+- Endspiel-Hilfe für die letzten Steine (bei 8×8 später nachrüstbar)
+- Ziehen des Paddles mit dem Finger (bräuchte eine Core-Erweiterung)
+- Pause
