@@ -21,7 +21,8 @@ Das Kind kann nicht verlieren. Es gibt keine Leben, kein Game Over, keine Punkte
 
 - Zu Rundenbeginn liegt der Ball ruhend mittig auf dem Paddle und fährt mit ihm mit.
 - Ein Tipp irgendwo oder die Leertaste startet ihn. Startwinkel zufällig 15–35° links oder rechts von der Senkrechten, nach oben.
-- Fällt der Ball unten aus dem Bild, gilt er 0,5 s als verloren. Danach liegt er wieder ruhend auf dem Paddle. Die Steine bleiben, wie sie sind.
+- Fällt der Ball unten aus dem Bild, gilt er 3 s als verloren. Solange ist ein trauriger Smiley zu sehen, siehe „Aussehen". Danach liegt der Ball wieder ruhend auf dem Paddle. Die Steine bleiben, wie sie sind.
+- Während der 3 s startet ein Tipp keinen Ball und verkürzt die Wartezeit nicht; das Paddle lässt sich weiter bewegen.
 - Tempo in Pixeln pro Sekunde: `Diagonale · f`, mit `f` = 0,33 in Runde 1, 0,40 in Runde 2 und 0,47 ab Runde 3. Die Werte werden im Browser nachgestimmt.
 - Ball-Radius: 2 % der kürzeren Feldseite, mindestens 8 px.
 
@@ -87,6 +88,7 @@ Fehlen die Fotos oder lädt keines, bekommt jede Reihe eine eigene Farbe aus ein
 - Hintergrund außerhalb des Steinfelds: dunkles Blau.
 - Paddle: abgerundet, hell, mit Glanzlicht. Ball: weiß mit weichem Schatten.
 - Zerbrechender Stein: 0,3 s lang schrumpft er auf seinen Mittelpunkt und verblasst, dazu fliegen vier kleine Splitter in Steinfarbe diagonal weg. Alles aus `age` berechnet, ohne Zufall.
+- Trauriger Smiley, solange der Ball verloren ist: gelber Kreis mit dunklem Rand, zwei Augen, nach unten gebogener Mund. Durchmesser 30 % der kürzeren Feldseite, mittig im freien Raum zwischen Steinfeld und Paddle. Blendet in den ersten 0,2 s ein und in den letzten 0,3 s aus. Kein Text.
 - Funkeln in der Feier: kleine blinkende Sterne über dem Foto, Positionen aus dem Index abgeleitet, Helligkeit aus `phaseTime`.
 - Anzeige: oben mittig ein Balken über 60 % der Breite, gefüllt mit dem Anteil zerbrochener Steine. Klein oben links „Runde n", gedacht für Eltern.
 
@@ -217,6 +219,7 @@ export function averageColors(
 
 | Fall | Verhalten |
 |---|---|
+| Smiley passt nicht zwischen Steinfeld und Paddle (sehr flaches Feld) | Durchmesser schrumpft auf den freien Raum, mindestens 40 px, darf dann Steine überdecken |
 | Fotos fehlen oder laden nicht | `photos` leer, Regenbogen-Steine über Verlauf, Warnung in der Konsole wie bei den anderen Spielen |
 | Fotos laden, während Runde 1 läuft | Foto wird nachgewählt, Steine färben sich um |
 | Canvas-Größe ändert sich | Layout neu, Ball und Paddle ins Feld geklemmt, Foto bleibt bis zur nächsten Runde |
@@ -238,7 +241,8 @@ export function averageColors(
 - Ein getroffener Stein bricht, landet in `breaking`, und `vy` dreht.
 - Das Paddle lenkt ab: Treffer am Rand ergibt nie weniger als 25° zur Waagrechten; `paddleHits` steigt.
 - Ein aufwärts fliegender Ball durchfliegt das Paddle ohne Abprallen.
-- Ball unten raus: `lost`, nach 0,5 s `resting` auf dem Paddle, Steine unverändert.
+- Ball unten raus: `lost`, nach 3 s `resting` auf dem Paddle, Steine unverändert.
+- Ein Tipp während `lost` startet keinen Ball und verkürzt die 3 s nicht, bewegt aber das Paddle.
 - Letzter Stein: `celebrating`, Ball bewegt sich nicht mehr.
 - Tipp in der Feier vor 1,5 s wird ignoriert, danach startet er Runde `n + 1` mit größerem Raster und neuem Foto.
 - Feldgröße 0: Zustand bleibt bis auf Zeiten gleich.
@@ -250,6 +254,10 @@ export function averageColors(
 - `faceFocus` mittelt passende Einträge, ignoriert fremde, fällt auf die Mitte zurück.
 - `coverCrop` hat das Seitenverhältnis des Steinfelds, liegt im Bild und klemmt am Rand.
 - `averageColors` mittelt Blöcke korrekt, auch bei zwei verschiedenfarbigen Hälften.
+
+**Zeichen-Hilfen** (`games/breakout/src/draw.test.ts`)
+
+- `smileyCircle(field, layout)` liegt mittig zwischen Steinfeld und Paddle, hat 30 % der kürzeren Seite und schrumpft bei flachem Feld, nie unter 40 px.
 
 **Browser** per Playwright: Screenshot mit Mosaik-Steinen, Klicks steuern das Paddle und starten den Ball, zerbrochene Steine zeigen das Foto, Konsole ohne Fehler außer dem bekannten `favicon.ico`-404. Wie es sich für ein Kind anfühlt, beurteilt der Mensch.
 
