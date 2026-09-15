@@ -26,7 +26,13 @@ Bewusst ohne Spiel-Engine. Klingt eine Aufgabe nach Phaser oder PixiJS: erst fra
 - `packages/core` — geteilte Spieltechnik inklusive Gesichter. Siehe `packages/core/AGENTS.md`.
 - `games/<id>` — ein Spiel pro Ordner. Siehe `games/AGENTS.md`.
 - `index.html` + `hub/src` — Startseite, eine Kachel pro `games/*/game.json` mit `icon.svg`.
-- `tools/` — Build-Hilfen: Manifest-Leser und Vite-Plugin.
+- `tools/` — Build-Hilfen: Manifest-Leser und Vite-Plugins.
+  - `shrink-photos.ts` verkleinert die privaten Fotos im Build (kürzere Seite 512 px, EXIF
+    gedreht, ohne Metadaten). Der Dev-Server liefert die Originale.
+  - `offline-cache.ts` schreibt `dist/sw.js` und hängt die Registrierung an jede Seite. Der
+    Service Worker hält jede gebaute Datei im Cache; die Cache-Version ist ein Hash über den
+    Build. Jedes Release mit geänderten Dateien ersetzt den Cache beim nächsten Seitenaufruf,
+    die neue Fassung erscheint ab dem Aufruf danach. Nur im Build, nie im Dev-Server.
 - `assets/faces.json` — Gesichts-Ausschnitte aus den Fotos, eingecheckt. Snake, Ballons und
   Guck-guck laden sie über `loadFaces` aus dem Core.
 

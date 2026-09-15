@@ -8,7 +8,7 @@ dist/
 # Beim Release gehen die Fotos über dist/ mit auf den Server, siehe ship.ps1.
 assets/personal_images/
 
-# Worktrees von Claude Code
+# Git-Worktrees von Claude Code: eigene Checkouts mit eigener biome.json
 .claude/worktrees/
 
 # Lokales Deploy-Script

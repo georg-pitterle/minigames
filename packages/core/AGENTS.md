@@ -25,6 +25,8 @@ Transformationen und Stile dürfen nicht in den nächsten Zeichenaufruf durchsic
 Fotos. Der Core kennt die Fotos nicht: Liste und URLs kommen als Parameter. `import.meta.glob` ist
 Vite-spezifisch und steht deshalb in `main.ts` jedes Spiels, siehe `games/snake/src/main.ts`.
 `loadFaces` löst nie mit einem Fehler auf; fehlende Fotos kosten nur ihr Gesicht.
+Im Build kommen die Fotos verkleinert an, siehe `tools/shrink-photos.ts`. Wird `SPRITE_SIZE`
+größer, prüft `tools/shrink-photos.test.ts`, ob die Fotos dafür noch groß genug sind.
 
 ## Haus-Knopf
 

@@ -96,7 +96,8 @@ export function urlsByFileName(modules: Readonly<Record<string, string>>): Recor
   return byName
 }
 
-const SPRITE_SIZE = 128
+/** Kantenlänge eines Gesichts in Pixeln. Der Build verkleinert die Fotos nie darunter, siehe tools/shrink-photos.ts. */
+export const SPRITE_SIZE = 128
 
 /**
  * Lädt alle Gesichter der Liste und schneidet jedes einmal kreisrund in ein eigenes Canvas.
