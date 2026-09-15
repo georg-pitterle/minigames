@@ -278,10 +278,21 @@ Nicht unit-getestet: Zeichnen, Bilder laden und Töne.
 
 - `AGENTS.md`: Bei `assets/faces.json` Breakout ergänzen (liest nur den Fokus).
 - `games/AGENTS.md`: bei „Zurück zum Portal" Breakout als Beispiel für Feier mit ▶.
+- `AGENTS.md`: bei `tools/shrink-photos.ts` 1080 px statt 512 px, mit Breakout als Grund.
 
-## Abstimmung mit anderer Arbeit
+## Fotogröße im Build
 
-Die Fotos sollen beim Build verkleinert werden: nicht in voller Qualität, aber ohne sichtbare Pixel. Das passiert nicht in diesem Branch, sondern in einem anderen Worktree, der gerade Ähnliches baut. Breakout verlässt sich nicht auf eine bestimmte Auflösung: `coverCrop` und `averageColors` arbeiten mit der tatsächlichen Bildgröße, `faces.json` mit relativen Koordinaten. Vor dem Merge prüfen, ob der andere Branch schon auf `master` ist, und Breakout dann mit verkleinerten Fotos im Browser ansehen — das Steinfeld ist die größte Fläche, auf der ein Foto in einem der Spiele erscheint.
+`tools/shrink-photos.ts` (auf `master`) verkleinert die privaten Fotos beim Build auf eine kürzere Seite von `PHOTO_SHORT_SIDE`, bisher 512 px — bemessen an den Gesichts-Sprites der anderen Spiele. Breakout zeigt das ganze Foto im Steinfeld. Das ist die größte Fotofläche aller Spiele, und dort soll das Foto nicht in voller Qualität, aber ohne sichtbare Pixel erscheinen.
+
+- Bezugsgerät: Handy hochkant, 390 × 844 CSS-Pixel, Pixeldichte 3. Das Steinfeld ist dort etwa 366 × 428 CSS-Pixel groß, also rund 1100 × 1280 Gerätepixel.
+- Die vorhandenen Fotos im Hochformat haben 3:4 oder 9:16. Mit 1080 px kürzerer Seite füllen sie dieses Steinfeld ohne nennenswertes Hochskalieren.
+- `PHOTO_SHORT_SIDE` steigt deshalb für alle Spiele von 512 auf **1080 px**. Eine zweite, nur für Breakout größere Fassung gibt es nicht: Der Service Worker legt jede gebaute Datei in den Cache, zwei Fassungen würden mehr laden als eine größere.
+- Gemessen an den vier echten Fotos, JPEG-Qualität 82: 95–161 KB je Foto, zusammen etwa 530 KB.
+- Breakout legt seinen Bedarf als `PHOTO_MIN_SHORT_SIDE = 1080` in `games/breakout/src/photo.ts` fest. `tools/shrink-photos.test.ts` prüft, dass `PHOTO_SHORT_SIDE` nicht darunter fällt — so wie es heute schon die Sprite-Größe der Gesichter prüft.
+- Ein Original, das kleiner ist, wird nicht vergrößert und erscheint entsprechend weicher. Ein Querformat-Foto im Hochkant-Steinfeld ist nur der Rückfall, wenn kein Hochformat da ist, und darf ebenfalls weicher wirken.
+- Querformat auf dem Handy (Steinfeld sehr breit und flach) wird bei Pixeldichte 3 bis etwa 1,7-fach hochskaliert. Das nehmen wir hin.
+
+Breakout rechnet mit der tatsächlichen Bildgröße (`coverCrop`, `averageColors`); `faces.json` misst relativ. Die Logik hängt also an keiner festen Auflösung, nur die Schärfe.
 
 ## Bewusst nicht enthalten
 
