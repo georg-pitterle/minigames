@@ -275,6 +275,10 @@ Nicht unit-getestet: Zeichnen, Bilder laden und Töne.
 - `AGENTS.md`: Bei `assets/faces.json` Breakout ergänzen (liest nur den Fokus).
 - `games/AGENTS.md`: bei „Zurück zum Portal" Breakout als Beispiel für Feier mit ▶.
 
+## Abstimmung mit anderer Arbeit
+
+Die Fotos sollen beim Build verkleinert werden: nicht in voller Qualität, aber ohne sichtbare Pixel. Das passiert nicht in diesem Branch, sondern in einem anderen Worktree, der gerade Ähnliches baut. Breakout verlässt sich nicht auf eine bestimmte Auflösung: `coverCrop` und `averageColors` arbeiten mit der tatsächlichen Bildgröße, `faces.json` mit relativen Koordinaten. Vor dem Merge prüfen, ob der andere Branch schon auf `master` ist, und Breakout dann mit verkleinerten Fotos im Browser ansehen — das Steinfeld ist die größte Fläche, auf der ein Foto in einem der Spiele erscheint.
+
 ## Bewusst nicht enthalten
 
 - Leben, Game Over, Punkte, Highscore
