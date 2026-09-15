@@ -43,8 +43,10 @@ Das Kind kann nicht verlieren. Es gibt keine Leben, kein Game Over, keine Punkte
 ### Feier und nächste Runde
 
 - Mit dem letzten Stein beginnt die Feier: Der Ball verschwindet, das Foto funkelt, eine Fanfare aus vier aufsteigenden Tönen spielt.
-- Die ersten 1,5 s der Feier werden Tipps ignoriert.
-- Danach zeigen ein großes, pulsierendes ▶ und der Haus-Knopf daneben, dass es weitergeht. Ein Tipp irgendwo außerhalb des Haus-Knopfs startet Runde `n + 1`.
+- Die ersten 1,5 s der Feier werden alle Tipps ignoriert.
+- Danach wird daraus ein Zwischenbildschirm: das freie Foto, darunter ein großes, pulsierendes ▶ und links daneben der Haus-Knopf. Paddle und Balken sind ausgeblendet.
+- Auf dem Zwischenbildschirm tut nur ein Tipp auf ▶ oder Haus etwas. ▶ startet Runde `n + 1`, Haus führt zum Portal. Tipps irgendwo sonst bleiben ohne Wirkung. Leertaste oder Enter wirken wie ▶.
+- Lage des ▶: Mittelpunkt waagrecht mittig, senkrecht bei 72 % der Feldhöhe, also zwischen Steinfeld und Paddle-Bereich. Radius `max(40 px, 14 % der kürzeren Seite)` wie bei Ballons. Trefferfläche: Kreis mit dem 1,2-fachen Radius, unabhängig vom Pulsieren.
 
 ## Layout
 
@@ -111,7 +113,7 @@ Nur Oszillatoren aus `createAudio`, keine Sounddateien. `main.ts` vergleicht den
 | `games/breakout/game.json` | `id: "breakout"`, `title: "Breakout"`, Beschreibung „Steine abräumen und ein Foto freilegen.", Tags `kind`, `touch` |
 | `games/breakout/icon.svg` | Paddle, Ball, Steinreihe mit Loch, `viewBox="0 0 120 120"`, `<title>` |
 | `games/breakout/index.html` | Canvas `#game`, `style.css`, `src/main.ts` |
-| `games/breakout/style.css` | Seite, Canvas, Lage von `.walker-home` neben dem ▶ |
+| `games/breakout/style.css` | Seite, Canvas, Lage von `.walker-home` links neben dem ▶ bei `top: 72%` |
 | `games/breakout/src/logic.ts` | rein: Runde, Layout, Paddle, Ball, Kollision, Feier, Foto-Wahl |
 | `games/breakout/src/photo.ts` | rein: `faceFocus`, `coverCrop`, `averageColors` |
 | `games/breakout/src/draw.ts` | Hintergrund, Foto, Mosaik-Steine, Zerbrechen, Paddle, Ball, Balken, Funkeln, ▶ |
@@ -168,6 +170,7 @@ export type StepInput = {
 
 export function createGame(): BreakoutState
 export function layout(field: Field, size: number): Layout
+export function playButton(field: Field): { x: number; y: number; radius: number }
 export function step(state: BreakoutState, input: StepInput, rng: () => number): BreakoutState
 export function pickPhoto(
   photos: readonly Orientation[],
@@ -244,7 +247,11 @@ export function averageColors(
 - Ball unten raus: `lost`, nach 3 s `resting` auf dem Paddle, Steine unverändert.
 - Ein Tipp während `lost` startet keinen Ball und verkürzt die 3 s nicht, bewegt aber das Paddle.
 - Letzter Stein: `celebrating`, Ball bewegt sich nicht mehr.
-- Tipp in der Feier vor 1,5 s wird ignoriert, danach startet er Runde `n + 1` mit größerem Raster und neuem Foto.
+- Tipp auf ▶ in der Feier vor 1,5 s wird ignoriert.
+- Nach 1,5 s startet ein Tipp auf ▶ Runde `n + 1` mit größerem Raster und neuem Foto.
+- Nach 1,5 s bleibt ein Tipp neben ▶ ohne Wirkung.
+- `launch` (Leertaste/Enter) nach 1,5 s wirkt wie ▶.
+- `playButton(field)`: Mittelpunkt bei 50 % / 72 %, Radius mit Untergrenze 40 px.
 - Feldgröße 0: Zustand bleibt bis auf Zeiten gleich.
 - `pickPhoto`: passende Ausrichtung, Rückfall auf alle, keine Wiederholung, `null` ohne Fotos.
 - Laden Fotos während Runde 1, wird nachgewählt.
