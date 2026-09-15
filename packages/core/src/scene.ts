@@ -1,3 +1,4 @@
+import './page.css'
 import type { InputState } from './input'
 import { createInput } from './input'
 import type { LoopHandle } from './loop'

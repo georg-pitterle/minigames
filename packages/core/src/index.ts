@@ -5,7 +5,7 @@ export { cropSquare, loadFaces, nextFaceIndex, parseFaces, urlsByFileName } from
 export type { HomeButton, HomeButtonOptions } from './home'
 export { mountHomeButton } from './home'
 export type { Action, InputSource, InputState, Point } from './input'
-export { ActionTracker, createInput, keyToAction, swipeToAction, toLocalPoint } from './input'
+export { ActionTracker, createInput, keyToAction, toLocalPoint } from './input'
 export type { LoopHandle, LoopOptions, Scheduler, StepResult } from './loop'
 export { advance, rafScheduler, runLoop } from './loop'
 export type { CreatedRenderer, Renderer, TextOptions } from './renderer'

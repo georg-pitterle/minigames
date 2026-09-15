@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ActionTracker, createInput, keyToAction, swipeToAction, toLocalPoint } from './input'
+import { ActionTracker, createInput, keyToAction, toLocalPoint } from './input'
 
 describe('keyToAction', () => {
   it('bildet Pfeiltasten und WASD auf dieselben Aktionen ab', () => {
@@ -10,19 +10,6 @@ describe('keyToAction', () => {
 
   it('liefert null für unbelegte Tasten', () => {
     expect(keyToAction('KeyZ')).toBeNull()
-  })
-})
-
-describe('swipeToAction', () => {
-  it('deutet kurze Berührungen als fire', () => {
-    expect(swipeToAction(3, -2)).toBe('fire')
-  })
-
-  it('nimmt die dominante Achse', () => {
-    expect(swipeToAction(80, 10)).toBe('right')
-    expect(swipeToAction(-80, 10)).toBe('left')
-    expect(swipeToAction(10, 80)).toBe('down')
-    expect(swipeToAction(10, -80)).toBe('up')
   })
 })
 
@@ -135,67 +122,33 @@ describe('createInput', () => {
     expect(input.snapshot().isDown('up')).toBe(false)
   })
 
-  it('macht aus einer Wischgeste eine Richtung', () => {
+  it('macht aus einer Berührung keine Aktion, Touch liefert nur taps', () => {
     const touch = new EventTarget()
     const input = createInput({ touch })
 
     touch.dispatchEvent(touchEvent('touchstart', 10, 10))
+    touch.dispatchEvent(touchEvent('touchmove', 90, 14))
     touch.dispatchEvent(touchEvent('touchend', 90, 14))
 
-    expect(input.snapshot().wasPressed('right')).toBe(true)
+    const frame = input.snapshot()
+    for (const action of ['up', 'down', 'left', 'right', 'fire'] as const) {
+      expect(frame.wasPressed(action)).toBe(false)
+    }
 
     input.dispose()
   })
 
-  it('hält eine Wischrichtung nicht über den Frame hinaus', () => {
+  it('verhindert, dass eine Berührung die Seite scrollt oder zoomt', () => {
     const touch = new EventTarget()
     const input = createInput({ touch })
 
-    touch.dispatchEvent(touchEvent('touchstart', 10, 10))
-    touch.dispatchEvent(touchEvent('touchend', 10, 90))
+    const start = touchEvent('touchstart', 10, 10)
+    const move = touchEvent('touchmove', 10, 90)
+    touch.dispatchEvent(start)
+    touch.dispatchEvent(move)
 
-    expect(input.snapshot().isDown('down')).toBe(true)
-    expect(input.snapshot().isDown('down')).toBe(false)
-
-    input.dispose()
-  })
-
-  it('meldet die Richtung schon während der Finger noch liegt', () => {
-    const touch = new EventTarget()
-    const input = createInput({ touch })
-
-    touch.dispatchEvent(touchEvent('touchstart', 10, 10))
-    touch.dispatchEvent(touchEvent('touchmove', 10, 50))
-
-    expect(input.snapshot().wasPressed('down')).toBe(true)
-
-    input.dispose()
-  })
-
-  it('erlaubt mehrere Richtungen in einer Berührung', () => {
-    const touch = new EventTarget()
-    const input = createInput({ touch })
-
-    touch.dispatchEvent(touchEvent('touchstart', 10, 10))
-    touch.dispatchEvent(touchEvent('touchmove', 10, 50))
-    input.snapshot()
-    touch.dispatchEvent(touchEvent('touchmove', 60, 52))
-
-    expect(input.snapshot().wasPressed('right')).toBe(true)
-
-    input.dispose()
-  })
-
-  it('macht aus dem Loslassen nach einer Wischgeste kein fire', () => {
-    const touch = new EventTarget()
-    const input = createInput({ touch })
-
-    touch.dispatchEvent(touchEvent('touchstart', 10, 10))
-    touch.dispatchEvent(touchEvent('touchmove', 10, 50))
-    input.snapshot()
-    touch.dispatchEvent(touchEvent('touchend', 12, 52))
-
-    expect(input.snapshot().isDown('fire')).toBe(false)
+    expect(start.defaultPrevented).toBe(true)
+    expect(move.defaultPrevented).toBe(true)
 
     input.dispose()
   })

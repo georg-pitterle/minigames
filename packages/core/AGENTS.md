@@ -45,20 +45,22 @@ Mit `holdSeconds` navigiert erst langes Halten, ein Ring zeigt den Fortschritt. 
 - `taps` enthält jede Berührung und jeden Klick seit dem letzten `snapshot()` als Position in
   CSS-Pixeln relativ zum `touch`-Ziel. Quelle ist `pointerdown`: Der Tipp zählt sofort, jeder
   Finger einzeln, ein Mausklick ebenso. Gilt genau einen Frame, wie Taps.
-- Ein Touch-Tipp erzeugt zusätzlich `fire` über die Wischlogik, ein Mausklick nicht. Ein Spiel,
-  das mit `taps` arbeitet, ignoriert `fire`.
-- Tastatur und Touch unterscheiden sich bei `isDown`. Eine gehaltene Taste bleibt `isDown`,
-  solange sie gedrückt ist. Eine Wischgeste dagegen gilt genau einen Frame — `isDown` ist
-  danach wieder falsch, eine Richtung lässt sich per Touch nicht halten. Wer mit `isDown`
-  statt `wasPressed` steuert, baut ein Spiel, das nur mit Tastatur funktioniert.
-- Eine Wischrichtung zählt schon in `touchmove`, sobald der Finger die Schwelle überschreitet —
-  nicht erst beim Loslassen. Danach wandert der Ursprung mit: Eine Berührung kann mehrere
-  Richtungen melden, und ihr Loslassen erzeugt kein `fire` mehr.
-- Ein zweiter Finger setzt den Swipe-Ursprung neu. Multitouch-Gesten sind nicht vorgesehen.
+- Touch und Maus liefern **nur** `taps`, nie Aktionen. Wischgesten gibt es nicht: Sie waren am
+  Handy nicht intuitiv und kollidierten mit dem Scrollen des Browsers. Ein Spiel mit Richtungen
+  leitet sie aus der Tipp-Position ab, siehe `directionToward` in `games/snake/src/logic.ts`.
+- Aktionen (`isDown`, `wasPressed`) kommen nur von der Tastatur.
+- `touchstart` und `touchmove` auf dem `touch`-Ziel werden mit `preventDefault()` geschluckt:
+  Das Spielfeld scrollt, zoomt und federt nicht. `pointerdown` kommt trotzdem an.
+
+## Seite
+
+`runGame` lädt `page.css`: `body` fest positioniert, kein Überlauf, kein Overscroll, Canvas ohne
+Touch-Gesten und Textauswahl. Zusammen mit dem `preventDefault` oben bewegt sich die Seite am
+Handy nicht mehr. Hintergrundfarbe und Größe des Canvas setzt weiter jedes Spiel selbst.
 
 ## Tests
 
-Reine Logik wird getestet: `advance`, `ActionTracker`, `keyToAction`, `swipeToAction`,
+Reine Logik wird getestet: `advance`, `ActionTracker`, `keyToAction`,
 `toLocalPoint`, `stepScene`, `createScoreStore`, `parseFaces`, `cropSquare`, `nextFaceIndex`,
 `urlsByFileName`. Neue reine Logik ohne Test wird nicht übernommen.
 

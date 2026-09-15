@@ -31,13 +31,6 @@ export function keyToAction(code: string): Action | null {
   return KEY_MAP[code] ?? null
 }
 
-/** Kurze Berührung ist ein Tap (fire), längere Bewegung eine Richtung. */
-export function swipeToAction(dx: number, dy: number, threshold = 24): Action {
-  if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return 'fire'
-  if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'right' : 'left'
-  return dy > 0 ? 'down' : 'up'
-}
-
 /** Rechnet Client-Koordinaten in Koordinaten relativ zur linken oberen Ecke des Ziels um. */
 export function toLocalPoint(
   clientX: number,
@@ -125,37 +118,11 @@ export function createInput(
   }
 
   if (touch) {
-    let startX = 0
-    let startY = 0
-    let swiped = false
-
-    const onTouchStart = (event: Event) => {
-      const point = (event as TouchEvent).changedTouches[0]
-      if (!point) return
-      startX = point.clientX
-      startY = point.clientY
-      swiped = false
-    }
-    // Die Richtung zählt, sobald der Finger weit genug gewandert ist — nicht erst beim Loslassen.
-    // Danach wandert der Ursprung mit, damit eine Berührung mehrere Kurven fahren kann.
-    const onTouchMove = (event: Event) => {
-      const point = (event as TouchEvent).changedTouches[0]
-      if (!point) return
-      const action = swipeToAction(point.clientX - startX, point.clientY - startY)
-      if (action === 'fire') return
-      tracker.tap(action)
-      startX = point.clientX
-      startY = point.clientY
-      swiped = true
-    }
-    const onTouchEnd = (event: Event) => {
-      const point = (event as TouchEvent).changedTouches[0]
-      if (!point) return
-      event.preventDefault()
-      const action = swipeToAction(point.clientX - startX, point.clientY - startY)
-      // Das Ende einer Wischgeste ist kein Tipp.
-      if (swiped && action === 'fire') return
-      tracker.tap(action)
+    // Eine Berührung auf dem Spielfeld darf die Seite nie bewegen: kein Scrollen, kein Gummiband,
+    // kein Zoomen, kein Pull-to-Refresh. touch-action: none allein reicht nicht in jedem Browser.
+    // Pointer-Ereignisse kommen trotzdem an, preventDefault unterdrückt nur Maus-Nachbildung und Gesten.
+    const blockGesture = (event: Event) => {
+      if (event.cancelable) event.preventDefault()
     }
 
     // Im Browser ist das Ziel das Canvas. Ein reines EventTarget, etwa in Tests, hat kein Rechteck.
@@ -172,14 +139,12 @@ export function createInput(
       tracker.point(toLocalPoint(clientX, clientY, origin()))
     }
 
-    touch.addEventListener('touchstart', onTouchStart, { passive: true })
-    touch.addEventListener('touchmove', onTouchMove, { passive: true })
-    touch.addEventListener('touchend', onTouchEnd)
+    touch.addEventListener('touchstart', blockGesture, { passive: false })
+    touch.addEventListener('touchmove', blockGesture, { passive: false })
     touch.addEventListener('pointerdown', onPointerDown)
     cleanups.push(() => {
-      touch.removeEventListener('touchstart', onTouchStart)
-      touch.removeEventListener('touchmove', onTouchMove)
-      touch.removeEventListener('touchend', onTouchEnd)
+      touch.removeEventListener('touchstart', blockGesture)
+      touch.removeEventListener('touchmove', blockGesture)
       touch.removeEventListener('pointerdown', onPointerDown)
     })
   }
