@@ -114,7 +114,9 @@ Nur Oszillatoren aus `createAudio`, keine Sounddateien. `main.ts` vergleicht den
 | `games/breakout/icon.svg` | Paddle, Ball, Steinreihe mit Loch, `viewBox="0 0 120 120"`, `<title>` |
 | `games/breakout/index.html` | Canvas `#game`, `style.css`, `src/main.ts` |
 | `games/breakout/style.css` | Seite, Canvas, Lage von `.walker-home` links neben dem ▶ bei `top: 72%` |
-| `games/breakout/src/logic.ts` | rein: Runde, Layout, Paddle, Ball, Kollision, Feier, Foto-Wahl |
+| `games/breakout/src/layout.ts` | rein: Feld-Geometrie — Steinfeld, Paddle-Maße, Ball-Radius, ▶-Lage, Ausrichtung |
+| `games/breakout/src/ball.ts` | rein: Ball bewegen mit Wänden, Steinen, Paddle und Teilschritten |
+| `games/breakout/src/logic.ts` | rein: Zustand, Runde, Paddle, Ball-Modi, Feier, Foto-Wahl, Tonhöhen |
 | `games/breakout/src/photo.ts` | rein: `faceFocus`, `coverCrop`, `averageColors` |
 | `games/breakout/src/draw.ts` | Hintergrund, Foto, Mosaik-Steine, Zerbrechen, Paddle, Ball, Balken, Funkeln, ▶ |
 | `games/breakout/src/main.ts` | Kompositionswurzel: Feldgröße, `Math.random`, Fotos laden, Mosaik-Farben, Töne, Haus-Knopf |
@@ -134,7 +136,9 @@ export type Layout = {
   bricks: Rect // Steinfeld gesamt
   brickWidth: number
   brickHeight: number
-  paddle: Rect
+  paddleY: number // Mittelpunkt in der Höhe; x ist Zustand
+  paddleWidth: number
+  paddleHeight: number
   ballRadius: number
 }
 
