@@ -66,6 +66,19 @@ export function createGame(options: { cols: number; rows: number; rng: Rng }): S
   }
 }
 
+/**
+ * Richtung vom Kopf zu einem Punkt in Zelleinheiten, etwa einem Tipp. Jede Richtung deckt einen
+ * 90-Grad-Sektor um ihre Achse. Ein Tipp auf den Kopf oder genau auf die Diagonale ergibt null.
+ */
+export function directionToward(head: Vec, point: Vec): Direction | null {
+  const dx = point.x - (head.x + 0.5)
+  const dy = point.y - (head.y + 0.5)
+  if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return null
+  if (Math.abs(dx) === Math.abs(dy)) return null
+  if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'right' : 'left'
+  return dy > 0 ? 'down' : 'up'
+}
+
 /** Gegenrichtungen werden verworfen — sonst fährt die Schlange in sich selbst. */
 export function turn(state: SnakeState, direction: Direction): SnakeState {
   if (state.over) return state

@@ -11,8 +11,8 @@ import {
   urlsByFileName,
 } from '@walker/core'
 import faceList from '../../../assets/faces.json'
-import { drawFood, drawSnake } from './draw'
-import { createGame, type SnakeState, tick, turn } from './logic'
+import { boardLayout, drawFood, drawSnake, toCellUnits } from './draw'
+import { createGame, type Direction, directionToward, type SnakeState, tick, turn } from './logic'
 
 const GAME_ID = 'snake'
 const COLS = 20
@@ -34,8 +34,9 @@ const photoUrls = urlsByFileName(
  * reine Logik hineingereicht werden. logic.ts ruft es nie selbst.
  */
 class SnakeScene implements Scene {
+  #canvas: HTMLCanvasElement
   #state: SnakeState = createGame({ cols: COLS, rows: ROWS, rng: Math.random })
-  /** Die Schlange steht, bis jemand wischt oder eine Taste drückt — sonst ist sie tot, bevor das Handy richtig liegt. */
+  /** Die Schlange steht bis zum ersten Zug — sonst ist sie tot, bevor das Handy richtig liegt. */
   #waiting = true
   #elapsed = 0
   #clock = 0
@@ -47,7 +48,8 @@ class SnakeScene implements Scene {
   #foodKey = ''
   #home = mountHomeButton()
 
-  constructor() {
+  constructor(canvas: HTMLCanvasElement) {
+    this.#canvas = canvas
     this.#home.hide()
     this.#best = this.#scores.best(GAME_ID)
     void loadFaces(faceList, photoUrls).then((faces) => {
@@ -59,14 +61,8 @@ class SnakeScene implements Scene {
   update(dt: number, input: InputState): void {
     this.#clock += dt
 
-    for (const direction of DIRECTIONS) {
-      if (!input.wasPressed(direction)) continue
-      this.#state = turn(this.#state, direction)
-      this.#waiting = false
-    }
-
     if (this.#state.over) {
-      if (input.wasPressed('fire')) {
+      if (input.wasPressed('fire') || input.taps.length > 0) {
         this.#state = createGame({ cols: COLS, rows: ROWS, rng: Math.random })
         this.#elapsed = 0
         this.#waiting = true
@@ -74,6 +70,16 @@ class SnakeScene implements Scene {
       this.#syncHome()
       this.#syncFood()
       return
+    }
+
+    for (const direction of DIRECTIONS) {
+      if (input.wasPressed(direction)) this.#steer(direction)
+    }
+    const board = boardLayout(this.#canvas.clientWidth, this.#canvas.clientHeight, COLS, ROWS)
+    for (const tap of input.taps) {
+      const head = this.#state.body[0]
+      const direction = head ? directionToward(head, toCellUnits(board, tap)) : null
+      if (direction) this.#steer(direction)
     }
 
     if (this.#waiting) {
@@ -102,6 +108,14 @@ class SnakeScene implements Scene {
     this.#syncFood()
   }
 
+  /** Eine verworfene Gegenrichtung startet die wartende Schlange nicht. */
+  #steer(direction: Direction): void {
+    const next = turn(this.#state, direction)
+    if (next === this.#state) return
+    this.#state = next
+    this.#waiting = false
+  }
+
   /** Der Weg zurück zum Portal erscheint erst nach dem Spielende. */
   #syncHome(): void {
     if (this.#state.over) this.#home.show()
@@ -118,16 +132,9 @@ class SnakeScene implements Scene {
 
   render(g: Renderer): void {
     const state = this.#state
-    // Mindestens 1: Ein Canvas unter 40 px Höhe ergäbe sonst eine negative Zelle,
-    // und ctx.arc wirft bei negativem Radius.
-    const cell = Math.max(1, Math.floor(Math.min(g.width, g.height - 40) / Math.max(COLS, ROWS)))
-    const boardWidth = cell * COLS
-    const boardHeight = cell * ROWS
-    const board = {
-      offsetX: Math.floor((g.width - boardWidth) / 2),
-      offsetY: Math.floor((g.height - boardHeight) / 2) + 12,
-      cell,
-    }
+    const board = boardLayout(g.width, g.height, COLS, ROWS)
+    const boardWidth = board.cell * COLS
+    const boardHeight = board.cell * ROWS
 
     g.clear('#0e1116')
     g.rect(board.offsetX, board.offsetY, boardWidth, boardHeight, '#151a21')
@@ -141,18 +148,12 @@ class SnakeScene implements Scene {
       size: 14,
     })
 
-    const message = state.over
-      ? 'Game over — tippen oder Leertaste'
-      : this.#waiting
-        ? 'Wischen oder Pfeiltaste'
-        : null
-    if (message) {
-      g.text(message, g.width / 2, g.height / 2, {
-        color: '#e6e9ee',
-        size: 20,
-        align: 'center',
-        baseline: 'middle',
-      })
+    const hint = { color: '#e6e9ee', size: 20, align: 'center', baseline: 'middle' } as const
+    if (state.over) {
+      g.text('Game over — tippen für neu', g.width / 2, g.height / 2, hint)
+    } else if (this.#waiting) {
+      // Im oberen Viertel des Felds, damit der Text den Kopf in der Mitte nicht verdeckt.
+      g.text('Tippe, wohin die Schlange soll', g.width / 2, board.offsetY + boardHeight / 4, hint)
     }
   }
 }
@@ -160,4 +161,4 @@ class SnakeScene implements Scene {
 const canvas = document.querySelector<HTMLCanvasElement>('#game')
 if (!canvas) throw new Error('#game fehlt im Dokument')
 
-runGame({ canvas, scene: new SnakeScene() })
+runGame({ canvas, scene: new SnakeScene(canvas) })

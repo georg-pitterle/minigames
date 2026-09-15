@@ -5,6 +5,23 @@ export type Board = { offsetX: number; offsetY: number; cell: number }
 
 type Point = { x: number; y: number }
 
+/** Lage des Spielfelds im Canvas: zentriert, 12 px nach unten versetzt für den Punktestand. */
+export function boardLayout(width: number, height: number, cols: number, rows: number): Board {
+  // Mindestens 1: Ein Canvas unter 40 px Höhe ergäbe sonst eine negative Zelle,
+  // und ctx.arc wirft bei negativem Radius.
+  const cell = Math.max(1, Math.floor(Math.min(width, height - 40) / Math.max(cols, rows)))
+  return {
+    offsetX: Math.floor((width - cell * cols) / 2),
+    offsetY: Math.floor((height - cell * rows) / 2) + 12,
+    cell,
+  }
+}
+
+/** Rechnet einen Punkt in CSS-Pixeln in Zelleinheiten um, etwa einen Tipp. */
+export function toCellUnits(board: Board, point: Point): Point {
+  return { x: (point.x - board.offsetX) / board.cell, y: (point.y - board.offsetY) / board.cell }
+}
+
 const HEAD_ANGLE: Record<Direction, number> = {
   right: 0,
   down: Math.PI / 2,

@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { bodyWidth, headAngle, tongueOut } from './draw'
+import { boardLayout, bodyWidth, headAngle, toCellUnits, tongueOut } from './draw'
+
+describe('boardLayout', () => {
+  it('zentriert ein quadratisches Feld mit ganzzahliger Zellgröße', () => {
+    // 12 px unter der Mitte: Darüber steht der Punktestand.
+    expect(boardLayout(390, 664, 20, 20)).toEqual({ offsetX: 5, offsetY: 154, cell: 19 })
+  })
+
+  it('hält die Zelle bei winzigem Canvas bei mindestens 1 px', () => {
+    expect(boardLayout(10, 30, 20, 20).cell).toBe(1)
+  })
+})
+
+describe('toCellUnits', () => {
+  it('rechnet CSS-Pixel in Zelleinheiten relativ zum Feld um', () => {
+    const board = { offsetX: 5, offsetY: 144, cell: 19 }
+    expect(toCellUnits(board, { x: 5 + 19 * 2.5, y: 144 + 19 * 4 })).toEqual({ x: 2.5, y: 4 })
+  })
+})
 
 describe('headAngle', () => {
   it('dreht den Kopf in Laufrichtung', () => {

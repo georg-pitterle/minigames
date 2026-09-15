@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createGame, placeFood, type SnakeState, tick, turn } from './logic'
+import { createGame, directionToward, placeFood, type SnakeState, tick, turn } from './logic'
 
 /** Deterministischer Zufall: wählt immer die erste freie Zelle. */
 const first: () => number = () => 0
@@ -25,6 +25,31 @@ describe('createGame', () => {
 describe('placeFood', () => {
   it('überspringt belegte Zellen', () => {
     expect(placeFood([{ x: 0, y: 0 }], 2, 1, first)).toEqual({ x: 1, y: 0 })
+  })
+})
+
+describe('directionToward', () => {
+  // Kopf in Zelle (5,5), ihre Mitte liegt bei (5.5, 5.5).
+  const head = { x: 5, y: 5 }
+
+  it('zeigt in den 90-Grad-Sektor, in den getippt wurde', () => {
+    expect(directionToward(head, { x: 1, y: 5.5 })).toBe('left')
+    expect(directionToward(head, { x: 9, y: 5.5 })).toBe('right')
+    expect(directionToward(head, { x: 5.5, y: 1 })).toBe('up')
+    expect(directionToward(head, { x: 5.5, y: 9 })).toBe('down')
+  })
+
+  it('bleibt bis knapp vor der Diagonale bei der näheren Achse', () => {
+    expect(directionToward(head, { x: 1.5, y: 2 })).toBe('left')
+    expect(directionToward(head, { x: 2, y: 1.5 })).toBe('up')
+  })
+
+  it('gibt null für einen Tipp auf den Kopf selbst', () => {
+    expect(directionToward(head, { x: 5.2, y: 5.8 })).toBeNull()
+  })
+
+  it('gibt null genau auf der Diagonale', () => {
+    expect(directionToward(head, { x: 8.5, y: 8.5 })).toBeNull()
   })
 })
 
