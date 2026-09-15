@@ -66,17 +66,31 @@ export function createGame(options: { cols: number; rows: number; rng: Rng }): S
   }
 }
 
+/** Breite des Sektors, in dem ein Tipp quer zur Fahrtrichtung abbiegt. */
+export const TURN_SECTOR_DEGREES = 135
+
+const TURN_SLOPE = Math.tan(((TURN_SECTOR_DEGREES / 2) * Math.PI) / 180)
+
 /**
- * Richtung vom Kopf zu einem Punkt in Zelleinheiten, etwa einem Tipp. Jede Richtung deckt einen
- * 90-Grad-Sektor um ihre Achse. Ein Tipp auf den Kopf oder genau auf die Diagonale ergibt null.
+ * Richtung vom Kopf zu einem Punkt in Zelleinheiten, etwa einem Tipp. Die beiden Querrichtungen
+ * bekommen je einen Sektor von TURN_SECTOR_DEGREES um ihre Achse. Übrig bleibt je ein Keil vorn
+ * (geradeaus weiter) und hinten (null). Ein Tipp auf den Kopf ergibt ebenfalls null.
  */
-export function directionToward(head: Vec, point: Vec): Direction | null {
+export function directionToward(head: Vec, point: Vec, heading: Direction): Direction | null {
   const dx = point.x - (head.x + 0.5)
   const dy = point.y - (head.y + 0.5)
   if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return null
-  if (Math.abs(dx) === Math.abs(dy)) return null
-  if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'right' : 'left'
-  return dy > 0 ? 'down' : 'up'
+
+  const forward = DELTA[heading]
+  const along = dx * forward.x + dy * forward.y
+  const horizontal = forward.x !== 0
+  const across = horizontal ? dy : dx
+
+  if (Math.abs(along) <= TURN_SLOPE * Math.abs(across)) {
+    if (horizontal) return across > 0 ? 'down' : 'up'
+    return across > 0 ? 'right' : 'left'
+  }
+  return along > 0 ? heading : null
 }
 
 /** Gegenrichtungen werden verworfen — sonst fährt die Schlange in sich selbst. */

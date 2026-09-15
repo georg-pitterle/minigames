@@ -32,24 +32,37 @@ describe('directionToward', () => {
   // Kopf in Zelle (5,5), ihre Mitte liegt bei (5.5, 5.5).
   const head = { x: 5, y: 5 }
 
-  it('zeigt in den 90-Grad-Sektor, in den getippt wurde', () => {
-    expect(directionToward(head, { x: 1, y: 5.5 })).toBe('left')
-    expect(directionToward(head, { x: 9, y: 5.5 })).toBe('right')
-    expect(directionToward(head, { x: 5.5, y: 1 })).toBe('up')
-    expect(directionToward(head, { x: 5.5, y: 9 })).toBe('down')
+  /** Punkt relativ zur Kopfmitte. */
+  const at = (dx: number, dy: number) => ({ x: 5.5 + dx, y: 5.5 + dy })
+
+  it('biegt quer zur Fahrtrichtung ab, wenn quer getippt wird', () => {
+    expect(directionToward(head, at(0, -4), 'right')).toBe('up')
+    expect(directionToward(head, at(0, 4), 'right')).toBe('down')
+    expect(directionToward(head, at(-4, 0), 'up')).toBe('left')
+    expect(directionToward(head, at(4, 0), 'up')).toBe('right')
   })
 
-  it('bleibt bis knapp vor der Diagonale bei der näheren Achse', () => {
-    expect(directionToward(head, { x: 1.5, y: 2 })).toBe('left')
-    expect(directionToward(head, { x: 2, y: 1.5 })).toBe('up')
+  it('gibt jeder Querrichtung 135 Grad, also bis 67,5 Grad neben ihrer Achse', () => {
+    // 63,4 Grad neben der Achse nach oben, einmal nach vorn, einmal nach hinten geneigt.
+    expect(directionToward(head, at(6, -3), 'right')).toBe('up')
+    expect(directionToward(head, at(-6, -3), 'right')).toBe('up')
+    expect(directionToward(head, at(6, 3), 'right')).toBe('down')
+    expect(directionToward(head, at(-3, -6), 'up')).toBe('left')
+  })
+
+  it('fährt im 45-Grad-Keil nach vorn geradeaus weiter', () => {
+    // 71,6 Grad neben der Querachse: schon außerhalb der 135 Grad.
+    expect(directionToward(head, at(3, -1), 'right')).toBe('right')
+    expect(directionToward(head, at(-1, -3), 'up')).toBe('up')
+  })
+
+  it('gibt null im 45-Grad-Keil hinter dem Kopf', () => {
+    expect(directionToward(head, at(-3, -1), 'right')).toBeNull()
+    expect(directionToward(head, at(1, 3), 'up')).toBeNull()
   })
 
   it('gibt null für einen Tipp auf den Kopf selbst', () => {
-    expect(directionToward(head, { x: 5.2, y: 5.8 })).toBeNull()
-  })
-
-  it('gibt null genau auf der Diagonale', () => {
-    expect(directionToward(head, { x: 8.5, y: 8.5 })).toBeNull()
+    expect(directionToward(head, at(-0.3, 0.3), 'right')).toBeNull()
   })
 })
 

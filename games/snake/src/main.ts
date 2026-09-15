@@ -78,7 +78,9 @@ class SnakeScene implements Scene {
     const board = boardLayout(this.#canvas.clientWidth, this.#canvas.clientHeight, COLS, ROWS)
     for (const tap of input.taps) {
       const head = this.#state.body[0]
-      const direction = head ? directionToward(head, toCellUnits(board, tap)) : null
+      const direction = head
+        ? directionToward(head, toCellUnits(board, tap), this.#state.direction)
+        : null
       if (direction) this.#steer(direction)
     }
 

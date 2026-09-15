@@ -33,8 +33,8 @@ Leertaste/Enter und Escape/P. Sie kommen nur von der Tastatur.
 - Am Handy gibt es nur `input.taps`: Positionen in CSS-Pixeln relativ zum Canvas, ein Frame
   lang, aus `pointerdown` — funktioniert mit Finger und Maus. Jedes Spiel muss allein mit Tipps
   spielbar sein. Keine Wischgesten.
-- Richtungen aus Tipps: relativ zur Spielfigur, ein 90-Grad-Sektor je Richtung. Beispiel:
-  `directionToward` in `snake/src/logic.ts`.
+- Richtungen aus Tipps: relativ zur Spielfigur und ihrer Fahrtrichtung. Beispiel:
+  `directionToward` in `snake/src/logic.ts` — 135 Grad je Querrichtung, vorn und hinten je 45.
 - Die Seite bewegt sich nicht beim Tippen; das erledigt `runGame`. Details in
   `packages/core/AGENTS.md`.
 - Eine Spielseite darf kein Textfeld enthalten. Alle gemappten Tasten werden geschluckt,
