@@ -55,11 +55,11 @@ describe('Rundenwerte', () => {
     expect([1, 2, 4, 5, 9].map(maxAlive)).toEqual([3, 4, 6, 6, 6])
   })
 
-  it('steigert das Tempo um 10 % pro Runde bis Runde 6', () => {
+  it('steigert das Tempo um 20 % pro Runde bis Runde 6', () => {
     expect(speedFactor(1)).toBeCloseTo(1)
-    expect(speedFactor(3)).toBeCloseTo(1.2)
-    expect(speedFactor(6)).toBeCloseTo(1.5)
-    expect(speedFactor(10)).toBeCloseTo(1.5)
+    expect(speedFactor(3)).toBeCloseTo(1.4)
+    expect(speedFactor(6)).toBeCloseTo(2)
+    expect(speedFactor(10)).toBeCloseTo(2)
   })
 
   it('nimmt 11 % der kürzeren Seite als Radius, mindestens 36 px', () => {
@@ -130,8 +130,8 @@ describe('step: Spawnen', () => {
       step(playing({ round, goal: goalFor(round), spawnIn: 0 }), input(), () => 0).balloons[0]?.vy
     // rng 0: nach oben, kürzeste Überquerung 6 s, geteilt durch den Tempo-Faktor.
     expect(at(1)).toBeCloseTo(-FIELD.height / 6)
-    expect(at(6)).toBeCloseTo(-FIELD.height / 4)
-    expect(at(10)).toBeCloseTo(-FIELD.height / 4)
+    expect(at(6)).toBeCloseTo(-FIELD.height / 3)
+    expect(at(10)).toBeCloseTo(-FIELD.height / 3)
   })
 
   it('gibt zwei nacheinander gespawnten Ballonen nie dasselbe Gesicht', () => {

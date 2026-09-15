@@ -26,8 +26,8 @@ Zwischen zwei Ballonen liegen zufällig 0,6–1,4 s. Der erste Ballon einer Rund
 ### Tempo
 
 - Grundspanne: Ein Ballon braucht zufällig 6–12 s für die ganze Bildhöhe.
-- Pro Runde steigt das Tempo um 10 % der Grundspanne: Faktor `1 + 0,1 · (n − 1)`.
-- Ab Runde 6 bleibt der Faktor bei 1,5.
+- Pro Runde steigt das Tempo um 20 % der Grundspanne: Faktor `1 + 0,2 · (n − 1)`.
+- Ab Runde 6 bleibt der Faktor bei 2.
 - Die Geschwindigkeit ist relativ zur Bildhöhe, damit sich Handy und Tablet gleich anfühlen.
 
 ### Tippen
