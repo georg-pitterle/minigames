@@ -48,7 +48,8 @@ Jedes Spiel hängt `mountHomeButton()` aus `@walker/core` ein und setzt die Lage
 - Tippspiele für Kleinkinder, die immer laufen: `mountHomeButton({ holdSeconds: 1 })`, immer
   sichtbar. Beispiel: `guckguck`.
 - Spiele mit Pause-Bild, Feier oder Spielende: einfacher Tipp, nur dort sichtbar.
-  Beispiele: `ballons` (neben dem ▶), `snake` (Game over).
+  Beispiele: `ballons` (neben dem ▶), `snake` (Game over), `breakout` (Zwischenbildschirm,
+  auf dem nur ▶ und Haus reagieren).
 
 ## Regeln
 
