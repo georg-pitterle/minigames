@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <title>Memory</title>
+  <g transform="rotate(-10 38 62)">
+    <rect x="12" y="30" width="52" height="64" rx="9" fill="#3949ab" />
+    <rect x="18" y="36" width="40" height="52" rx="6" fill="#5c6bc0" />
+    <path d="M38 48 l3.5 7.5 8 1 -6 5.5 1.6 8 -7.1-4 -7.1 4 1.6-8 -6-5.5 8-1z" fill="#3949ab" />
+  </g>
+  <g transform="rotate(10 82 58)">
+    <rect x="56" y="26" width="52" height="64" rx="9" fill="#fffdf6" stroke="#e0c9a6" stroke-width="2" />
+    <path d="M82 76 c-18-11 -14-25 -6-25 c3 0 5 2 6 4 c1-2 3-4 6-4 c8 0 12 14 -6 25z" fill="#ec407a" />
+  </g>
+</svg>

@@ -34,8 +34,8 @@ Bewusst ohne Spiel-Engine. Klingt eine Aufgabe nach Phaser oder PixiJS: erst fra
     Service Worker hält jede gebaute Datei im Cache; die Cache-Version ist ein Hash über den
     Build. Jedes Release mit geänderten Dateien ersetzt den Cache beim nächsten Seitenaufruf,
     die neue Fassung erscheint ab dem Aufruf danach. Nur im Build, nie im Dev-Server.
-- `assets/faces.json` — Gesichts-Ausschnitte aus den Fotos, eingecheckt. Snake, Ballons und
-  Guck-guck laden sie über `loadFaces` aus dem Core. Breakout zeigt ganze Fotos und liest die
+- `assets/faces.json` — Gesichts-Ausschnitte aus den Fotos, eingecheckt. Snake, Ballons,
+  Guck-guck und Memory laden sie über `loadFaces` aus dem Core. Breakout zeigt ganze Fotos und liest die
   Liste nur, um den Ausschnitt auf die Gesichter zu zentrieren.
 
 ## Regeln
