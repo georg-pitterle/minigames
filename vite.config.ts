@@ -1,10 +1,10 @@
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
-import { readGames } from './tools/games-manifest'
-import { offlineCachePlugin } from './tools/offline-cache'
-import { shrinkPhotosPlugin } from './tools/shrink-photos'
-import { walkerGamesPlugin } from './tools/walker-games-plugin'
+import { readGames } from './tools/games-manifest.ts'
+import { offlineCachePlugin } from './tools/offline-cache.ts'
+import { shrinkPhotosPlugin } from './tools/shrink-photos.ts'
+import { walkerGamesPlugin } from './tools/walker-games-plugin.ts'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
 

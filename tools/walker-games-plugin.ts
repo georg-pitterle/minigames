@@ -1,5 +1,5 @@
 import type { Plugin } from 'vite'
-import { readGames } from './games-manifest'
+import { readGames } from './games-manifest.ts'
 
 const VIRTUAL_ID = 'virtual:walker-games'
 const RESOLVED_ID = '\0virtual:walker-games'
