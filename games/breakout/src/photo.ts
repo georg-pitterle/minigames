@@ -1,5 +1,12 @@
 import type { Face } from '@walker/core'
 
+/**
+ * Kürzere Fotoseite, ab der das Steinfeld ohne sichtbare Pixel bleibt. Bezug: Handy hochkant,
+ * 390 × 844 CSS-Pixel bei Pixeldichte 3 — das Steinfeld ist dort rund 1100 × 1280 Gerätepixel
+ * groß. `tools/shrink-photos.test.ts` prüft, dass der Build die Fotos nicht kleiner macht.
+ */
+export const PHOTO_MIN_SHORT_SIDE = 1080
+
 export type Size = { readonly width: number; readonly height: number }
 
 /** Relativ zu Bildbreite und -höhe, 0 bis 1. */

@@ -4,11 +4,12 @@ import sharp from 'sharp'
 import type { Plugin } from 'vite'
 
 /**
- * Kürzere Bildseite nach dem Build. Das kleinste Gesicht in faces.json nimmt gut 40 Prozent
- * der kürzeren Seite ein; bei 512 Pixeln bleiben dafür über 200 Pixel für ein 128er-Sprite.
- * `shrink-photos.test.ts` prüft das gegen die echte Liste.
+ * Kürzere Bildseite nach dem Build. Den größten Bedarf hat Breakout, das ganze Fotos im
+ * Steinfeld zeigt: `PHOTO_MIN_SHORT_SIDE` in `games/breakout/src/photo.ts`. Die Gesichter der
+ * anderen Spiele brauchen weniger — das kleinste nimmt gut 40 Prozent der kürzeren Seite ein.
+ * `shrink-photos.test.ts` prüft beides gegen die echten Werte.
  */
-export const PHOTO_SHORT_SIDE = 512
+export const PHOTO_SHORT_SIDE = 1080
 
 const PHOTO_PATH = /\/assets\/personal_images\/[^/]+\.(?:jpe?g|png|webp)$/i
 

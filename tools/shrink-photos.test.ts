@@ -1,6 +1,7 @@
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 import faceList from '../assets/faces.json'
+import { PHOTO_MIN_SHORT_SIDE } from '../games/breakout/src/photo'
 import { parseFaces, SPRITE_SIZE } from '../packages/core/src/faces'
 import { isPhotoUrlImport, PHOTO_SHORT_SIDE, shrinkPhoto } from './shrink-photos'
 
@@ -24,15 +25,17 @@ describe('isPhotoUrlImport', () => {
 })
 
 describe('shrinkPhoto', () => {
+  const longSide = Math.round(PHOTO_SHORT_SIDE * 1.5)
+
   it('verkleinert die kürzere Seite und behält das Seitenverhältnis', async () => {
     const meta = await sharp(await shrinkPhoto(await photo(3000, 2000))).metadata()
-    expect([meta.width, meta.height]).toEqual([768, PHOTO_SHORT_SIDE])
+    expect([meta.width, meta.height]).toEqual([longSide, PHOTO_SHORT_SIDE])
     expect(meta.format).toBe('jpeg')
   })
 
   it('dreht nach EXIF und entfernt die Ausrichtung', async () => {
     const meta = await sharp(await shrinkPhoto(await photo(3000, 2000, 8))).metadata()
-    expect([meta.width, meta.height]).toEqual([PHOTO_SHORT_SIDE, 768])
+    expect([meta.width, meta.height]).toEqual([PHOTO_SHORT_SIDE, longSide])
     expect(meta.orientation).toBeUndefined()
   })
 
@@ -49,5 +52,9 @@ describe('PHOTO_SHORT_SIDE', () => {
     for (const face of faces) {
       expect(Math.round(PHOTO_SHORT_SIDE * face.size)).toBeGreaterThanOrEqual(SPRITE_SIZE)
     }
+  })
+
+  it('reicht für das Steinfeld von Breakout', () => {
+    expect(PHOTO_SHORT_SIDE).toBeGreaterThanOrEqual(PHOTO_MIN_SHORT_SIDE)
   })
 })
