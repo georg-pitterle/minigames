@@ -5,6 +5,13 @@ const SKY_TOP = '#8fd0ff'
 const SKY_BOTTOM = '#dff0ff'
 const GRASS = '#7bc267'
 const GRASS_EDGE = '#5aa64a'
+// Hindernisse: kräftig und dunkel umrandet, damit sie nie mit den Hügeln verschwimmen.
+const STONE = '#6b7787'
+const STONE_LIGHT = '#98a4b4'
+const STONE_EDGE = '#2b3546'
+const WOOD = '#a06437'
+const WOOD_LIGHT = '#c98d55'
+const WOOD_DARK = '#6d3f1f'
 
 /** Himmel, Wolken und Hügel. Die Parallaxe kommt direkt aus progress — kein eigener Zustand. */
 function drawBackdrop(g: Renderer, progress: number, groundY: number): void {
@@ -33,7 +40,8 @@ function drawBackdrop(g: Renderer, progress: number, groundY: number): void {
   }
 
   ctx.globalAlpha = 1
-  ctx.fillStyle = '#9fd48c'
+  // Blass gehalten: die Hügel sollen hinter den Hindernissen zurücktreten.
+  ctx.fillStyle = '#c3e7b4'
   for (let i = 0; i < 3; i += 1) {
     const slot = (((i * 0.37 - progress * 0.3) % 1) + 1) % 1
     const cx = slot * span - 120
@@ -279,31 +287,73 @@ export function drawWorld(g: Renderer, state: RunState): void {
 
   for (const item of state.obstacles) {
     const top = m.groundY - item.height
+    const cx = item.x + item.width / 2
+    const outline = Math.max(2, item.width * 0.07)
+
+    // Kontaktschatten: hebt das Hindernis vom Hügel dahinter ab.
+    ctx.save()
+    ctx.globalAlpha = 0.22
+    ctx.fillStyle = '#1d3b1b'
+    ctx.beginPath()
+    ctx.ellipse(
+      cx,
+      m.groundY + item.height * 0.03,
+      item.width * 0.62,
+      item.height * 0.12,
+      0,
+      0,
+      Math.PI * 2,
+    )
+    ctx.fill()
+    ctx.restore()
+
+    ctx.save()
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = outline
+    ctx.strokeStyle = STONE_EDGE
+
     if (item.kind === 'stein') {
-      ctx.save()
-      ctx.fillStyle = '#8d97a3'
+      ctx.fillStyle = STONE
       ctx.beginPath()
-      ctx.ellipse(item.x + item.width / 2, m.groundY, item.width / 2, item.height, 0, Math.PI, 0)
+      ctx.ellipse(cx, m.groundY, item.width / 2, item.height, 0, Math.PI, 0)
+      ctx.closePath()
       ctx.fill()
-      ctx.restore()
-    } else {
-      g.rect(item.x, top, item.width, item.height, '#9a6b3f')
-      ctx.save()
-      ctx.strokeStyle = '#7a5330'
-      ctx.lineWidth = Math.max(1, item.width * 0.06)
+      ctx.stroke()
+
+      // Glanzkante oben links, damit der Stein Volumen bekommt.
+      ctx.fillStyle = STONE_LIGHT
       ctx.beginPath()
       ctx.ellipse(
-        item.x + item.width / 2,
-        top,
-        item.width * 0.42,
-        item.width * 0.16,
-        0,
+        cx - item.width * 0.16,
+        m.groundY - item.height * 0.42,
+        item.width * 0.2,
+        item.height * 0.3,
+        -0.5,
         0,
         Math.PI * 2,
       )
+      ctx.fill()
+    } else {
+      ctx.fillStyle = WOOD
+      ctx.beginPath()
+      ctx.roundRect(item.x, top, item.width, item.height, item.width * 0.16)
+      ctx.fill()
       ctx.stroke()
-      ctx.restore()
+
+      // Schnittfläche oben plus zwei Jahresringe.
+      ctx.fillStyle = WOOD_LIGHT
+      ctx.beginPath()
+      ctx.ellipse(cx, top, item.width * 0.44, item.width * 0.17, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.stroke()
+      ctx.strokeStyle = WOOD_DARK
+      ctx.lineWidth = Math.max(1, item.width * 0.05)
+      ctx.beginPath()
+      ctx.ellipse(cx, top, item.width * 0.22, item.width * 0.085, 0, 0, Math.PI * 2)
+      ctx.stroke()
     }
+
+    ctx.restore()
   }
 
   for (const item of state.pickups) {
