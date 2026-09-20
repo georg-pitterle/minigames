@@ -6,6 +6,11 @@ export function drawWorld(g: Renderer, state: RunState): void {
 
   g.clear('#bfe3ff')
   g.rect(0, m.groundY, g.width, g.height - m.groundY, '#7bc267')
+  for (const item of state.obstacles) {
+    const color = item.kind === 'stein' ? '#8d97a3' : '#9a6b3f'
+    g.rect(item.x, m.groundY - item.height, item.width, item.height, color)
+  }
+
   g.rect(
     m.runnerX - m.runnerWidth / 2,
     m.groundY - m.runnerHeight - state.runner.y,

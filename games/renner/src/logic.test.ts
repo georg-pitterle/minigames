@@ -5,7 +5,9 @@ import {
   MAX_LIVES,
   MAX_SPEED,
   metrics,
+  type Obstacle,
   type RunState,
+  SPAWN_MIN,
   STAR_POINTS,
   START_SPEED,
   type StepInput,
@@ -127,5 +129,52 @@ describe('Tempo und Punkte', () => {
 
   it('macht aus Strecke und Sternen Punkte', () => {
     expect(score(running({ progress: 3.14, stars: 2 }))).toBe(31 + 2 * STAR_POINTS)
+  })
+})
+
+/** rng, das eine feste Folge abspielt und danach von vorn beginnt. */
+function cycle(values: number[]): () => number {
+  let i = 0
+  return () => {
+    const value = values[i % values.length] ?? 0
+    i += 1
+    return value
+  }
+}
+
+function obstacle(overrides: Partial<Obstacle> = {}): Obstacle {
+  return { id: 1, x: 300, width: 60, height: 100, kind: 'stein', ...overrides }
+}
+
+describe('Hindernisse', () => {
+  it('setzt nach Ablauf der Wartezeit eines rechts außerhalb des Feldes', () => {
+    const after = step(running({ spawnIn: 0 }), input(), cycle([0]))
+
+    expect(after.obstacles).toHaveLength(1)
+    expect(after.obstacles[0]?.x).toBeGreaterThanOrEqual(FIELD.width)
+    expect(after.spawnIn).toBeCloseTo(SPAWN_MIN)
+  })
+
+  it('wählt Art und Größe aus dem rng', () => {
+    const after = step(running({ spawnIn: 0 }), input(), cycle([0.9, 0, 0, 0]))
+
+    expect(after.obstacles[0]?.kind).toBe('strunk')
+    expect(after.obstacles[0]?.height).toBeCloseTo(FIELD.height * 0.1)
+  })
+
+  it('schiebt Hindernisse mit dem Tempo nach links', () => {
+    const state = running({ obstacles: [obstacle({ x: 300 })] })
+
+    const after = step(state, input({ dt: 1 }), fixed(0.5))
+
+    expect(after.obstacles[0]?.x).toBeCloseTo(300 - START_SPEED * FIELD.width)
+  })
+
+  it('wirft Hindernisse weg, die links aus dem Bild sind', () => {
+    const state = running({ obstacles: [obstacle({ x: -61, width: 60 })] })
+
+    const after = step(state, input(), fixed(0.5))
+
+    expect(after.obstacles).toEqual([])
   })
 })

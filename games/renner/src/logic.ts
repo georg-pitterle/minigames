@@ -23,6 +23,10 @@ export const OVER_LOCK = 0.8
 export const HITBOX = 0.7
 export const STAR_POINTS = 5
 
+/** Kürzeste Wartezeit bis zum nächsten Hindernis, in Sekunden. */
+export const SPAWN_MIN = 0.85
+export const SPAWN_SPREAD = 0.75
+
 export type Obstacle = {
   readonly id: number
   readonly x: number
@@ -123,6 +127,13 @@ export function score(state: RunState): number {
   return Math.floor(state.progress * 10) + state.stars * STAR_POINTS
 }
 
+function spawnObstacle(id: number, field: Field, rng: Rng): Obstacle {
+  const kind: ObstacleKind = rng() < 0.5 ? 'stein' : 'strunk'
+  const height = field.height * (0.1 + rng() * 0.06)
+  const width = field.height * (0.06 + rng() * 0.04)
+  return { id, x: field.width + width, width, height, kind }
+}
+
 function moveRunner(runner: Runner, jump: boolean, dt: number, field: Field): Runner {
   const lift = jump && runner.grounded ? JUMP_SPEED * field.height : 0
   const vy = (lift !== 0 ? lift : runner.vy) - GRAVITY * field.height * dt
@@ -132,14 +143,30 @@ function moveRunner(runner: Runner, jump: boolean, dt: number, field: Field): Ru
   return { y, vy, grounded: false }
 }
 
-export function step(state: RunState, input: StepInput, _rng: Rng): RunState {
+export function step(state: RunState, input: StepInput, rng: Rng): RunState {
   const { dt, jump, field } = input
   const speed = speedAt(state.phaseTime)
+  const shift = speed * field.width * dt
+
+  const obstacles = state.obstacles
+    .map((item) => ({ ...item, x: item.x - shift }))
+    .filter((item) => item.x + item.width >= 0)
+
+  let nextId = state.nextId
+  let spawnIn = state.spawnIn - dt
+  if (spawnIn <= 0) {
+    obstacles.push(spawnObstacle(nextId, field, rng))
+    nextId += 1
+    spawnIn = SPAWN_MIN + rng() * SPAWN_SPREAD
+  }
 
   return {
     ...state,
     phaseTime: state.phaseTime + dt,
     progress: state.progress + speed * dt,
     runner: moveRunner(state.runner, jump, dt, field),
+    obstacles,
+    spawnIn,
+    nextId,
   }
 }
