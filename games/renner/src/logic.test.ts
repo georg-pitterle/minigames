@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { createRun, type Field, MAX_LIVES, metrics } from './logic'
+import {
+  createRun,
+  type Field,
+  MAX_LIVES,
+  metrics,
+  type RunState,
+  type StepInput,
+  step,
+} from './logic'
 
 const FIELD: Field = { width: 400, height: 800 }
 
@@ -39,5 +47,58 @@ describe('createRun', () => {
 
   it('übernimmt ein Gesicht, wenn eines übergeben wird', () => {
     expect(createRun(2).face).toBe(2)
+  })
+})
+
+const FRAME = 1 / 60
+
+function input(overrides: Partial<StepInput> = {}): StepInput {
+  return { dt: FRAME, jump: false, field: FIELD, faceCount: 0, ...overrides }
+}
+
+/** rng mit festem Wert — hält Spawns aus den Sprung-Tests heraus. */
+function fixed(value: number): () => number {
+  return () => value
+}
+
+function running(overrides: Partial<RunState> = {}): RunState {
+  return { ...createRun(), spawnIn: 99, pickupIn: 99, ...overrides }
+}
+
+describe('Springen', () => {
+  it('hebt die Figur vom Boden ab', () => {
+    const after = step(running(), input({ jump: true }), fixed(0.5))
+
+    expect(after.runner.grounded).toBe(false)
+    expect(after.runner.y).toBeGreaterThan(0)
+  })
+
+  it('springt nicht ein zweites Mal in der Luft', () => {
+    const inAir = running({ runner: { y: 50, vy: 0, grounded: false } })
+
+    const after = step(inAir, input({ jump: true }), fixed(0.5))
+
+    expect(after.runner.vy).toBeLessThan(0)
+  })
+
+  it('fällt zurück auf den Boden und steht dort still', () => {
+    let state = step(running(), input({ jump: true }), fixed(0.5))
+    for (let i = 0; i < 120; i += 1) state = step(state, input(), fixed(0.5))
+
+    expect(state.runner.y).toBe(0)
+    expect(state.runner.vy).toBe(0)
+    expect(state.runner.grounded).toBe(true)
+  })
+
+  it('erreicht ungefähr ein Viertel der Feldhöhe', () => {
+    let state = step(running(), input({ jump: true }), fixed(0.5))
+    let peak = 0
+    for (let i = 0; i < 60; i += 1) {
+      state = step(state, input(), fixed(0.5))
+      peak = Math.max(peak, state.runner.y)
+    }
+
+    expect(peak / FIELD.height).toBeGreaterThan(0.22)
+    expect(peak / FIELD.height).toBeLessThan(0.28)
   })
 })

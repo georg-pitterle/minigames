@@ -112,3 +112,22 @@ export function createRun(face: number | null = null): RunState {
     nextId: 1,
   }
 }
+
+function moveRunner(runner: Runner, jump: boolean, dt: number, field: Field): Runner {
+  const lift = jump && runner.grounded ? JUMP_SPEED * field.height : 0
+  const vy = (lift !== 0 ? lift : runner.vy) - GRAVITY * field.height * dt
+  const y = runner.y + vy * dt
+
+  if (y <= 0) return { y: 0, vy: 0, grounded: true }
+  return { y, vy, grounded: false }
+}
+
+export function step(state: RunState, input: StepInput, _rng: Rng): RunState {
+  const { dt, jump, field } = input
+
+  return {
+    ...state,
+    phaseTime: state.phaseTime + dt,
+    runner: moveRunner(state.runner, jump, dt, field),
+  }
+}
