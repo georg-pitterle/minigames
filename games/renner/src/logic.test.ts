@@ -321,3 +321,16 @@ describe('Neustart', () => {
     expect(after.face).not.toBeNull()
   })
 })
+
+describe('Form der Hindernisse', () => {
+  it('macht Steine breit und flach, Strünke schmal und hoch', () => {
+    const stein = step(running({ spawnIn: 0 }), input(), cycle([0, 0.5])).obstacles[0]
+    const strunk = step(running({ spawnIn: 0 }), input(), cycle([0.9, 0.5])).obstacles[0]
+
+    expect(stein?.kind).toBe('stein')
+    expect(stein?.width).toBeGreaterThan(stein?.height ?? 0)
+
+    expect(strunk?.kind).toBe('strunk')
+    expect(strunk?.height).toBeGreaterThan(strunk?.width ?? 0)
+  })
+})

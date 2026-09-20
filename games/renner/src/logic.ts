@@ -152,10 +152,15 @@ function obstacleBox(item: Obstacle): Box {
   return { x: item.x, y: 0, width: item.width, height: item.height }
 }
 
+/**
+ * Steine liegen breit und flach, Strünke stehen schmal und hoch. Beide bleiben unter der
+ * Sprunghöhe; die Form ist das, was die beiden Arten auf den ersten Blick unterscheidet.
+ */
 function spawnObstacle(id: number, field: Field, rng: Rng): Obstacle {
   const kind: ObstacleKind = rng() < 0.5 ? 'stein' : 'strunk'
-  const height = field.height * (0.1 + rng() * 0.06)
-  const width = field.height * (0.06 + rng() * 0.04)
+  const spread = rng()
+  const height = field.height * (kind === 'stein' ? 0.06 + spread * 0.03 : 0.1 + spread * 0.06)
+  const width = field.height * (kind === 'stein' ? 0.11 + spread * 0.05 : 0.06 + spread * 0.03)
   return { id, x: field.width + width, width, height, kind }
 }
 
