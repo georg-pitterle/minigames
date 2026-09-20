@@ -6,11 +6,11 @@ import {
   MAX_SPEED,
   metrics,
   type RunState,
+  STAR_POINTS,
+  START_SPEED,
+  type StepInput,
   score,
   speedAt,
-  START_SPEED,
-  STAR_POINTS,
-  type StepInput,
   step,
 } from './logic'
 
