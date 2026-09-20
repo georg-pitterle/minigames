@@ -1,0 +1,114 @@
+export type Rng = () => number
+export type Field = { width: number; height: number }
+export type Phase = 'running' | 'over'
+export type ObstacleKind = 'stein' | 'strunk'
+export type PickupKind = 'stern' | 'herz'
+
+/** Herzen zu Beginn und Obergrenze beim Auffüllen. */
+export const MAX_LIVES = 3
+/** Feldbreiten pro Sekunde zu Beginn der Runde. */
+export const START_SPEED = 0.5
+/** Zuwachs in Feldbreiten pro Sekunde, je Sekunde. */
+export const SPEED_GAIN = 0.02
+export const MAX_SPEED = 1.1
+/** Absprung in Feldhöhen pro Sekunde. */
+export const JUMP_SPEED = 1.45
+/** Feldhöhen pro Sekunde zum Quadrat. */
+export const GRAVITY = 4.2
+/** Sekunden ohne weiteren Treffer nach einem Treffer. */
+export const INVULN_TIME = 1.2
+/** Sekunden, in denen die Game-over-Tafel keinen Neustart annimmt. */
+export const OVER_LOCK = 0.8
+/** Anteil der Läuferbreite, der als Trefferfläche zählt. */
+export const HITBOX = 0.7
+export const STAR_POINTS = 5
+
+export type Obstacle = {
+  readonly id: number
+  readonly x: number
+  readonly width: number
+  readonly height: number
+  readonly kind: ObstacleKind
+}
+
+export type Pickup = {
+  readonly id: number
+  readonly x: number
+  /** Mittelpunkt über dem Boden. */
+  readonly y: number
+  readonly radius: number
+  readonly kind: PickupKind
+}
+
+export type Runner = {
+  /** Höhe über dem Boden, nie negativ. */
+  readonly y: number
+  /** Pixel pro Sekunde, positiv heißt nach oben. */
+  readonly vy: number
+  readonly grounded: boolean
+}
+
+export type RunState = {
+  readonly phase: Phase
+  /** Sekunden seit Beginn der Phase. Treibt Tempo und Laufbewegung. */
+  readonly phaseTime: number
+  /** Zurückgelegte Strecke in Feldbreiten. */
+  readonly progress: number
+  readonly stars: number
+  readonly lives: number
+  /** Restliche Sekunden Unverwundbarkeit. */
+  readonly invuln: number
+  readonly spawnIn: number
+  readonly pickupIn: number
+  readonly face: number | null
+  readonly runner: Runner
+  readonly obstacles: readonly Obstacle[]
+  readonly pickups: readonly Pickup[]
+  readonly nextId: number
+}
+
+export type StepInput = {
+  readonly dt: number
+  readonly jump: boolean
+  readonly field: Field
+  readonly faceCount: number
+}
+
+export type Metrics = {
+  /** Abstand der Bodenlinie vom oberen Rand, in Pixeln. */
+  readonly groundY: number
+  readonly runnerX: number
+  readonly runnerWidth: number
+  readonly runnerHeight: number
+}
+
+/**
+ * Alle Maße aus dem Feld. Größen hängen an der Höhe, Lauflinie und Tempo an der Breite —
+ * so bleibt die Figur auf jedem Seitenverhältnis gleich proportioniert.
+ */
+export function metrics(field: Field): Metrics {
+  return {
+    groundY: field.height * 0.82,
+    runnerX: field.width * 0.18,
+    runnerWidth: field.height * 0.11,
+    runnerHeight: field.height * 0.16,
+  }
+}
+
+export function createRun(face: number | null = null): RunState {
+  return {
+    phase: 'running',
+    phaseTime: 0,
+    progress: 0,
+    stars: 0,
+    lives: MAX_LIVES,
+    invuln: 0,
+    spawnIn: 1.2,
+    pickupIn: 2,
+    face,
+    runner: { y: 0, vy: 0, grounded: true },
+    obstacles: [],
+    pickups: [],
+    nextId: 1,
+  }
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <title>Renner</title>
+  <rect x="0" y="92" width="120" height="28" fill="#7bc267" />
+  <path d="M0 92 h120" stroke="#5aa64a" stroke-width="4" />
+  <path d="M62 14 l5 11 12 1 -9 8 3 12 -11 -6 -11 6 3 -12 -9 -8 12 -1 z" fill="#f5c211" />
+  <ellipse cx="86" cy="88" rx="16" ry="10" fill="#8d97a3" />
+  <path d="M38 58 l15 -7" stroke="#f2b8a0" stroke-width="6" stroke-linecap="round" />
+  <path d="M38 53 v20" stroke="#3b82f6" stroke-width="11" stroke-linecap="round" />
+  <g stroke="#2f6fd0" stroke-width="7" stroke-linecap="round">
+    <path d="M38 72 l-11 14" />
+    <path d="M38 72 l13 10" />
+  </g>
+  <circle cx="38" cy="40" r="13" fill="#f2b8a0" stroke="#c98a71" stroke-width="2.5" />
+</svg>
