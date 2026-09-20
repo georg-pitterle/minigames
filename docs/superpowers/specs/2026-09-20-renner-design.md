@@ -16,7 +16,7 @@ Ordner `games/renner`, id `renner`, Titel „Renner", Beschreibung „Spring üb
 Alle Größen leiten sich aus dem Feld ab (`w` = Breite, `h` = Höhe in CSS-Pixeln), damit sich das Spiel auf Handy und Monitor gleich anfühlt. Die Werte werden im Browser nachgestimmt.
 
 - Boden: `0,82 · h`.
-- Läufer: `0,11 · w` breit, `0,16 · h` hoch, feste x-Position bei `0,18 · w`.
+- Läufer: `0,11 · h` breit, `0,16 · h` hoch, feste x-Position bei `0,18 · w`. Größen hängen an der Höhe, damit die Figur auf jedem Seitenverhältnis gleich proportioniert bleibt; nur die Lauflinie und alle waagrechten Tempi kommen aus der Breite.
 - Schwerkraft `4,2 · h` pro Sekunde², Absprunggeschwindigkeit `1,45 · h` pro Sekunde. Daraus: Scheitel rund `0,25 · h`, Sprungdauer rund 0,69 s.
 - Tempo: Start `0,5 · w` pro Sekunde, wächst um `0,02 · w` je Sekunde, Deckel `1,1 · w` pro Sekunde — nach 30 s am Anschlag.
 
@@ -32,7 +32,7 @@ Alle Größen leiten sich aus dem Feld ab (`w` = Breite, `h` = Höhe in CSS-Pixe
 ### Hindernisse
 
 - Nächstes Hindernis nach `0,85 + rng() · 0,75` Sekunden.
-- Art per `rng()`: `stein` oder `strunk`. Höhe `0,10 – 0,16 · h`, Breite `0,05 – 0,09 · w`.
+- Art per `rng()`: `stein` oder `strunk`. Höhe `0,10 – 0,16 · h`, Breite `0,06 – 0,10 · h`.
 - Sie starten rechts außerhalb des Bildes, wandern `speed · dt` nach links und fallen aus der Liste, sobald `x + width < 0`.
 - Der zeitliche Abstand bleibt konstant. Das steigende Tempo frisst die Reaktionszeit — das ist die ganze Schwierigkeitskurve. Der räumliche Abstand wächst dabei mit, ein Sprung passt also immer zwischen zwei Hindernisse.
 
@@ -48,7 +48,8 @@ Alle Größen leiten sich aus dem Feld ab (`w` = Breite, `h` = Höhe in CSS-Pixe
 - Kollision ist ein Rechteckvergleich (AABB). Die Hitbox der Figur ist 0,7 ihrer Breite, mittig — wohlwollend zugunsten des Kindes.
 - Ein Treffer kostet ein Herz und setzt `invuln = 1,2 s`. Solange blinkt die Figur und kann nicht erneut getroffen werden. Das Hindernis bleibt stehen und wandert normal weiter.
 - Bei `lives === 0` geht die Runde in `phase: 'over'`. Die Welt steht still, die Tafel zeigt Punkte und Bestwert.
-- Auf `over` startet Leertaste, `up`, `fire` oder ein Tipp eine neue Runde — mit neuem Gesicht.
+- Die Tafel nimmt 0,8 s lang (`OVER_LOCK`) keinen Neustart an, damit ein gehaltener Finger sie nicht sofort wegdrückt.
+- Danach startet Leertaste, `up`, `fire` oder ein Tipp eine neue Runde — mit neuem Gesicht.
 
 ### Punkte
 
@@ -80,11 +81,11 @@ export type PickupKind = 'stern' | 'herz'
 
 export type Field = { width: number; height: number }
 export type Obstacle = { id, x, width, height, kind: ObstacleKind }
-export type Pickup = { id, x, y, kind: PickupKind }
+export type Pickup = { id, x, y, radius, kind: PickupKind }
 
 export type RunState = {
-  phase, progress, score, lives, invuln,
-  speed, runTime, spawnIn, pickupIn, face,
+  phase, phaseTime, progress, stars, lives, invuln,
+  spawnIn, pickupIn, face, nextId,
   runner: { y, vy, grounded },
   obstacles: readonly Obstacle[],
   pickups: readonly Pickup[],
@@ -93,9 +94,11 @@ export type RunState = {
 
 Alle Felder sind `readonly`, jeder Schritt gibt einen neuen Zustand zurück.
 
+`phaseTime` zählt die Sekunden seit Beginn der Phase: im Lauf treibt es Tempo und Laufbewegung, auf der Tafel die Sperrzeit. Tempo und Punktestand stehen nicht im Zustand, sondern fallen aus `speedAt(phaseTime)` und `score(state)` — nichts Abgeleitetes wird doppelt gehalten.
+
 ### Grenze rein / unrein
 
-- `logic.ts` exportiert `createRun(field, face)` und `advanceRun(state, { dt, jump, field, rng })` — sonst nichts. Kein `Date.now`, kein `Math.random`, kein Canvas-Zugriff. `rng` kommt als Parameter herein.
+- `logic.ts` exportiert `createRun(face)` und `step(state, { dt, jump, field, faceCount }, rng)`, dazu die reinen Hilfen `metrics`, `speedAt`, `score`, `overlaps` und `runnerBox`. Kein `Date.now`, kein `Math.random`, kein Canvas-Zugriff. `rng` kommt als Parameter herein.
 - `main.ts` ist die Kompositionswurzel: Tipp oder Taste wird zu `jump`, `Math.random` geht hinein, `createAudio` liefert vier Töne (Sprung, Stern, Treffer, Ende), `createScoreStore('renner')` hält den Bestwert, `loadFaces` lädt die Gesichter über `import.meta.glob` wie in `games/snake/src/main.ts`, `nextFaceIndex` wählt je Runde ein neues. `mountHomeButton()` ist nur auf `over` sichtbar.
 - `draw.ts` bekommt Zustand und Renderer und zeichnet — keine Logik.
 
@@ -103,7 +106,7 @@ Alle Felder sind `readonly`, jeder Schritt gibt einen neuen Zustand zurück.
 
 - Himmel als senkrechter Verlauf, darüber Wolken und Hügel als Parallax direkt aus `progress` gerechnet (Faktor 0,15 und 0,3). Kein eigener Zustand dafür.
 - Wiese als Fläche mit einer Grasnarbe an der Kante.
-- Die Figur: runder Foto-Kopf über einem gezeichneten Körper, zwei Beine aus `runTime` als Laufphase, in der Luft gestreckt. Während `invuln` blinkt sie.
+- Die Figur: runder Foto-Kopf über einem gezeichneten Körper, zwei Beine aus `phaseTime` als Laufphase, in der Luft gestreckt. Während `invuln` blinkt sie.
 - Steine als grauer Bogen, Strünke als brauner Block mit Jahresringen, Sterne als gedrehter Fünfzack, Herzen rot.
 - HUD: Herzen links oben, Punkte rechts oben. Tafel auf `over` mit Punkten, Bestwert und dem Hinweis zum Neustart.
 - Ohne Fotos läuft alles unverändert, nur mit gezeichnetem Kopf statt Gesicht.
