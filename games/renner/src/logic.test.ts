@@ -53,18 +53,13 @@ describe('createRun', () => {
     expect(state.stars).toBe(0)
     expect(state.invuln).toBe(0)
     expect(state.phaseTime).toBe(0)
-    expect(state.face).toBeNull()
-  })
-
-  it('übernimmt ein Gesicht, wenn eines übergeben wird', () => {
-    expect(createRun(2).face).toBe(2)
   })
 })
 
 const FRAME = 1 / 60
 
 function input(overrides: Partial<StepInput> = {}): StepInput {
-  return { dt: FRAME, jump: false, field: FIELD, faceCount: 0, ...overrides }
+  return { dt: FRAME, jump: false, field: FIELD, ...overrides }
 }
 
 /** rng mit festem Wert — hält Spawns aus den Sprung-Tests heraus. */
@@ -304,21 +299,6 @@ describe('Neustart', () => {
     expect(after.lives).toBe(MAX_LIVES)
     expect(after.progress).toBe(0)
     expect(after.obstacles).toEqual([])
-  })
-
-  it('nimmt für die neue Runde ein anderes Gesicht', () => {
-    const over = running({ phase: 'over', lives: 0, phaseTime: OVER_LOCK, face: 0 })
-
-    const after = step(over, input({ jump: true, faceCount: 3 }), fixed(0.5))
-
-    expect(after.face).not.toBe(0)
-    expect(after.face).not.toBeNull()
-  })
-
-  it('holt ein Gesicht nach, sobald die Fotos geladen sind', () => {
-    const after = step(running(), input({ faceCount: 2 }), fixed(0.5))
-
-    expect(after.face).not.toBeNull()
   })
 })
 

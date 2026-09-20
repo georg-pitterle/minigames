@@ -1,5 +1,3 @@
-import { nextFaceIndex } from '@walker/core'
-
 export type Rng = () => number
 export type Field = { width: number; height: number }
 export type Phase = 'running' | 'over'
@@ -72,7 +70,6 @@ export type RunState = {
   readonly invuln: number
   readonly spawnIn: number
   readonly pickupIn: number
-  readonly face: number | null
   readonly runner: Runner
   readonly obstacles: readonly Obstacle[]
   readonly pickups: readonly Pickup[]
@@ -83,7 +80,6 @@ export type StepInput = {
   readonly dt: number
   readonly jump: boolean
   readonly field: Field
-  readonly faceCount: number
 }
 
 export type Metrics = {
@@ -107,7 +103,7 @@ export function metrics(field: Field): Metrics {
   }
 }
 
-export function createRun(face: number | null = null): RunState {
+export function createRun(): RunState {
   return {
     phase: 'running',
     phaseTime: 0,
@@ -117,7 +113,6 @@ export function createRun(face: number | null = null): RunState {
     invuln: 0,
     spawnIn: 1.2,
     pickupIn: 2,
-    face,
     runner: { y: 0, vy: 0, grounded: true },
     obstacles: [],
     pickups: [],
@@ -193,9 +188,7 @@ export function step(state: RunState, input: StepInput, rng: Rng): RunState {
 
   // Auf der Tafel steht alles still; nur die Zeit für die Sperre läuft.
   if (state.phase === 'over') {
-    if (jump && state.phaseTime >= OVER_LOCK) {
-      return createRun(nextFaceIndex(state.face, input.faceCount, rng))
-    }
+    if (jump && state.phaseTime >= OVER_LOCK) return createRun()
     return { ...state, phaseTime: state.phaseTime + dt }
   }
 
@@ -235,8 +228,6 @@ export function step(state: RunState, input: StepInput, rng: Rng): RunState {
   const stars = state.stars + taken.filter((item) => item.kind === 'stern').length
   const hearts = taken.filter((item) => item.kind === 'herz').length
   const lives = Math.min(MAX_LIVES, (hit ? state.lives - 1 : state.lives) + hearts)
-  // Die Fotos laden asynchron; eine Runde beginnt oft noch ohne Gesicht.
-  const face = state.face ?? nextFaceIndex(null, input.faceCount, rng)
 
   return {
     ...state,
@@ -246,7 +237,6 @@ export function step(state: RunState, input: StepInput, rng: Rng): RunState {
     stars,
     lives,
     invuln: hit ? INVULN_TIME : invuln,
-    face,
     runner,
     obstacles,
     pickups,

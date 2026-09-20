@@ -2,25 +2,13 @@ import {
   createAudio,
   createScoreStore,
   type InputState,
-  loadFaces,
   mountHomeButton,
   type Renderer,
   runGame,
   type Scene,
-  urlsByFileName,
 } from '@walker/core'
-import faceList from '../../../assets/faces.json'
 import { drawHud, drawOverBoard, drawWorld } from './draw'
 import { createRun, OVER_LOCK, type RunState, score, step } from './logic'
-
-// Fehlen die privaten Fotos (frischer Klon), ist diese Zuordnung leer; der Build scheitert nicht.
-const photoUrls = urlsByFileName(
-  import.meta.glob<string>('/assets/personal_images/*.{jpg,jpeg,png,webp}', {
-    eager: true,
-    query: '?url',
-    import: 'default',
-  }),
-)
 
 const GAME_ID = 'renner'
 const TONE_GAIN = 0.07
@@ -35,16 +23,12 @@ class RennerScene implements Scene {
   #audio = createAudio()
   #scores = createScoreStore()
   #best = 0
-  #faces: HTMLCanvasElement[] = []
   #home = mountHomeButton()
 
   constructor(canvas: HTMLCanvasElement) {
     this.#canvas = canvas
     this.#home.hide()
     this.#best = this.#scores.best(GAME_ID)
-    void loadFaces(faceList, photoUrls).then((faces) => {
-      this.#faces = faces
-    })
   }
 
   update(dt: number, input: InputState): void {
@@ -58,7 +42,6 @@ class RennerScene implements Scene {
         dt,
         jump,
         field: { width: this.#canvas.clientWidth, height: this.#canvas.clientHeight },
-        faceCount: this.#faces.length,
       },
       Math.random,
     )
@@ -93,9 +76,8 @@ class RennerScene implements Scene {
 
   render(g: Renderer): void {
     const state = this.#state
-    const face = state.face === null ? null : (this.#faces[state.face] ?? null)
 
-    drawWorld(g, state, face)
+    drawWorld(g, state)
     drawHud(g, state, this.#best)
     if (state.phase === 'over') drawOverBoard(g, state, this.#best)
   }

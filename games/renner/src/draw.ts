@@ -79,53 +79,197 @@ function drawHeart(ctx: CanvasRenderingContext2D, x: number, y: number, r: numbe
   ctx.restore()
 }
 
-function drawRunner(g: Renderer, state: RunState, face: CanvasImageSource | null): void {
-  const m = metrics({ width: g.width, height: g.height })
-  const ctx = g.context
-  const feet = m.groundY - state.runner.y
-  const head = m.runnerHeight * 0.34
-  const bodyTop = feet - m.runnerHeight + head
+const SHELL = '#e8eef7'
+const SHELL_DARK = '#b9c6d8'
+const VISOR = '#16243c'
+const GLOW = '#5ee0ff'
+const ACCENT = '#f5772f'
+const JOINT = '#5d6b80'
+
+/**
+ * Raupenlaufwerk: Kapsel mit zwei Rollen. Die Stollen wandern mit der gefahrenen Strecke,
+ * die Rollen drehen sich dazu passend — beides kommt aus `spin`, nicht aus einer eigenen Uhr.
+ */
+function drawTracks(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  bottomY: number,
+  width: number,
+  height: number,
+  spin: number,
+): void {
+  const r = height / 2
+  const cy = bottomY - r
+  const left = x - width / 2
+  const top = cy - r
 
   ctx.save()
-  // Blinken während der Unverwundbarkeit: acht Wechsel je Sekunde.
-  if (state.invuln > 0 && Math.floor(state.invuln * 8) % 2 === 0) ctx.globalAlpha = 0.35
-
-  // Beine: in der Luft gestreckt, am Boden im Takt von phaseTime.
-  const swing = state.runner.grounded ? Math.sin(state.phaseTime * 14) : 0.5
-  ctx.strokeStyle = '#2f6fd0'
-  ctx.lineWidth = m.runnerWidth * 0.18
-  ctx.lineCap = 'round'
+  ctx.fillStyle = VISOR
   ctx.beginPath()
-  ctx.moveTo(m.runnerX, feet - m.runnerHeight * 0.3)
-  ctx.lineTo(m.runnerX + m.runnerWidth * 0.32 * swing, feet)
-  ctx.moveTo(m.runnerX, feet - m.runnerHeight * 0.3)
-  ctx.lineTo(m.runnerX - m.runnerWidth * 0.32 * swing, feet)
-  ctx.stroke()
+  ctx.roundRect(left, top, width, height, r)
+  ctx.fill()
 
-  ctx.strokeStyle = '#3b82f6'
-  ctx.lineWidth = m.runnerWidth * 0.5
+  // Stollen: schräge Striche, im Takt der Strecke von rechts nach links.
+  ctx.save()
   ctx.beginPath()
-  ctx.moveTo(m.runnerX, bodyTop + head * 0.6)
-  ctx.lineTo(m.runnerX, feet - m.runnerHeight * 0.3)
-  ctx.stroke()
-
-  const cy = bodyTop - head * 0.2
-  if (face) {
-    ctx.drawImage(face, m.runnerX - head, cy - head, head * 2, head * 2)
-  } else {
-    ctx.fillStyle = '#f2b8a0'
-    ctx.strokeStyle = '#c98a71'
-    ctx.lineWidth = head * 0.16
+  ctx.roundRect(left, top, width, height, r)
+  ctx.clip()
+  ctx.strokeStyle = SHELL_DARK
+  ctx.lineWidth = height * 0.11
+  const spacing = height * 0.46
+  const offset = (((spin * r) % spacing) + spacing) % spacing
+  for (let cx = left - spacing; cx < left + width + spacing; cx += spacing) {
     ctx.beginPath()
-    ctx.arc(m.runnerX, cy, head, 0, Math.PI * 2)
-    ctx.fill()
+    ctx.moveTo(cx + offset + height * 0.16, top)
+    ctx.lineTo(cx + offset - height * 0.16, top + height)
     ctx.stroke()
+  }
+  ctx.restore()
+
+  for (const dir of [-1, 1]) {
+    ctx.save()
+    ctx.translate(x + dir * (width / 2 - r), cy)
+    ctx.rotate(spin)
+    ctx.fillStyle = SHELL_DARK
+    ctx.beginPath()
+    ctx.arc(0, 0, r * 0.58, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.strokeStyle = SHELL
+    ctx.lineWidth = r * 0.14
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    ctx.moveTo(-r * 0.4, 0)
+    ctx.lineTo(r * 0.4, 0)
+    ctx.stroke()
+    ctx.fillStyle = SHELL
+    ctx.beginPath()
+    ctx.arc(0, 0, r * 0.22, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
   }
 
   ctx.restore()
 }
 
-export function drawWorld(g: Renderer, state: RunState, face: CanvasImageSource | null): void {
+function drawRunner(g: Renderer, state: RunState): void {
+  const m = metrics({ width: g.width, height: g.height })
+  const ctx = g.context
+  const rh = m.runnerHeight
+  const rw = m.runnerWidth
+  const x = m.runnerX
+  const feet = m.groundY - state.runner.y
+
+  const trackH = rh * 0.26
+  const trackW = rw * 1.18
+  const bodyH = rh * 0.38
+  const bodyW = rw * 0.8
+  const bodyTop = feet - trackH * 0.82 - bodyH
+  const headH = rh * 0.3
+  const headW = rw * 0.86
+  const headTop = bodyTop - rh * 0.04 - headH
+
+  // Raupen laufen mit der Strecke, nicht mit der Uhr: im Stillstand stünden sie still.
+  const spin = state.progress * 34
+  // Leichtes Rütteln am Boden, in der Luft ruhig.
+  const swing = state.runner.grounded ? Math.sin(state.phaseTime * 8) : 0.4
+  const bob = state.runner.grounded ? Math.abs(Math.sin(state.phaseTime * 16)) * rh * 0.012 : 0
+
+  ctx.save()
+  // Blinken während der Unverwundbarkeit: acht Wechsel je Sekunde.
+  if (state.invuln > 0 && Math.floor(state.invuln * 8) % 2 === 0) ctx.globalAlpha = 0.35
+
+  // Schatten am Boden, kleiner je höher der Sprung.
+  const lift = Math.min(1, state.runner.y / (g.height * 0.25))
+  ctx.save()
+  ctx.globalAlpha *= 0.18 * (1 - lift * 0.7)
+  ctx.fillStyle = '#1d3b1b'
+  ctx.beginPath()
+  ctx.ellipse(x, m.groundY + rh * 0.02, rw * 0.5 * (1 - lift * 0.4), rh * 0.05, 0, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+
+  drawTracks(ctx, x, feet, trackW, trackH, spin)
+
+  ctx.translate(0, -bob)
+
+  // Aufhängung zwischen Laufwerk und Rumpf.
+  ctx.fillStyle = JOINT
+  ctx.beginPath()
+  ctx.roundRect(x - rw * 0.2, bodyTop + bodyH - rh * 0.01, rw * 0.4, rh * 0.06, rw * 0.08)
+  ctx.fill()
+
+  // Arme schwingen leicht mit dem Rütteln.
+  ctx.strokeStyle = JOINT
+  ctx.lineWidth = rw * 0.15
+  ctx.beginPath()
+  ctx.moveTo(x - bodyW * 0.42, bodyTop + bodyH * 0.3)
+  ctx.lineTo(x - bodyW * 0.42 - rw * 0.26 * swing, bodyTop + bodyH * 0.85)
+  ctx.moveTo(x + bodyW * 0.42, bodyTop + bodyH * 0.3)
+  ctx.lineTo(x + bodyW * 0.42 + rw * 0.26 * swing, bodyTop + bodyH * 0.85)
+  ctx.stroke()
+
+  // Rumpf mit Farbstreifen und Brustlicht.
+  ctx.fillStyle = SHELL
+  ctx.beginPath()
+  ctx.roundRect(x - bodyW / 2, bodyTop, bodyW, bodyH, rw * 0.22)
+  ctx.fill()
+
+  ctx.save()
+  ctx.beginPath()
+  ctx.roundRect(x - bodyW / 2, bodyTop, bodyW, bodyH, rw * 0.22)
+  ctx.clip()
+  ctx.fillStyle = ACCENT
+  ctx.fillRect(x - bodyW / 2, bodyTop + bodyH * 0.62, bodyW, bodyH * 0.16)
+  ctx.fillStyle = SHELL_DARK
+  ctx.fillRect(x - bodyW / 2, bodyTop + bodyH * 0.84, bodyW, bodyH * 0.16)
+  ctx.restore()
+
+  ctx.fillStyle = GLOW
+  ctx.beginPath()
+  ctx.arc(x, bodyTop + bodyH * 0.32, rw * 0.11, 0, Math.PI * 2)
+  ctx.fill()
+
+  // Antenne, wippt im Laufschritt.
+  const tipX = x + rw * 0.18 + Math.sin(state.phaseTime * 9) * rw * 0.06
+  ctx.strokeStyle = SHELL_DARK
+  ctx.lineWidth = rw * 0.07
+  ctx.beginPath()
+  ctx.moveTo(x + rw * 0.16, headTop + headH * 0.1)
+  ctx.lineTo(tipX, headTop - rh * 0.12)
+  ctx.stroke()
+  ctx.fillStyle = ACCENT
+  ctx.beginPath()
+  ctx.arc(tipX, headTop - rh * 0.12, rw * 0.09, 0, Math.PI * 2)
+  ctx.fill()
+
+  // Kopf mit Visier und zwei Augenlichtern.
+  ctx.fillStyle = SHELL
+  ctx.beginPath()
+  ctx.roundRect(x - headW / 2, headTop, headW, headH, rw * 0.26)
+  ctx.fill()
+
+  ctx.fillStyle = VISOR
+  ctx.beginPath()
+  ctx.roundRect(x - headW * 0.36, headTop + headH * 0.26, headW * 0.78, headH * 0.42, rw * 0.13)
+  ctx.fill()
+
+  ctx.fillStyle = GLOW
+  for (const dir of [-1, 1]) {
+    ctx.beginPath()
+    ctx.roundRect(
+      x + dir * headW * 0.12 - headW * 0.09,
+      headTop + headH * 0.38,
+      headW * 0.18,
+      headH * 0.18,
+      rw * 0.05,
+    )
+    ctx.fill()
+  }
+
+  ctx.restore()
+}
+
+export function drawWorld(g: Renderer, state: RunState): void {
   const m = metrics({ width: g.width, height: g.height })
   const ctx = g.context
 
@@ -168,7 +312,7 @@ export function drawWorld(g: Renderer, state: RunState, face: CanvasImageSource 
     else drawHeart(ctx, item.x, y, item.radius)
   }
 
-  drawRunner(g, state, face)
+  drawRunner(g, state)
 }
 
 export function drawHud(g: Renderer, state: RunState, best: number): void {
