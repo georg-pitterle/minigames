@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   createRun,
   type Field,
+  INVULN_TIME,
   MAX_LIVES,
   MAX_SPEED,
   metrics,
@@ -176,5 +177,60 @@ describe('Hindernisse', () => {
     const after = step(state, input(), fixed(0.5))
 
     expect(after.obstacles).toEqual([])
+  })
+})
+
+/** Ein Hindernis genau auf der Lauflinie, hoch genug für einen Treffer am Boden. */
+function inTheWay(): Obstacle {
+  const m = metrics(FIELD)
+  return obstacle({ x: m.runnerX, width: m.runnerWidth, height: m.runnerHeight })
+}
+
+describe('Treffer', () => {
+  it('kostet genau ein Herz und macht kurz unverwundbar', () => {
+    const after = step(running({ obstacles: [inTheWay()] }), input(), fixed(0.5))
+
+    expect(after.lives).toBe(MAX_LIVES - 1)
+    expect(after.invuln).toBeCloseTo(INVULN_TIME)
+    expect(after.phase).toBe('running')
+  })
+
+  it('zählt dasselbe Hindernis während der Unverwundbarkeit nicht erneut', () => {
+    const state = running({ obstacles: [inTheWay()], lives: 2, invuln: INVULN_TIME })
+
+    const after = step(state, input(), fixed(0.5))
+
+    expect(after.lives).toBe(2)
+    expect(after.invuln).toBeLessThan(INVULN_TIME)
+  })
+
+  it('trifft nicht, wenn die Figur hoch genug springt', () => {
+    const m = metrics(FIELD)
+    const state = running({
+      obstacles: [inTheWay()],
+      runner: { y: m.runnerHeight + 20, vy: 0, grounded: false },
+    })
+
+    const after = step(state, input(), fixed(0.5))
+
+    expect(after.lives).toBe(MAX_LIVES)
+  })
+
+  it('beendet die Runde beim letzten Herz', () => {
+    const after = step(running({ obstacles: [inTheWay()], lives: 1 }), input(), fixed(0.5))
+
+    expect(after.lives).toBe(0)
+    expect(after.phase).toBe('over')
+    expect(after.phaseTime).toBe(0)
+  })
+
+  it('lässt die Welt auf der Tafel stehen', () => {
+    const over = running({ phase: 'over', obstacles: [obstacle({ x: 300 })], progress: 4 })
+
+    const after = step(over, input({ dt: 1 }), fixed(0.5))
+
+    expect(after.obstacles[0]?.x).toBe(300)
+    expect(after.progress).toBe(4)
+    expect(after.phaseTime).toBeCloseTo(1)
   })
 })

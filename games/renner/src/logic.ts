@@ -127,6 +127,23 @@ export function score(state: RunState): number {
   return Math.floor(state.progress * 10) + state.stars * STAR_POINTS
 }
 
+export type Box = { x: number; y: number; width: number; height: number }
+
+export function overlaps(a: Box, b: Box): boolean {
+  return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
+}
+
+/** Trefferfläche der Figur, schmaler als die Zeichnung — bewusst zugunsten des Kindes. */
+export function runnerBox(runner: Runner, field: Field): Box {
+  const m = metrics(field)
+  const width = m.runnerWidth * HITBOX
+  return { x: m.runnerX - width / 2, y: runner.y, width, height: m.runnerHeight }
+}
+
+function obstacleBox(item: Obstacle): Box {
+  return { x: item.x, y: 0, width: item.width, height: item.height }
+}
+
 function spawnObstacle(id: number, field: Field, rng: Rng): Obstacle {
   const kind: ObstacleKind = rng() < 0.5 ? 'stein' : 'strunk'
   const height = field.height * (0.1 + rng() * 0.06)
@@ -145,6 +162,10 @@ function moveRunner(runner: Runner, jump: boolean, dt: number, field: Field): Ru
 
 export function step(state: RunState, input: StepInput, rng: Rng): RunState {
   const { dt, jump, field } = input
+
+  // Auf der Tafel steht alles still; nur die Zeit für die Sperre läuft.
+  if (state.phase === 'over') return { ...state, phaseTime: state.phaseTime + dt }
+
   const speed = speedAt(state.phaseTime)
   const shift = speed * field.width * dt
 
@@ -160,11 +181,20 @@ export function step(state: RunState, input: StepInput, rng: Rng): RunState {
     spawnIn = SPAWN_MIN + rng() * SPAWN_SPREAD
   }
 
+  const runner = moveRunner(state.runner, jump, dt, field)
+  const invuln = Math.max(0, state.invuln - dt)
+  const box = runnerBox(runner, field)
+  const hit = invuln === 0 && obstacles.some((item) => overlaps(box, obstacleBox(item)))
+  const lives = hit ? state.lives - 1 : state.lives
+
   return {
     ...state,
-    phaseTime: state.phaseTime + dt,
+    phase: lives === 0 ? 'over' : 'running',
+    phaseTime: lives === 0 ? 0 : state.phaseTime + dt,
     progress: state.progress + speed * dt,
-    runner: moveRunner(state.runner, jump, dt, field),
+    lives,
+    invuln: hit ? INVULN_TIME : invuln,
+    runner,
     obstacles,
     spawnIn,
     nextId,
