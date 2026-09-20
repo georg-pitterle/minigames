@@ -7,6 +7,7 @@ import {
   MAX_SPEED,
   metrics,
   type Obstacle,
+  OVER_LOCK,
   PICKUP_MIN,
   type Pickup,
   type RunState,
@@ -281,5 +282,42 @@ describe('Sammeln', () => {
 
     expect(hurt.pickups[0]?.kind).toBe('herz')
     expect(whole.pickups[0]?.kind).toBe('stern')
+  })
+})
+
+describe('Neustart', () => {
+  it('nimmt in der Sperrzeit keinen Sprung an', () => {
+    const over = running({ phase: 'over', lives: 0, progress: 9 })
+
+    const after = step(over, input({ jump: true }), fixed(0.5))
+
+    expect(after.phase).toBe('over')
+    expect(after.progress).toBe(9)
+  })
+
+  it('startet nach der Sperrzeit eine frische Runde', () => {
+    const over = running({ phase: 'over', lives: 0, progress: 9, phaseTime: OVER_LOCK })
+
+    const after = step(over, input({ jump: true }), fixed(0.5))
+
+    expect(after.phase).toBe('running')
+    expect(after.lives).toBe(MAX_LIVES)
+    expect(after.progress).toBe(0)
+    expect(after.obstacles).toEqual([])
+  })
+
+  it('nimmt für die neue Runde ein anderes Gesicht', () => {
+    const over = running({ phase: 'over', lives: 0, phaseTime: OVER_LOCK, face: 0 })
+
+    const after = step(over, input({ jump: true, faceCount: 3 }), fixed(0.5))
+
+    expect(after.face).not.toBe(0)
+    expect(after.face).not.toBeNull()
+  })
+
+  it('holt ein Gesicht nach, sobald die Fotos geladen sind', () => {
+    const after = step(running(), input({ faceCount: 2 }), fixed(0.5))
+
+    expect(after.face).not.toBeNull()
   })
 })

@@ -1,3 +1,5 @@
+import { nextFaceIndex } from '@walker/core'
+
 export type Rng = () => number
 export type Field = { width: number; height: number }
 export type Phase = 'running' | 'over'
@@ -185,7 +187,12 @@ export function step(state: RunState, input: StepInput, rng: Rng): RunState {
   const { dt, jump, field } = input
 
   // Auf der Tafel steht alles still; nur die Zeit für die Sperre läuft.
-  if (state.phase === 'over') return { ...state, phaseTime: state.phaseTime + dt }
+  if (state.phase === 'over') {
+    if (jump && state.phaseTime >= OVER_LOCK) {
+      return createRun(nextFaceIndex(state.face, input.faceCount, rng))
+    }
+    return { ...state, phaseTime: state.phaseTime + dt }
+  }
 
   const speed = speedAt(state.phaseTime)
   const shift = speed * field.width * dt
@@ -223,6 +230,8 @@ export function step(state: RunState, input: StepInput, rng: Rng): RunState {
   const stars = state.stars + taken.filter((item) => item.kind === 'stern').length
   const hearts = taken.filter((item) => item.kind === 'herz').length
   const lives = Math.min(MAX_LIVES, (hit ? state.lives - 1 : state.lives) + hearts)
+  // Die Fotos laden asynchron; eine Runde beginnt oft noch ohne Gesicht.
+  const face = state.face ?? nextFaceIndex(null, input.faceCount, rng)
 
   return {
     ...state,
@@ -232,6 +241,7 @@ export function step(state: RunState, input: StepInput, rng: Rng): RunState {
     stars,
     lives,
     invuln: hit ? INVULN_TIME : invuln,
+    face,
     runner,
     obstacles,
     pickups,
