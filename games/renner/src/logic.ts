@@ -113,6 +113,16 @@ export function createRun(face: number | null = null): RunState {
   }
 }
 
+/** Tempo in Feldbreiten pro Sekunde. Steigt linear bis zum Deckel. */
+export function speedAt(seconds: number): number {
+  return Math.min(MAX_SPEED, START_SPEED + SPEED_GAIN * seconds)
+}
+
+/** Ein Punkt je Zehntel Feldbreite, dazu die Sterne — hängt damit nicht an der Fenstergröße. */
+export function score(state: RunState): number {
+  return Math.floor(state.progress * 10) + state.stars * STAR_POINTS
+}
+
 function moveRunner(runner: Runner, jump: boolean, dt: number, field: Field): Runner {
   const lift = jump && runner.grounded ? JUMP_SPEED * field.height : 0
   const vy = (lift !== 0 ? lift : runner.vy) - GRAVITY * field.height * dt
@@ -124,10 +134,12 @@ function moveRunner(runner: Runner, jump: boolean, dt: number, field: Field): Ru
 
 export function step(state: RunState, input: StepInput, _rng: Rng): RunState {
   const { dt, jump, field } = input
+  const speed = speedAt(state.phaseTime)
 
   return {
     ...state,
     phaseTime: state.phaseTime + dt,
+    progress: state.progress + speed * dt,
     runner: moveRunner(state.runner, jump, dt, field),
   }
 }

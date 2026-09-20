@@ -3,8 +3,13 @@ import {
   createRun,
   type Field,
   MAX_LIVES,
+  MAX_SPEED,
   metrics,
   type RunState,
+  score,
+  speedAt,
+  START_SPEED,
+  STAR_POINTS,
   type StepInput,
   step,
 } from './logic'
@@ -100,5 +105,27 @@ describe('Springen', () => {
 
     expect(peak / FIELD.height).toBeGreaterThan(0.22)
     expect(peak / FIELD.height).toBeLessThan(0.28)
+  })
+})
+
+describe('Tempo und Punkte', () => {
+  it('startet mit dem Anfangstempo und wächst gleichmäßig', () => {
+    expect(speedAt(0)).toBeCloseTo(START_SPEED)
+    expect(speedAt(10)).toBeCloseTo(0.7)
+  })
+
+  it('bleibt unter dem Deckel', () => {
+    expect(speedAt(60)).toBe(MAX_SPEED)
+    expect(speedAt(6000)).toBe(MAX_SPEED)
+  })
+
+  it('zählt die Strecke in Feldbreiten', () => {
+    const after = step(running(), input({ dt: 1 }), fixed(0.5))
+
+    expect(after.progress).toBeCloseTo(START_SPEED)
+  })
+
+  it('macht aus Strecke und Sternen Punkte', () => {
+    expect(score(running({ progress: 3.14, stars: 2 }))).toBe(31 + 2 * STAR_POINTS)
   })
 })
