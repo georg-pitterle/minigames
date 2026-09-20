@@ -7,6 +7,8 @@ import {
   MAX_SPEED,
   metrics,
   type Obstacle,
+  PICKUP_MIN,
+  type Pickup,
   type RunState,
   SPAWN_MIN,
   STAR_POINTS,
@@ -232,5 +234,52 @@ describe('Treffer', () => {
     expect(after.obstacles[0]?.x).toBe(300)
     expect(after.progress).toBe(4)
     expect(after.phaseTime).toBeCloseTo(1)
+  })
+})
+
+function pickup(overrides: Partial<Pickup> = {}): Pickup {
+  const m = metrics(FIELD)
+  return {
+    id: 1,
+    x: m.runnerX,
+    y: m.runnerHeight / 2,
+    radius: FIELD.height * 0.045,
+    kind: 'stern',
+    ...overrides,
+  }
+}
+
+describe('Sammeln', () => {
+  it('setzt Sterne in Sprunghöhe', () => {
+    const after = step(running({ pickupIn: 0 }), input(), cycle([0, 0]))
+
+    expect(after.pickups).toHaveLength(1)
+    expect(after.pickups[0]?.kind).toBe('stern')
+    expect(after.pickups[0]?.y).toBeCloseTo(FIELD.height * 0.12)
+    expect(after.pickupIn).toBeCloseTo(PICKUP_MIN)
+  })
+
+  it('nimmt den Stern weg und zählt ihn', () => {
+    const after = step(running({ pickups: [pickup()] }), input(), fixed(0.5))
+
+    expect(after.pickups).toEqual([])
+    expect(after.stars).toBe(1)
+    expect(score(after)).toBeGreaterThanOrEqual(STAR_POINTS)
+  })
+
+  it('gibt ein Herz zurück, aber nie mehr als drei', () => {
+    const hurt = running({ lives: 1, pickups: [pickup({ kind: 'herz' })] })
+    const whole = running({ lives: MAX_LIVES, pickups: [pickup({ kind: 'herz' })] })
+
+    expect(step(hurt, input(), fixed(0.5)).lives).toBe(2)
+    expect(step(whole, input(), fixed(0.5)).lives).toBe(MAX_LIVES)
+  })
+
+  it('setzt ein Herz nur, wenn Herzen fehlen', () => {
+    const hurt = step(running({ lives: 1, pickupIn: 0 }), input(), cycle([0, 0]))
+    const whole = step(running({ lives: MAX_LIVES, pickupIn: 0 }), input(), cycle([0, 0]))
+
+    expect(hurt.pickups[0]?.kind).toBe('herz')
+    expect(whole.pickups[0]?.kind).toBe('stern')
   })
 })

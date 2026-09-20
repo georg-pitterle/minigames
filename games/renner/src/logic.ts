@@ -27,6 +27,12 @@ export const STAR_POINTS = 5
 export const SPAWN_MIN = 0.85
 export const SPAWN_SPREAD = 0.75
 
+/** Kürzeste Wartezeit bis zum nächsten Sammelstück, in Sekunden. */
+export const PICKUP_MIN = 1.6
+export const PICKUP_SPREAD = 2.2
+/** Anteil Herzen unter den Sammelstücken — gezogen wird nur, solange Herzen fehlen. */
+export const HEART_CHANCE = 1 / 6
+
 export type Obstacle = {
   readonly id: number
   readonly x: number
@@ -151,6 +157,21 @@ function spawnObstacle(id: number, field: Field, rng: Rng): Obstacle {
   return { id, x: field.width + width, width, height, kind }
 }
 
+function spawnPickup(id: number, lives: number, field: Field, rng: Rng): Pickup {
+  const kind: PickupKind = lives < MAX_LIVES && rng() < HEART_CHANCE ? 'herz' : 'stern'
+  const y = field.height * (0.12 + rng() * 0.14)
+  return { id, x: field.width, y, radius: field.height * 0.045, kind }
+}
+
+function pickupBox(item: Pickup): Box {
+  return {
+    x: item.x - item.radius,
+    y: item.y - item.radius,
+    width: item.radius * 2,
+    height: item.radius * 2,
+  }
+}
+
 function moveRunner(runner: Runner, jump: boolean, dt: number, field: Field): Runner {
   const lift = jump && runner.grounded ? JUMP_SPEED * field.height : 0
   const vy = (lift !== 0 ? lift : runner.vy) - GRAVITY * field.height * dt
@@ -185,18 +206,37 @@ export function step(state: RunState, input: StepInput, rng: Rng): RunState {
   const invuln = Math.max(0, state.invuln - dt)
   const box = runnerBox(runner, field)
   const hit = invuln === 0 && obstacles.some((item) => overlaps(box, obstacleBox(item)))
-  const lives = hit ? state.lives - 1 : state.lives
+
+  const movedPickups = state.pickups
+    .map((item) => ({ ...item, x: item.x - shift }))
+    .filter((item) => item.x + item.radius >= 0)
+
+  let pickupIn = state.pickupIn - dt
+  if (pickupIn <= 0) {
+    movedPickups.push(spawnPickup(nextId, state.lives, field, rng))
+    nextId += 1
+    pickupIn = PICKUP_MIN + rng() * PICKUP_SPREAD
+  }
+
+  const taken = movedPickups.filter((item) => overlaps(box, pickupBox(item)))
+  const pickups = movedPickups.filter((item) => !taken.includes(item))
+  const stars = state.stars + taken.filter((item) => item.kind === 'stern').length
+  const hearts = taken.filter((item) => item.kind === 'herz').length
+  const lives = Math.min(MAX_LIVES, (hit ? state.lives - 1 : state.lives) + hearts)
 
   return {
     ...state,
     phase: lives === 0 ? 'over' : 'running',
     phaseTime: lives === 0 ? 0 : state.phaseTime + dt,
     progress: state.progress + speed * dt,
+    stars,
     lives,
     invuln: hit ? INVULN_TIME : invuln,
     runner,
     obstacles,
+    pickups,
     spawnIn,
+    pickupIn,
     nextId,
   }
 }

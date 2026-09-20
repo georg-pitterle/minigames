@@ -11,6 +11,17 @@ export function drawWorld(g: Renderer, state: RunState): void {
     g.rect(item.x, m.groundY - item.height, item.width, item.height, color)
   }
 
+  for (const item of state.pickups) {
+    const color = item.kind === 'stern' ? '#f5c211' : '#e5484d'
+    g.rect(
+      item.x - item.radius,
+      m.groundY - item.y - item.radius,
+      item.radius * 2,
+      item.radius * 2,
+      color,
+    )
+  }
+
   g.rect(
     m.runnerX - m.runnerWidth / 2,
     m.groundY - m.runnerHeight - state.runner.y,
