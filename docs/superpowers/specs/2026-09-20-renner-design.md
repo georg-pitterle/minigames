@@ -15,12 +15,19 @@ Ordner `games/renner`, id `renner`, Titel „Renner", Beschreibung „Spring üb
 
 ## Maße
 
-Alle Größen leiten sich aus dem Feld ab (`w` = Breite, `h` = Höhe in CSS-Pixeln), damit sich das Spiel auf Handy und Monitor gleich anfühlt. Die Werte werden im Browser nachgestimmt.
+Jede Größe und jedes Tempo kommt aus **einer** Bezugsgröße `u = min(h, w · 1,25)` (`w` = Breite, `h` = Höhe in CSS-Pixeln). Damit spielt dieselbe Runde auf jedem Seitenverhältnis gleich. Die Werte werden im Browser nachgestimmt.
 
-- Boden: `0,82 · h`.
-- Läufer: `0,11 · h` breit, `0,16 · h` hoch, feste x-Position bei `0,18 · w`. Größen hängen an der Höhe, damit die Figur auf jedem Seitenverhältnis gleich proportioniert bleibt; nur die Lauflinie und alle waagrechten Tempi kommen aus der Breite.
-- Schwerkraft `4,2 · h` pro Sekunde², Absprunggeschwindigkeit `1,45 · h` pro Sekunde. Daraus: Scheitel rund `0,25 · h`, Sprungdauer rund 0,69 s.
-- Tempo: Start `0,5 · w` pro Sekunde, wächst um `0,02 · w` je Sekunde, Deckel `1,1 · w` pro Sekunde — nach 30 s am Anschlag.
+- Bezugsgröße: hochkant deckelt die Breite, damit ein Hindernis früh genug ins Bild kommt; quer deckelt die Höhe, damit die Figur ins Bild passt.
+- Boden: `h − min(0,18 · h, 0,22 · u)` — der Grasstreifen wächst nicht mit einem langen Bildschirm mit.
+- Läufer: `0,11 · u` breit, `0,16 · u` hoch, feste x-Position bei `min(0,18 · w, 0,25 · u)`.
+- Schwerkraft `4,2 · u` pro Sekunde², Absprunggeschwindigkeit `1,45 · u` pro Sekunde. Daraus: Scheitel rund `0,25 · u`, Sprungdauer rund 0,69 s.
+- Tempo: Start `0,7 · u` pro Sekunde, wächst um `0,03 · u` je Sekunde, Deckel `1,15 · u` — nach 15 s am Anschlag.
+
+### Warum eine einzige Bezugsgröße
+
+Zuerst hingen Größen an `h` und Tempi an `w`. Auf einem hochkanten Handy (390 × 844) wuchs die Figur mit der Höhe, während die Sprungweite an der schmalen Breite hing: über dem höchsten Hindernis blieben rund 81 px Flugstrecke, gebraucht wurden 180 px. Das Spiel war dort nicht zu gewinnen, unabhängig vom Können.
+
+Mit `u` hängt das Verhältnis von Sprungweite zu Hindernisbreite an keinem Seitenverhältnis mehr: über dem höchsten Hindernis bleiben rund 0,3 Einheiten Spielraum, also gut ein Viertel einer Sekunde Zeitfenster für den Absprung. `logic.test.ts` prüft das, indem es für Handy und Monitor jeden Absprungzeitpunkt durchspielt und zählt, wie viele davon hinüberführen.
 
 ## Spielablauf
 
@@ -34,13 +41,13 @@ Alle Größen leiten sich aus dem Feld ab (`w` = Breite, `h` = Höhe in CSS-Pixe
 ### Hindernisse
 
 - Nächstes Hindernis nach `0,85 + rng() · 0,75` Sekunden.
-- Art per `rng()`: `stein` oder `strunk`. Höhe `0,10 – 0,16 · h`, Breite `0,06 – 0,10 · h`.
+- Art per `rng()`: `stein` oder `strunk`. Steine `0,06 – 0,09 · u` hoch und `0,11 – 0,16 · u` breit, Strünke `0,10 – 0,16 · u` hoch und `0,06 – 0,09 · u` breit.
 - Sie starten rechts außerhalb des Bildes, wandern `speed · dt` nach links und fallen aus der Liste, sobald `x + width < 0`.
 - Der zeitliche Abstand bleibt konstant. Das steigende Tempo frisst die Reaktionszeit — das ist die ganze Schwierigkeitskurve. Der räumliche Abstand wächst dabei mit, ein Sprung passt also immer zwischen zwei Hindernisse.
 
 ### Sterne und Herzen
 
-- Nächstes Sammelstück nach `1,6 + rng() · 2,2` Sekunden, `y` zwischen `0,12` und `0,26 · h` über dem Boden, also in Sprunghöhe.
+- Nächstes Sammelstück nach `1,6 + rng() · 2,2` Sekunden, `y` zwischen `0,12` und `0,26 · u` über dem Boden, also in Sprunghöhe.
 - In der Regel ein Stern: 5 Punkte.
 - Ein Herz statt eines Sterns nur, wenn `lives < 3`, und nur in jedem sechsten Fall. Es gibt ein Herz zurück, höchstens bis 3.
 - Eingesammeltes verschwindet sofort aus der Liste.
@@ -55,7 +62,7 @@ Alle Größen leiten sich aus dem Feld ab (`w` = Breite, `h` = Höhe in CSS-Pixe
 
 ### Punkte
 
-- `progress` zählt in Feldbreiten, nicht in Pixeln: `progress += (speed / w) · dt`.
+- `progress` zählt in Einheiten, nicht in Pixeln: `progress += speed · dt`.
 - Punkte: `floor(progress · 10)` plus 5 je Stern. Damit hängt der Highscore nicht an der Fenstergröße.
 - Bestwert über `createScoreStore('renner')`.
 
@@ -100,7 +107,7 @@ Alle Felder sind `readonly`, jeder Schritt gibt einen neuen Zustand zurück.
 
 ### Grenze rein / unrein
 
-- `logic.ts` exportiert `createRun()` und `step(state, { dt, jump, field }, rng)`, dazu die reinen Hilfen `metrics`, `speedAt`, `score`, `overlaps` und `runnerBox`. Kein `Date.now`, kein `Math.random`, kein Canvas-Zugriff. `rng` kommt als Parameter herein.
+- `logic.ts` exportiert `createRun()` und `step(state, { dt, jump, field }, rng)`, dazu die reinen Hilfen `unitOf`, `metrics`, `speedAt`, `score`, `overlaps` und `runnerBox`. Kein `Date.now`, kein `Math.random`, kein Canvas-Zugriff. `rng` kommt als Parameter herein.
 - `main.ts` ist die Kompositionswurzel: Tipp oder Taste wird zu `jump`, `Math.random` geht hinein, `createAudio` liefert vier Töne (Sprung, Stern, Treffer, Ende), `createScoreStore('renner')` hält den Bestwert. `mountHomeButton()` ist nur auf `over` sichtbar.
 - `draw.ts` bekommt Zustand und Renderer und zeichnet — keine Logik.
 
@@ -127,6 +134,7 @@ Alle Felder sind `readonly`, jeder Schritt gibt einen neuen Zustand zurück.
 - Steine sind breiter als hoch, Strünke höher als breit.
 - Punkte steigen mit der Strecke.
 - Das Tempo steigt und bleibt unter dem Deckel.
+- Am hochkanten Handy wie am breiten Monitor führt mindestens ein Absprungzeitpunkt über das höchste Hindernis, und zwar mit mehr als ein paar Frames Spielraum.
 
 ## Abgrenzung
 
