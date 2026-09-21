@@ -10,8 +10,6 @@ export type Rect = {
   readonly height: number
 }
 
-export type Circle = { readonly x: number; readonly y: number; readonly radius: number }
-
 export type Layout = {
   /** Feldgröße, aus der alles gerechnet wurde. */
   readonly width: number
@@ -27,8 +25,8 @@ export type Layout = {
   readonly buttons: readonly Rect[]
   /** Kachelflächen des Startbilds. */
   readonly tiles: readonly Rect[]
-  /** Das große ▶ auf dem Geschafft-Bild. */
-  readonly play: Circle
+  /** Der Weiter-Knopf auf dem Geschafft-Bild. */
+  readonly next: Rect
 }
 
 const MARGIN_MIN = 12
@@ -70,10 +68,14 @@ export function layout(field: Field): Layout {
     buttons.push({ x: x0, y: bar.y, width: x1 - x0, height: bar.height })
   }
 
-  const play: Circle = {
-    x: width / 2,
-    y: (height - barHeight) / 2,
-    radius: Math.max(40, 0.12 * short),
+  // Breit genug für ▶ und Beschriftung, mittig im unteren Drittel über der Leiste.
+  const nextWidth = Math.min(width - 2 * margin, Math.max(220, 0.6 * short))
+  const nextHeight = Math.max(64, 0.14 * short)
+  const next: Rect = {
+    x: (width - nextWidth) / 2,
+    y: Math.max(margin, height - barHeight - nextHeight - 2 * margin),
+    width: nextWidth,
+    height: nextHeight,
   }
 
   return {
@@ -85,15 +87,15 @@ export function layout(field: Field): Layout {
     bar,
     buttons,
     tiles: menuTiles(field, MENU_TILE_COUNT),
-    play,
+    next,
   }
 }
 
 const usable = (l: Layout) => l.width > 0 && l.height > 0
 
-/** Ob ein Tipp im ▶-Kreis liegt. */
-export function inCircle(c: Circle, point: Point): boolean {
-  return Math.hypot(point.x - c.x, point.y - c.y) <= c.radius
+/** Ob ein Tipp im Rechteck liegt. */
+export function inRect(r: Rect, point: Point): boolean {
+  return point.x >= r.x && point.x <= r.x + r.width && point.y >= r.y && point.y <= r.y + r.height
 }
 
 /** Deutet eine Pixelposition als Zelle, oder `null` außerhalb des Rasters. */
@@ -120,10 +122,7 @@ export function tileAt(l: Layout, point: Point): number | null {
   if (!usable(l)) return null
   for (let i = 0; i < l.tiles.length; i += 1) {
     const r = l.tiles[i]
-    if (!r) continue
-    if (point.x >= r.x && point.x <= r.x + r.width && point.y >= r.y && point.y <= r.y + r.height) {
-      return i
-    }
+    if (r && inRect(r, point)) return i
   }
   return null
 }
@@ -137,24 +136,39 @@ export function buttonAt(l: Layout, point: Point): number | null {
   return index
 }
 
+const COLUMNS_MIN = 2
+const COLUMNS_MAX = 6
+/** Oben frei für den Haus-Knopf: 12 px Abstand plus 64 px Trefferfläche, dazu etwas Luft. */
+const HOME_CLEARANCE = 84
+
 /**
- * Kachelflächen des Startbilds: zwei Spalten, quadratisch, Abstand gleich dem Rand, mittig.
+ * Kachelflächen des Startbilds: quadratisch, Abstand gleich dem Rand, mittig. Die Spaltenzahl
+ * (zwei bis sechs) ist die, bei der die Kacheln am größten werden; bei Gleichstand die kleinere.
+ * Oben bleibt Platz für den Haus-Knopf, damit er keine Kachel verdeckt.
  */
 export function menuTiles(field: Field, count: number): Rect[] {
   const { width, height } = field
   const short = Math.min(width, height)
   const gap = Math.max(MARGIN_MIN, MARGIN_SHARE * short)
-  const columns = 2
-  const rows = Math.ceil(count / columns)
+  const top = Math.max(gap, HOME_CLEARANCE)
 
-  const byWidth = (width - 2 * gap - (columns - 1) * gap) / columns
-  const byHeight = (height - 2 * gap - (rows - 1) * gap) / rows
-  const side = Math.max(0, Math.min(byWidth, byHeight))
+  const sideFor = (columns: number): number => {
+    const rows = Math.ceil(count / columns)
+    const byWidth = (width - 2 * gap - (columns - 1) * gap) / columns
+    const byHeight = (height - top - gap - (rows - 1) * gap) / rows
+    return Math.max(0, Math.min(byWidth, byHeight))
+  }
+  let columns = COLUMNS_MIN
+  for (let c = COLUMNS_MIN + 1; c <= COLUMNS_MAX; c += 1) {
+    if (sideFor(c) > sideFor(columns)) columns = c
+  }
+  const rows = Math.ceil(count / columns)
+  const side = sideFor(columns)
 
   const blockWidth = columns * side + (columns - 1) * gap
   const blockHeight = rows * side + (rows - 1) * gap
   const originX = (width - blockWidth) / 2
-  const originY = (height - blockHeight) / 2
+  const originY = top + (height - top - gap - blockHeight) / 2
 
   const tiles: Rect[] = []
   for (let i = 0; i < count; i += 1) {

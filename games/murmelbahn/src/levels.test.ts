@@ -1,30 +1,38 @@
 import { describe, expect, test } from 'vitest'
-import { COLS, freePlay, type Level, PIECE_KINDS, type PieceKind, ROWS, sequence } from './levels'
+import {
+  COLS,
+  freePlay,
+  isSolved,
+  type Level,
+  PIECE_KINDS,
+  type Piece,
+  type PieceKind,
+  ROWS,
+  sequence,
+} from './levels'
 import { buildWorld, disposeWorld, stepWorld } from './world'
 
 const STEP = 1 / 120
 const inGrid = (cell: { col: number; row: number }) =>
   cell.col >= 0 && cell.col < COLS && cell.row >= 0 && cell.row < ROWS
 
-/** Läuft einen Bauplan 20 s und gibt zurück, welche Ziele fielen. */
-function collectedTargets(level: Level): number {
-  const world = buildWorld(level, level.solution)
-  let hits: readonly number[] = []
-  for (let i = 0; i < 20 * 120; i += 1) {
+/** Läuft einen Bauplan wie im Spiel bis 20 s und meldet, ob das Level dabei gelöst wurde. */
+function solves(level: Level, pieces: readonly Piece[]): boolean {
+  const world = buildWorld(level, pieces)
+  let solved = false
+  for (let i = 0; i < 20 * 120 && !solved; i += 1) {
     const snap = stepWorld(world, STEP)
-    hits = snap.hits
-    if (hits.length === level.targets.length) break
+    solved = isSolved(level, pieces, snap.hits, snap.touched)
+    if (snap.escaped || snap.restingFor >= 1) break
   }
   disposeWorld(world)
-  return hits.length
+  return solved
 }
 
 describe('levels', () => {
-  test('sechs Level, ids eindeutig und ab 1', () => {
-    expect(sequence).toHaveLength(6)
-    const ids = sequence.map((l) => l.id)
-    expect(new Set(ids).size).toBe(6)
-    expect([...ids].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6])
+  test('sechzehn Level, ids fortlaufend ab 1', () => {
+    expect(sequence).toHaveLength(16)
+    expect(sequence.map((l) => l.id)).toEqual(Array.from({ length: 16 }, (_, i) => i + 1))
   })
 
   test('das Freispiel hat id 0, keine Ziele und unbegrenzten Vorrat', () => {
@@ -49,7 +57,7 @@ describe.each(sequenceCases())('Level $level.id', ({ level }: { level: Level }) 
     }
   })
 
-  test('die solution verbraucht nicht mehr als der Vorrat', () => {
+  test('der Vorrat ist genau die solution', () => {
     const used: Record<PieceKind, number> = {
       rampe: 0,
       brett: 0,
@@ -58,11 +66,23 @@ describe.each(sequenceCases())('Level $level.id', ({ level }: { level: Level }) 
       drehteller: 0,
     }
     for (const piece of level.solution) used[piece.kind] += 1
-    for (const kind of PIECE_KINDS) expect(used[kind]).toBeLessThanOrEqual(level.stock[kind])
+    for (const kind of PIECE_KINDS) expect(level.stock[kind]).toBe(used[kind])
   })
 
-  test('ist mit der solution lösbar: alle Ziele fallen binnen 20 s', () => {
-    expect(collectedTargets(level)).toBe(level.targets.length)
+  test('ist mit der solution lösbar: alle Ziele fallen, jedes Teil wird berührt', () => {
+    expect(solves(level, level.solution)).toBe(true)
+  })
+
+  test('ohne gelegte Teile nicht lösbar', () => {
+    expect(solves(level, [])).toBe(false)
+  })
+
+  test('kein Ziel und kein Teil der solution liegt auf einem festen Teil oder dem Start', () => {
+    const taken = new Set(level.fixed.map((p) => `${p.cell.col},${p.cell.row}`))
+    taken.add(`${level.start.col},${level.start.row}`)
+    for (const c of [...level.targets, ...level.solution.map((p) => p.cell)]) {
+      expect(taken.has(`${c.col},${c.row}`)).toBe(false)
+    }
   })
 })
 

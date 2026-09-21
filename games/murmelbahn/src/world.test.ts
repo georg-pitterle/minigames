@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { Cell, Level, Piece, PieceKind } from './levels'
-import { buildWorld, disposeWorld, type Snapshot, stepWorld } from './world'
+import { buildWorld, disposeWorld, type Snapshot, stepWorld, tracePath } from './world'
 
 const STEP = 1 / 120
 
@@ -115,5 +115,33 @@ describe('world', () => {
     // Lage 0: Start 0°, im Uhrzeigersinn → Winkel wächst. Lage 1: Start 45°, dagegen → fällt.
     expect(spin(0)).toBeGreaterThan(0)
     expect(spin(1)).toBeLessThan(Math.PI / 4)
+  })
+
+  test('tracePath folgt genau dem Lauf und endet unten aus dem Raster', () => {
+    const level = bareLevel()
+    const pieces = [piece('rampe', { col: 4, row: 4 })]
+    const path = tracePath(level, pieces, STEP, { seconds: 20, rest: 1 }, 1)
+    const world = buildWorld(level, pieces)
+    for (let i = 0; i < 100; i += 1) {
+      const snap = stepWorld(world, STEP)
+      expect(path[i]?.x).toBeCloseTo(snap.marble?.x as number, 9)
+      expect(path[i]?.y).toBeCloseTo(snap.marble?.y as number, 9)
+    }
+    disposeWorld(world)
+    expect((path.at(-1)?.y ?? 0) > 9).toBe(true)
+  })
+
+  test('touched meldet nur Teile, die die Murmel berührt hat', () => {
+    const pieces = [piece('rampe', { col: 4, row: 4 }), piece('brett', { col: 0, row: 2 })]
+    const snap = run(bareLevel(), pieces, 240)
+    expect(snap.touched).toEqual(['4,4'])
+  })
+
+  test('tracePath endet am letzten Ziel', () => {
+    const level = bareLevel({ targets: [{ col: 4, row: 3 }] })
+    const path = tracePath(level, [], STEP, { seconds: 20, rest: 1 })
+    const last = path.at(-1)
+    expect(last?.y).toBeGreaterThan(2.5)
+    expect(last?.y).toBeLessThan(4)
   })
 })

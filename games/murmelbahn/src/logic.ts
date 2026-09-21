@@ -1,8 +1,9 @@
 import type { Point } from '@walker/core'
-import { buttonAt, cellAt, inCircle, type Layout, tileAt } from './layout'
+import { buttonAt, cellAt, inRect, type Layout, tileAt } from './layout'
 import {
   type Cell,
   freePlay,
+  isSolved,
   type Level,
   levelById,
   levelIdForTile,
@@ -24,6 +25,8 @@ export type MurmelState = {
   readonly stock: Readonly<Record<PieceKind, number>>
   readonly tool: Tool
   readonly hits: readonly number[]
+  /** Zellschlüssel der Teile, die die Murmel in diesem Lauf berührt hat. */
+  readonly touched: readonly string[]
   readonly marble: { readonly x: number; readonly y: number; readonly angle: number } | null
   readonly elapsed: number
   readonly phaseTime: number
@@ -45,6 +48,7 @@ export function createGame(done: readonly number[]): MurmelState {
     stock: freePlay.stock,
     tool: 'rampe',
     hits: [],
+    touched: [],
     marble: null,
     elapsed: 0,
     phaseTime: 0,
@@ -75,18 +79,26 @@ function enterLevel(state: MurmelState, id: number): MurmelState {
     stock: { ...level.stock },
     tool: firstTool(level.stock),
     hits: [],
+    touched: [],
     marble: null,
     elapsed: 0,
     phaseTime: 0,
   }
 }
 
+/** Das ▶ ist frei, sobald jedes Teil aus dem Vorrat liegt. Im Freispiel immer. */
+export function canRun(state: MurmelState): boolean {
+  if (state.levelId === freePlay.id) return true
+  return PIECE_KINDS.every((kind) => state.stock[kind] === 0)
+}
+
 function startRun(state: MurmelState): MurmelState {
-  return { ...state, mode: 'laeuft', marble: null, hits: [], elapsed: 0, phaseTime: 0 }
+  if (!canRun(state)) return state
+  return { ...state, mode: 'laeuft', marble: null, hits: [], touched: [], elapsed: 0, phaseTime: 0 }
 }
 
 function toBuild(state: MurmelState): MurmelState {
-  return { ...state, mode: 'bauen', marble: null, hits: [], elapsed: 0, phaseTime: 0 }
+  return { ...state, mode: 'bauen', marble: null, hits: [], touched: [], elapsed: 0, phaseTime: 0 }
 }
 
 function toMenu(state: MurmelState): MurmelState {
@@ -119,7 +131,7 @@ export function tap(state: MurmelState, point: Point, layout: Layout): MurmelSta
       return buttonAt(layout, point) === 6 ? toBuild(state) : state
     case 'geschafft':
       if (state.phaseTime < CELEBRATION_LOCK) return state
-      return inCircle(layout.play, point) ? advance(state) : state
+      return inRect(layout.next, point) ? advance(state) : state
   }
 }
 
@@ -155,13 +167,11 @@ function tapBuild(state: MurmelState, point: Point, layout: Layout): MurmelState
   }
 
   if (state.stock[tool] <= 0) return state
-  const remaining = state.stock[tool] - 1
+  // Das Werkzeug bleibt auch nach dem letzten Teil gewählt, damit ein weiterer Tipp es dreht.
   return {
     ...state,
     pieces: [...state.pieces, { kind: tool, cell, turn: 0 }],
-    stock: { ...state.stock, [tool]: remaining },
-    // War es das letzte Teil dieser Art, wechselt das Werkzeug auf den Papierkorb.
-    tool: remaining > 0 ? tool : 'muell',
+    stock: { ...state.stock, [tool]: state.stock[tool] - 1 },
   }
 }
 
@@ -170,8 +180,9 @@ function tapBar(state: MurmelState, button: number): MurmelState {
   if (button === 5) return { ...state, tool: 'muell' }
   const kind = PIECE_KINDS[button]
   if (kind === undefined) return state
-  // Ein leerer Vorrat ist nicht wählbar; der Knopf ist blass.
-  return state.stock[kind] > 0 ? { ...state, tool: kind } : state
+  // Ein leerer Vorrat ist nur wählbar, solange ein Teil dieser Art liegt — zum Drehen.
+  const selectable = state.stock[kind] > 0 || state.pieces.some((p) => p.kind === kind)
+  return selectable ? { ...state, tool: kind } : state
 }
 
 export function press(state: MurmelState, action: 'fire' | 'pause'): MurmelState {
@@ -193,6 +204,12 @@ export function press(state: MurmelState, action: 'fire' | 'pause'): MurmelState
   }
 }
 
+/** Lässt die Zeit außerhalb des Laufs weiterlaufen: im Geschafft-Bild endet so die Sperre. */
+export function tick(state: MurmelState, dt: number): MurmelState {
+  if (state.mode !== 'geschafft') return state
+  return { ...state, phaseTime: state.phaseTime + dt }
+}
+
 export function applySnapshot(state: MurmelState, snap: Snapshot, dt: number): MurmelState {
   const phaseTime = state.phaseTime + dt
   if (state.mode === 'geschafft') return { ...state, phaseTime }
@@ -201,14 +218,15 @@ export function applySnapshot(state: MurmelState, snap: Snapshot, dt: number): M
   const elapsed = state.elapsed + dt
   const level = levelById(state.levelId) ?? freePlay
 
-  if (level.targets.length > 0 && snap.hits.length === level.targets.length) {
+  const { hits, touched, marble } = snap
+  if (isSolved(level, state.pieces, hits, touched)) {
     const done = state.done.includes(state.levelId) ? state.done : [...state.done, state.levelId]
-    return { ...state, mode: 'geschafft', hits: snap.hits, marble: snap.marble, phaseTime: 0, done }
+    return { ...state, mode: 'geschafft', hits, touched, marble, phaseTime: 0, done }
   }
 
   if (snap.escaped || snap.restingFor >= REST_LIMIT || elapsed >= RUN_LIMIT) {
     return toBuild(state)
   }
 
-  return { ...state, hits: snap.hits, marble: snap.marble, elapsed, phaseTime }
+  return { ...state, hits, touched, marble, elapsed, phaseTime }
 }

@@ -104,6 +104,26 @@ describe('layout', () => {
     expect(at(tiles, 2).y).toBeGreaterThan(at(tiles, 0).y)
   })
 
+  test('menuTiles: bei vielen Kacheln mehr Spalten, wenn die Kacheln dadurch größer werden', () => {
+    const tiles = menuTiles(portrait, 17)
+    // Drei Spalten im Hochformat: Kachel 0..2 in einer Zeile.
+    expect(at(tiles, 2).y).toBeCloseTo(at(tiles, 0).y)
+    expect(at(tiles, 3).y).toBeGreaterThan(at(tiles, 0).y)
+    for (const t of tiles) expect(t.y + t.height).toBeLessThanOrEqual(portrait.height + 1e-6)
+    expect(at(tiles, 0).width).toBeGreaterThan(100)
+    // Der Haus-Knopf oben links (bis 76 px) verdeckt keine Kachel.
+    for (const t of tiles) expect(t.y).toBeGreaterThanOrEqual(76)
+  })
+
+  test('Weiter-Knopf liegt über der Leiste und im Feld', () => {
+    for (const field of [portrait, landscape]) {
+      const l = layout(field)
+      expect(l.next.x).toBeGreaterThanOrEqual(0)
+      expect(l.next.x + l.next.width).toBeLessThanOrEqual(field.width + 1e-6)
+      expect(l.next.y + l.next.height).toBeLessThanOrEqual(l.bar.y + 1e-6)
+    }
+  })
+
   test('Layout enthält die Kacheln, tileAt trifft sie', () => {
     const l = layout(portrait)
     expect(l.tiles.length).toBeGreaterThan(0)
