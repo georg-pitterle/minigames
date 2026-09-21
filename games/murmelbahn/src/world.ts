@@ -1,10 +1,12 @@
 import { Box, Circle, Edge, World as PlanckWorld, Vec2 } from 'planck'
-import { COLS, type Level, type Piece, ROWS } from './levels'
+import { COLS, cellKey, isSolved, type Level, type Piece, ROWS } from './levels'
 
 export type Snapshot = {
   readonly marble: { readonly x: number; readonly y: number; readonly angle: number } | null
   /** Indizes in `level.targets`, die in dieser Welt bereits getroffen wurden. */
   readonly hits: readonly number[]
+  /** Zellschlüssel (`cellKey`) aller Teile, fest oder gelegt, die die Murmel berührt hat. */
+  readonly touched: readonly string[]
   /** Aufprallgeschwindigkeiten der Murmel in diesem Schritt. */
   readonly impacts: readonly number[]
   /** Sekunden unter 0,05 m/s. */
@@ -43,6 +45,7 @@ type Impl = {
   marble: Body | null
   readonly hits: number[]
   readonly hitSet: Set<number>
+  readonly touched: Set<string>
   impacts: number[]
   restingFor: number
   escaped: boolean
@@ -89,6 +92,7 @@ export function buildWorld(level: Level, pieces: readonly Piece[]): World {
     marble,
     hits: [],
     hitSet: new Set(),
+    touched: new Set(),
     impacts: [],
     restingFor: 0,
     escaped: false,
@@ -99,13 +103,18 @@ export function buildWorld(level: Level, pieces: readonly Piece[]): World {
   world.on('begin-contact', (contact) => {
     const a = contact.getFixtureA()
     const b = contact.getFixtureB()
-    const sensor = a.isSensor() ? a : b.isSensor() ? b : null
-    const other = sensor === a ? b : a
-    if (!sensor || other.getUserData() !== 'marble') return
-    const index = sensor.getUserData()
-    if (typeof index === 'number' && !impl.hitSet.has(index)) {
-      impl.hitSet.add(index)
-      impl.hits.push(index)
+    const marbleFixture = a.getUserData() === 'marble' ? a : b.getUserData() === 'marble' ? b : null
+    if (!marbleFixture) return
+    const other = marbleFixture === a ? b : a
+    // Teile tragen ihren Zellschlüssel als userData, Ziel-Sensoren ihren Index.
+    const data = other.getUserData()
+    if (!other.isSensor()) {
+      if (typeof data === 'string') impl.touched.add(data)
+      return
+    }
+    if (typeof data === 'number' && !impl.hitSet.has(data)) {
+      impl.hitSet.add(data)
+      impl.hits.push(data)
     }
   })
 
@@ -126,16 +135,18 @@ export function buildWorld(level: Level, pieces: readonly Piece[]): World {
 function addPiece(world: PlanckWorld, piece: Piece, spinners: Body[]): void {
   const pos = center(piece.cell)
   const { kind, turn } = piece
+  const userData = cellKey(piece.cell)
 
   if (kind === 'drehteller') {
     const start = (turn * Math.PI) / 4
     const direction = turn % 2 === 0 ? 1 : -1
     const body = world.createKinematicBody({ position: pos, angle: start })
     body.setAngularVelocity(direction * SPIN_RATE)
-    body.createFixture(new Box(0.6, 0.06), { friction: 0.3, restitution: 0.1 })
+    body.createFixture(new Box(0.6, 0.06), { friction: 0.3, restitution: 0.1, userData })
     body.createFixture(new Box(0.6, 0.06, Vec2(0, 0), Math.PI / 2), {
       friction: 0.3,
       restitution: 0.1,
+      userData,
     })
     spinners.push(body)
     return
@@ -151,6 +162,7 @@ function addPiece(world: PlanckWorld, piece: Piece, spinners: Body[]): void {
     body.createFixture(new Box(0.65, 0.06, offsets[turn], angle), {
       friction: 0.3,
       restitution: 0.05,
+      userData,
     })
     return
   }
@@ -159,7 +171,7 @@ function addPiece(world: PlanckWorld, piece: Piece, spinners: Body[]): void {
     const angle = (turn % 2) * (Math.PI / 2)
     const restitution = kind === 'trampolin' ? 0.85 : 0.05
     const friction = kind === 'trampolin' ? 0.1 : 0.3
-    body.createFixture(new Box(0.5, 0.06, Vec2(0, 0), angle), { friction, restitution })
+    body.createFixture(new Box(0.5, 0.06, Vec2(0, 0), angle), { friction, restitution, userData })
     return
   }
 
@@ -181,6 +193,7 @@ function addPiece(world: PlanckWorld, piece: Piece, spinners: Body[]): void {
     body.createFixture(new Box(half, 0.05, mid, Math.atan2(dy, dx)), {
       friction: 0.3,
       restitution: 0.05,
+      userData,
     })
   }
 }
@@ -210,6 +223,7 @@ export function stepWorld(world: World, dt: number): Snapshot {
   return {
     marble: now ? { x: now.getPosition().x, y: now.getPosition().y, angle: now.getAngle() } : null,
     hits: [...impl.hits],
+    touched: [...impl.touched],
     impacts: [...impl.impacts],
     restingFor: impl.restingFor,
     escaped: impl.escaped,
@@ -219,4 +233,39 @@ export function stepWorld(world: World, dt: number): Snapshot {
 
 export function disposeWorld(world: World): void {
   impls.delete(world)
+}
+
+export type TraceLimits = {
+  /** Längste Laufzeit in Sekunden. */
+  readonly seconds: number
+  /** Ruht die Murmel so lange, endet die Spur. */
+  readonly rest: number
+}
+
+/**
+ * Die Bahn, die die Murmel mit diesem Bauplan nehmen wird: ein Punkt je `every` Schritte in
+ * Zelleinheiten. Endet wie ein echter Lauf — unten hinaus, in Ruhe, nach `limits.seconds` oder
+ * sobald das Level gelöst ist (`isSolved`). Die Welt ist deterministisch, die Spur gleicht dem Lauf.
+ */
+export function tracePath(
+  level: Level,
+  pieces: readonly Piece[],
+  step: number,
+  limits: TraceLimits,
+  every = 3,
+): { x: number; y: number }[] {
+  const world = buildWorld(level, pieces)
+  const points: { x: number; y: number }[] = []
+  const steps = Math.ceil(limits.seconds / step)
+  for (let i = 0; i < steps; i += 1) {
+    const snap = stepWorld(world, step)
+    if (snap.marble && i % every === 0) points.push({ x: snap.marble.x, y: snap.marble.y })
+    const solved = isSolved(level, pieces, snap.hits, snap.touched)
+    if (snap.escaped || snap.restingFor >= limits.rest || solved) {
+      if (snap.marble) points.push({ x: snap.marble.x, y: snap.marble.y })
+      break
+    }
+  }
+  disposeWorld(world)
+  return points
 }

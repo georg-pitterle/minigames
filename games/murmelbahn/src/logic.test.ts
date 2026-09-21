@@ -1,16 +1,18 @@
 import type { Point } from '@walker/core'
 import { describe, expect, test } from 'vitest'
 import { cellRect, type Layout, layout } from './layout'
-import type { Cell } from './levels'
+import { type Cell, cellKey, PIECE_KINDS, sequence } from './levels'
 import {
   applySnapshot,
   CELEBRATION_LOCK,
+  canRun,
   createGame,
   type MurmelState,
   nextLevelId,
   pieceAt,
   press,
   tap,
+  tick,
 } from './logic'
 import type { Snapshot } from './world'
 
@@ -35,14 +37,34 @@ const tileCenter = (i: number): Point => {
   return { x: t.x + t.width / 2, y: t.y + t.height / 2 }
 }
 
-/** Startet ein Level über einen Tipp auf seine Kachel. Level 1..6 → Kachel 0..5. */
+/** Startet ein Level über einen Tipp auf seine Kachel. Level n → Kachel n - 1. */
 function build(levelIndex: number, done: readonly number[] = []): MurmelState {
   return tap(createGame(done), tileCenter(levelIndex), L)
+}
+
+/** Baut ein Level und legt seine `solution` per Tipps: Werkzeug wählen, setzen, drehen. */
+function ready(levelIndex: number): MurmelState {
+  const level = at(sequence, levelIndex)
+  let state = build(levelIndex)
+  for (const piece of level.solution) {
+    state = tap(state, buttonCenter(PIECE_KINDS.indexOf(piece.kind)), L)
+    for (let i = 0; i <= piece.turn; i += 1) state = tap(state, cellCenter(piece.cell), L)
+  }
+  return state
+}
+
+/** Das Geschafft-Bild eines Levels: gelegt, gestartet, alle Ziele und Teile getroffen. */
+function win(levelIndex: number, dt = 0.1): MurmelState {
+  const level = at(sequence, levelIndex)
+  const hits = level.targets.map((_, i) => i)
+  const touched = level.solution.map((p) => cellKey(p.cell))
+  return applySnapshot(press(ready(levelIndex), 'fire'), snapshot({ hits, touched }), dt)
 }
 
 const snapshot = (over: Partial<Snapshot> = {}): Snapshot => ({
   marble: { x: 4.5, y: 1, angle: 0 },
   hits: [],
+  touched: [],
   impacts: [],
   restingFor: 0,
   escaped: false,
@@ -60,7 +82,7 @@ describe('menü', () => {
 
 describe('bauen: Werkzeuge und Teile', () => {
   test('Tipp auf einen Leisten-Knopf wählt das Werkzeug; Tipp daneben ändert nichts', () => {
-    const state = build(3) // Level 4 hat rampe und brett im Vorrat
+    const state = build(6) // Level 7 hat rampe und brett im Vorrat
     const withBrett = tap(state, buttonCenter(1), L)
     expect(withBrett.tool).toBe('brett')
     const beside = tap(withBrett, { x: -10, y: -10 }, L)
@@ -87,7 +109,7 @@ describe('bauen: Werkzeuge und Teile', () => {
   })
 
   test('Tipp auf ein Teil anderer Art lässt Bauplan und Vorrat unverändert', () => {
-    let state = tap(build(3), buttonCenter(0), L) // Level 4, rampe
+    let state = tap(build(6), buttonCenter(0), L) // Level 7, rampe
     state = tap(state, cellCenter({ col: 2, row: 2 }), L) // rampe gesetzt
     const before = state
     const other = tap(state, buttonCenter(1), L) // brett gewählt
@@ -114,19 +136,29 @@ describe('bauen: Werkzeuge und Teile', () => {
     expect(after).toBe(state)
   })
 
-  test('leerer Vorrat: Werkzeug fällt auf Papierkorb, kein weiteres Teil gesetzt', () => {
-    // Level 1 hat rampe: 2. Zwei setzen, dann ist der Vorrat leer.
+  test('leerer Vorrat: Werkzeug bleibt zum Drehen, kein weiteres Teil gesetzt', () => {
+    // Level 1 hat genau eine rampe.
     let state = tap(build(0), buttonCenter(0), L)
-    state = tap(state, cellCenter({ col: 1, row: 1 }), L)
     state = tap(state, cellCenter({ col: 2, row: 2 }), L)
     expect(state.stock.rampe).toBe(0)
-    expect(state.tool).toBe('muell')
+    expect(state.tool).toBe('rampe')
     const blocked = tap(state, cellCenter({ col: 3, row: 3 }), L)
     expect(pieceAt(blocked.pieces, { col: 3, row: 3 })).toBeNull()
+    const turned = tap(state, cellCenter({ col: 2, row: 2 }), L)
+    expect(pieceAt(turned.pieces, { col: 2, row: 2 })?.turn).toBe(1)
+  })
+
+  test('eine leere Art ist wählbar, solange ein Teil davon liegt', () => {
+    let state = tap(build(0), buttonCenter(0), L) // Level 1: genau eine rampe
+    state = tap(state, cellCenter({ col: 2, row: 2 }), L)
+    state = tap(state, buttonCenter(5), L) // muell
+    expect(tap(state, buttonCenter(0), L).tool).toBe('rampe')
+    // brett: Vorrat 0 und keins liegt → nicht wählbar.
+    expect(tap(state, buttonCenter(1), L).tool).toBe('muell')
   })
 
   test('Freispiel: Infinity im Vorrat bleibt Infinity nach dem Setzen', () => {
-    let state = build(6) // Kachel 6 = Freispiel
+    let state = build(sequence.length) // letzte Kachel = Freispiel
     expect(state.levelId).toBe(0)
     state = tap(state, buttonCenter(0), L)
     state = tap(state, cellCenter({ col: 2, row: 2 }), L)
@@ -136,22 +168,44 @@ describe('bauen: Werkzeuge und Teile', () => {
 })
 
 describe('lauf und ende', () => {
-  test('▶ geht nach laeuft, auch ohne gesetztes Teil; ⏹ geht zurück nach bauen', () => {
-    const running = press(build(0), 'fire')
+  test('▶ ist gesperrt, bis jedes Teil liegt; dann geht es nach laeuft, ⏹ zurück', () => {
+    const empty = build(6)
+    expect(canRun(empty)).toBe(false)
+    expect(press(empty, 'fire')).toBe(empty)
+    expect(tap(empty, buttonCenter(6), L)).toBe(empty)
+    const half = tap(tap(empty, buttonCenter(0), L), cellCenter({ col: 4, row: 1 }), L)
+    expect(canRun(half)).toBe(false)
+
+    const running = press(ready(6), 'fire')
     expect(running.mode).toBe('laeuft')
-    const back = press(running, 'fire')
-    expect(back.mode).toBe('bauen')
+    expect(press(running, 'fire').mode).toBe('bauen')
   })
 
-  test('applySnapshot: alle Ziele getroffen → geschafft, levelId landet in done', () => {
-    const running = press(build(0), 'fire')
-    const won = applySnapshot(running, snapshot({ hits: [0] }), 1 / 120)
+  test('im Freispiel ist ▶ immer frei', () => {
+    const free = build(sequence.length)
+    expect(canRun(free)).toBe(true)
+    expect(press(free, 'fire').mode).toBe('laeuft')
+  })
+
+  test('applySnapshot: alle Ziele und alle Teile getroffen → geschafft, levelId landet in done', () => {
+    const won = win(0, 1 / 120)
     expect(won.mode).toBe('geschafft')
     expect(won.done).toContain(1)
+    expect(won.touched).toEqual(['4,4'])
+  })
+
+  test('applySnapshot: alle Ziele, aber ein Teil unberührt → der Lauf geht weiter', () => {
+    const running = press(ready(6), 'fire') // Level 7: rampe (4,1), brett (2,6)
+    const partial = snapshot({ hits: [0, 1], touched: ['4,1'] })
+    const still = applySnapshot(running, partial, 1 / 120)
+    expect(still.mode).toBe('laeuft')
+    expect(still.touched).toEqual(['4,1'])
+    const all = snapshot({ hits: [0, 1], touched: ['4,1', '2,6'] })
+    expect(applySnapshot(still, all, 1 / 120).mode).toBe('geschafft')
   })
 
   test('applySnapshot: escaped, restingFor>=1 und elapsed>=20 führen je zurück nach bauen', () => {
-    const running = press(build(0), 'fire')
+    const running = press(ready(0), 'fire')
     for (const snap of [snapshot({ escaped: true, marble: null }), snapshot({ restingFor: 1 })]) {
       const lost = applySnapshot(running, snap, 1 / 120)
       expect(lost.mode).toBe('bauen')
@@ -166,23 +220,40 @@ describe('lauf und ende', () => {
   })
 
   test('Tipp in den ersten 1,5 s von geschafft wird ignoriert; danach startet ▶ das nächste Level', () => {
-    const won = applySnapshot(press(build(0), 'fire'), snapshot({ hits: [0] }), 0.1)
+    const won = win(0)
     expect(won.phaseTime).toBeLessThan(CELEBRATION_LOCK)
     const early = press(won, 'fire')
     expect(early.mode).toBe('geschafft')
 
-    let late = won
-    while (late.phaseTime < CELEBRATION_LOCK) late = applySnapshot(late, snapshot(), 0.1)
+    const late = applySnapshot(won, snapshot(), CELEBRATION_LOCK)
     const next = press(late, 'fire')
     expect(next.mode).toBe('bauen')
     expect(next.levelId).toBe(2)
   })
 
   test('nach dem letzten Level führt ▶ ins Startbild', () => {
-    let won = applySnapshot(press(build(5), 'fire'), snapshot({ hits: [0, 1, 2] }), 0.1)
-    while (won.phaseTime < CELEBRATION_LOCK) won = applySnapshot(won, snapshot(), 0.1)
+    const won = tick(win(sequence.length - 1), CELEBRATION_LOCK)
     expect(nextLevelId(won)).toBeNull()
     expect(press(won, 'fire').mode).toBe('menue')
+  })
+
+  test('Tipp auf den Weiter-Knopf startet das nächste Level, daneben nichts', () => {
+    const locked = win(0)
+    const center = { x: L.next.x + L.next.width / 2, y: L.next.y + L.next.height / 2 }
+    expect(tap(locked, center, L).mode).toBe('geschafft')
+    const won = tick(locked, CELEBRATION_LOCK)
+    expect(tap(won, { x: L.next.x - 5, y: L.next.y - 5 }, L)).toBe(won)
+    const next = tap(won, center, L)
+    expect(next.mode).toBe('bauen')
+    expect(next.levelId).toBe(2)
+  })
+
+  test('tick lässt die Sperre im Geschafft-Bild ablaufen, sonst ändert er nichts', () => {
+    const later = tick(win(0), CELEBRATION_LOCK)
+    expect(later.phaseTime).toBeGreaterThanOrEqual(CELEBRATION_LOCK)
+    expect(press(later, 'fire').levelId).toBe(2)
+    const building = build(0)
+    expect(tick(building, 1)).toBe(building)
   })
 
   test('Feldgröße 0: der Zustand bleibt bis auf Zeiten gleich', () => {

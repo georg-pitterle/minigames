@@ -49,7 +49,8 @@ Jedes Spiel hängt `mountHomeButton()` aus `@walker/core` ein und setzt die Lage
   sichtbar. Beispiel: `guckguck`.
 - Spiele mit Pause-Bild, Feier oder Spielende: einfacher Tipp, nur dort sichtbar.
   Beispiele: `ballons`, `memory` und `farben` (neben dem ▶), `snake` und `renner` (Game over),
-  `breakout` (Zwischenbildschirm, auf dem nur ▶ und Haus reagieren), `murmelbahn` (sichtbar außer im Lauf).
+  `breakout` (Zwischenbildschirm, auf dem nur ▶ und Haus reagieren), `murmelbahn` (sichtbar außer im Lauf;
+  im Level führt er über `onPress` zur Levelübersicht, erst dort ins Portal).
 
 ## Regeln
 

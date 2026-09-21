@@ -7,6 +7,11 @@ export type HomeButtonOptions = {
   href?: string
   /** Wie lange der Knopf gehalten werden muss. Ohne Angabe genügt ein Tipp. */
   holdSeconds?: number
+  /**
+   * Läuft vor dem Navigieren. Gibt es `true` zurück, hat das Spiel den Tipp selbst behandelt
+   * (etwa zurück ins eigene Startbild) und die Seite bleibt. Sonst geht es zu `href`.
+   */
+  onPress?: () => boolean
 }
 
 export type HomeButton = {
@@ -22,7 +27,7 @@ export type HomeButton = {
  * Der Knopf ist ein eigenes Element neben dem Canvas: Tipps darauf erreichen `createInput` nicht.
  */
 export function mountHomeButton(options: HomeButtonOptions = {}): HomeButton {
-  const { href = '/', holdSeconds } = options
+  const { href = '/', holdSeconds, onPress } = options
 
   const link = document.createElement('a')
   link.className = 'walker-home'
@@ -59,7 +64,7 @@ export function mountHomeButton(options: HomeButtonOptions = {}): HomeButton {
       link.classList.add('is-holding')
       timer = setTimeout(() => {
         cancel()
-        location.assign(href)
+        if (!onPress?.()) location.assign(href)
       }, holdSeconds * 1000)
     })
     listen('pointerup', cancel)
@@ -68,6 +73,10 @@ export function mountHomeButton(options: HomeButtonOptions = {}): HomeButton {
     // Ein kurzer Tipp soll nichts tun; navigiert wird nur über den Timer.
     listen('click', (event) => event.preventDefault())
     cleanups.push(cancel)
+  } else if (onPress) {
+    listen('click', (event) => {
+      if (onPress()) event.preventDefault()
+    })
   }
 
   document.body.append(link)

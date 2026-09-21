@@ -17,14 +17,28 @@ import {
   drawGrid,
   drawMarble,
   drawMenu,
+  drawPath,
   drawPiece,
+  drawStart,
   drawTargets,
   drawWon,
 } from './draw'
 import { layout } from './layout'
-import { freePlay, levelById, sequence } from './levels'
-import { applySnapshot, CELEBRATION_LOCK, createGame, type MurmelState, press, tap } from './logic'
-import { buildWorld, disposeWorld, stepWorld, type World } from './world'
+import { cellKey, freePlay, levelById, type Piece, sequence } from './levels'
+import {
+  applySnapshot,
+  CELEBRATION_LOCK,
+  canRun,
+  createGame,
+  type MurmelState,
+  nextLevelId,
+  press,
+  REST_LIMIT,
+  RUN_LIMIT,
+  tap,
+  tick,
+} from './logic'
+import { buildWorld, disposeWorld, stepWorld, tracePath, type World } from './world'
 
 // Fehlen die privaten Fotos (frischer Klon), ist diese Zuordnung leer; der Build scheitert nicht.
 const photoUrls = urlsByFileName(
@@ -70,7 +84,9 @@ class MurmelScene implements Scene {
   #accumulator = 0
   #clock = 0
   #audio = createAudio()
-  #home = mountHomeButton()
+  // Im Level führt das Haus zur Levelübersicht, erst aus dem Startbild ins Portal.
+  #home = mountHomeButton({ onPress: () => this.#leaveLevel() })
+  #homePressed = false
   #faces: HTMLCanvasElement[] = []
   /** Gesicht-Index je Ziel des aktuellen Levels. */
   #targetFaces: number[] = []
@@ -78,6 +94,9 @@ class MurmelScene implements Scene {
   #lastFace: number | null = null
   #notes: Note[] = []
   #lastImpactAt = -1
+  /** Vorausberechnete Bahn zum Bauplan, den `#pathFor` festhält. */
+  #path: { x: number; y: number }[] = []
+  #pathFor: { levelId: number; pieces: readonly Piece[] | null } = { levelId: -1, pieces: null }
 
   constructor(canvas: HTMLCanvasElement) {
     this.#canvas = canvas
@@ -96,6 +115,12 @@ class MurmelScene implements Scene {
     for (const point of input.taps) next = tap(next, point, l)
     if (input.wasPressed('fire')) next = press(next, 'fire')
     if (input.wasPressed('pause')) next = press(next, 'pause')
+    if (this.#homePressed) {
+      this.#homePressed = false
+      if (next.mode !== 'menue') next = press(next, 'pause')
+    }
+
+    next = tick(next, dt)
 
     // In den Lauf gewechselt: die Welt frisch aus Level und Bauplan bauen.
     if (next.mode === 'laeuft' && this.#world === null) {
@@ -129,6 +154,7 @@ class MurmelScene implements Scene {
     }
 
     this.#assignFaces(next)
+    this.#tracePath(next)
     this.#playSounds(before, next)
     this.#persist(before, next)
 
@@ -138,6 +164,13 @@ class MurmelScene implements Scene {
 
     this.#state = next
     this.#playDueNotes()
+  }
+
+  /** Haus-Knopf: im Level merken und im nächsten `update` ins Startbild; im Startbild ins Portal. */
+  #leaveLevel(): boolean {
+    if (this.#state.mode === 'menue') return false
+    this.#homePressed = true
+    return true
   }
 
   /** Weist beim Betreten eines Levels jedem Ziel ein Gesicht zu; lädt es später nach. */
@@ -152,6 +185,16 @@ class MurmelScene implements Scene {
       this.#lastFace = pick
       return pick ?? -1
     })
+  }
+
+  /** Rechnet die Bahn neu, sobald sich im Bauen Level oder Bauplan ändern. */
+  #tracePath(state: MurmelState): void {
+    if (state.mode !== 'bauen') return
+    const same = this.#pathFor.levelId === state.levelId && this.#pathFor.pieces === state.pieces
+    if (same) return
+    this.#pathFor = { levelId: state.levelId, pieces: state.pieces }
+    const level = levelById(state.levelId) ?? freePlay
+    this.#path = tracePath(level, state.pieces, STEP, { seconds: RUN_LIMIT, rest: REST_LIMIT })
   }
 
   #playSounds(before: MurmelState, after: MurmelState): void {
@@ -212,17 +255,23 @@ class MurmelScene implements Scene {
     )
 
     drawGrid(ctx, l)
-    for (const piece of level.fixed) drawPiece(ctx, l, piece, true, spin)
-    for (const piece of state.pieces) drawPiece(ctx, l, piece, false, spin)
+    const touched = (piece: Piece) => state.touched.includes(cellKey(piece.cell))
+    for (const piece of level.fixed) drawPiece(ctx, l, piece, true, spin, touched(piece))
+    for (const piece of state.pieces) drawPiece(ctx, l, piece, false, spin, touched(piece))
     drawTargets(ctx, l, level, state.hits, sprites)
+    if (state.mode === 'bauen') {
+      drawPath(ctx, l, this.#path)
+      drawStart(ctx, l, level)
+    }
     if (state.marble) drawMarble(ctx, l, state.marble)
 
     if (state.mode === 'geschafft') {
-      drawWon(g, l, level, sprites, state.phaseTime >= CELEBRATION_LOCK)
+      const unlocked = state.phaseTime >= CELEBRATION_LOCK
+      drawWon(g, l, level, sprites, unlocked, nextLevelId(state))
       return
     }
 
-    drawBar(g, l, state, state.mode === 'laeuft')
+    drawBar(g, l, state, state.mode === 'laeuft', canRun(state))
   }
 }
 

@@ -12,18 +12,24 @@ const GRID_FILL = '#132038'
 const PIECE = '#4c7cf0'
 const PIECE_FIXED = '#33507f'
 const TRAMPOLIN = '#2bb3a3'
+/** Ein Teil, das die Murmel berührt hat. */
+const TOUCHED = '#5fd37e'
+const TOUCHED_FIXED = '#3f9a5a'
 const MARBLE = '#f5c211'
 const MARBLE_EDGE = '#e0920f'
 const STAR = '#f5c211'
 const BAR_BG = '#16233b'
 const TEXT = '#cfd8ea'
+const PATH = '#fff6cf'
+const NEXT = '#8ce0a6'
 
 const BAR_SELECTED = '#2f5fb0'
 const BAR_BUTTON = '#20304f'
 const BAR_DISABLED = '#182338'
 
-/** Farbe eines Teils. */
-const colorFor = (kind: PieceKind, fixed: boolean): string => {
+/** Farbe eines Teils; berührte Teile leuchten grün. */
+const colorFor = (kind: PieceKind, fixed: boolean, touched: boolean): string => {
+  if (touched) return fixed ? TOUCHED_FIXED : TOUCHED
   if (fixed) return PIECE_FIXED
   return kind === 'trampolin' ? TRAMPOLIN : PIECE
 }
@@ -59,19 +65,23 @@ function beam(
 
 const ORIGIN = { x: 0, y: 0 }
 
-/** Zeichnet ein Teil in seine Zelle. `spin` treibt den Drehteller (Sekunden im Lauf). */
+/**
+ * Zeichnet ein Teil in seine Zelle. `spin` treibt den Drehteller (Sekunden im Lauf), `touched`
+ * färbt es, sobald die Murmel es berührt hat.
+ */
 export function drawPiece(
   ctx: CanvasRenderingContext2D,
   l: Layout,
   piece: Piece,
   fixed: boolean,
   spin: number,
+  touched: boolean,
 ): void {
   const rect = cellRect(l, piece.cell)
   const s = rect.width
   const cx = rect.x + s / 2
   const cy = rect.y + s / 2
-  const fill = colorFor(piece.kind, fixed)
+  const fill = colorFor(piece.kind, fixed, touched)
   const { kind, turn } = piece
 
   if (kind === 'rampe') {
@@ -317,7 +327,7 @@ function drawToolIcon(ctx: CanvasRenderingContext2D, rect: Rect, tool: Tool): vo
   ctx.restore()
 }
 
-/** Das ▶ (oder ⏹ im Lauf) auf dem letzten Leisten-Knopf. */
+/** Das ▶ (oder ⏹ im Lauf) auf dem letzten Leisten-Knopf. Blass, solange es gesperrt ist. */
 function drawRunButton(ctx: CanvasRenderingContext2D, rect: Rect, running: boolean): void {
   const s = Math.min(rect.width, rect.height) * 0.5
   const cx = rect.x + rect.width / 2
@@ -338,8 +348,17 @@ function drawRunButton(ctx: CanvasRenderingContext2D, rect: Rect, running: boole
   ctx.restore()
 }
 
-/** Die Teile-Leiste mit sieben Knöpfen. `dim` dämpft sie im Lauf. */
-export function drawBar(g: Renderer, l: Layout, state: MurmelState, dim: boolean): void {
+/**
+ * Die Teile-Leiste mit sieben Knöpfen. `dim` dämpft sie im Lauf, `runnable` sagt, ob das ▶ frei
+ * ist; gesperrt ist es blass wie ein leerer Vorrat.
+ */
+export function drawBar(
+  g: Renderer,
+  l: Layout,
+  state: MurmelState,
+  dim: boolean,
+  runnable: boolean,
+): void {
   const ctx = g.context
   ctx.save()
   ctx.globalAlpha = dim ? 0.5 : 1
@@ -351,10 +370,10 @@ export function drawBar(g: Renderer, l: Layout, state: MurmelState, dim: boolean
       index < PIECE_KINDS.length ? (PIECE_KINDS[index] as PieceKind) : index === 5 ? 'muell' : 'run'
     const isTool = tool !== 'run'
     const kindStock = isTool && tool !== 'muell' ? state.stock[tool] : Number.POSITIVE_INFINITY
-    const empty = isTool && tool !== 'muell' && kindStock <= 0
+    const empty = isTool ? tool !== 'muell' && kindStock <= 0 : !runnable
     const selected = isTool && state.tool === tool
 
-    ctx.fillStyle = empty ? BAR_DISABLED : selected ? BAR_SELECTED : BAR_BUTTON
+    ctx.fillStyle = selected ? BAR_SELECTED : empty ? BAR_DISABLED : BAR_BUTTON
     const pad = Math.min(rect.width, rect.height) * 0.08
     ctx.fillRect(rect.x + pad, rect.y + pad, rect.width - 2 * pad, rect.height - 2 * pad)
 
@@ -422,17 +441,70 @@ export function drawMenu(g: Renderer, l: Layout, done: readonly number[]): void 
   })
 }
 
-/** Geschafft-Bild: eingesammelte Gesichter groß oben, danach das große ▶. */
+/**
+ * Die vorausberechnete Bahn als Punktspur: ein Punkt je Viertelzelle Weg. Zeigt beim Bauen,
+ * wo die Murmel fallen wird.
+ */
+export function drawPath(
+  ctx: CanvasRenderingContext2D,
+  l: Layout,
+  path: readonly { x: number; y: number }[],
+): void {
+  if (path.length === 0) return
+  const spacing = 0.25
+  const radius = Math.max(1.5, l.cell * 0.045)
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(l.grid.x, l.grid.y, l.grid.width, l.grid.height)
+  ctx.clip()
+  ctx.fillStyle = PATH
+  ctx.globalAlpha = 0.6
+  let travelled = spacing
+  let prev = path[0] as { x: number; y: number }
+  for (const point of path) {
+    travelled += Math.hypot(point.x - prev.x, point.y - prev.y)
+    prev = point
+    if (travelled < spacing) continue
+    travelled = 0
+    ctx.beginPath()
+    ctx.arc(l.grid.x + point.x * l.cell, l.grid.y + point.y * l.cell, radius, 0, TAU)
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
+/** Die Murmel blass an ihrem Startplatz, solange gebaut wird. */
+export function drawStart(ctx: CanvasRenderingContext2D, l: Layout, level: Level): void {
+  ctx.save()
+  ctx.globalAlpha = 0.7
+  drawMarble(ctx, l, { x: level.start.col + 0.5, y: level.start.row + 0.5, angle: 0 })
+  ctx.restore()
+}
+
+/**
+ * Geschafft-Bild: das Spielfeld abgedunkelt, die eingesammelten Gesichter groß oben, unten der
+ * Weiter-Knopf. Er zeigt das nächste Level oder, nach dem letzten, den Weg zum Startbild; bis
+ * `unlocked` ist er blass.
+ */
 export function drawWon(
   g: Renderer,
   l: Layout,
   level: Level,
   faces: readonly (HTMLCanvasElement | null)[],
   unlocked: boolean,
+  nextId: number | null,
 ): void {
   const ctx = g.context
+  ctx.save()
+  ctx.globalAlpha = 0.55
+  ctx.fillStyle = BG
+  ctx.fillRect(0, 0, l.width, l.height)
+  ctx.restore()
+
   const count = level.targets.length
-  const radius = Math.min(l.width / (count * 2 + 2), l.height * 0.08)
+  // Links und rechts 84 px frei, damit kein Gesicht unter dem Haus-Knopf liegt.
+  const span = Math.max(0, l.width - 2 * 84)
+  const radius = Math.min(span / ((count - 1) * 2.4 + 2), l.height * 0.08)
   const gap = radius * 2.4
   const totalWidth = (count - 1) * gap
   const startX = l.width / 2 - totalWidth / 2
@@ -441,15 +513,31 @@ export function drawWon(
     drawTargetFace(ctx, startX + i * gap, y, radius, faces[i] ?? null)
   }
 
-  if (!unlocked) return
+  const r = l.next
   ctx.save()
-  ctx.fillStyle = '#8ce0a6'
-  const c = l.play
+  ctx.globalAlpha = unlocked ? 1 : 0.35
+  ctx.fillStyle = NEXT
   ctx.beginPath()
-  ctx.moveTo(c.x - c.radius * 0.4, c.y - c.radius * 0.55)
-  ctx.lineTo(c.x + c.radius * 0.6, c.y)
-  ctx.lineTo(c.x - c.radius * 0.4, c.y + c.radius * 0.55)
+  ctx.roundRect(r.x, r.y, r.width, r.height, r.height * 0.3)
+  ctx.fill()
+
+  const s = r.height * 0.42
+  const tx = r.x + r.height * 0.55
+  const cy = r.y + r.height / 2
+  ctx.fillStyle = BG
+  ctx.beginPath()
+  ctx.moveTo(tx - s * 0.4, cy - s * 0.55)
+  ctx.lineTo(tx + s * 0.6, cy)
+  ctx.lineTo(tx - s * 0.4, cy + s * 0.55)
   ctx.closePath()
   ctx.fill()
+
+  const label = nextId === null ? 'Zum Start' : `Level ${nextId}`
+  g.text(label, r.x + r.width / 2 + r.height * 0.3, cy, {
+    color: BG,
+    size: r.height * 0.4,
+    align: 'center',
+    baseline: 'middle',
+  })
   ctx.restore()
 }

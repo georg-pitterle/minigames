@@ -33,7 +33,9 @@ größer, prüft `tools/shrink-photos.test.ts`, ob die Fotos dafür noch groß g
 `mountHomeButton({ holdSeconds? })` hängt einen runden Link zurück zur Spielauswahl an `body`.
 Aussehen in `home.css`, die Lage setzt jedes Spiel in seiner `style.css` über `.walker-home` —
 der Core kennt keine Spiel-Layouts. Als eigenes Element erreichen Tipps darauf das Canvas nicht.
-Mit `holdSeconds` navigiert erst langes Halten, ein Ring zeigt den Fortschritt. `show()` und
+Mit `holdSeconds` navigiert erst langes Halten, ein Ring zeigt den Fortschritt. `onPress` läuft
+vor dem Navigieren; gibt es `true` zurück, bleibt die Seite — so führt `murmelbahn` aus einem Level
+ins eigene Startbild statt ins Portal. `show()` und
 `hide()` schreiben nur bei Änderung ins DOM und dürfen in jedem `update` laufen.
 
 ## Zusagen der Input-API
