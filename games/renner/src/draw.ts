@@ -1,5 +1,5 @@
 import type { Renderer } from '@walker/core'
-import { MAX_LIVES, metrics, OVER_LOCK, type RunState, score } from './logic'
+import { MAX_LIVES, metrics, OVER_LOCK, type RunState, score, unitOf } from './logic'
 
 const SKY_TOP = '#8fd0ff'
 const SKY_BOTTOM = '#dff0ff'
@@ -187,7 +187,7 @@ function drawRunner(g: Renderer, state: RunState): void {
   if (state.invuln > 0 && Math.floor(state.invuln * 8) % 2 === 0) ctx.globalAlpha = 0.35
 
   // Schatten am Boden, kleiner je höher der Sprung.
-  const lift = Math.min(1, state.runner.y / (g.height * 0.25))
+  const lift = Math.min(1, state.runner.y / (unitOf({ width: g.width, height: g.height }) * 0.25))
   ctx.save()
   ctx.globalAlpha *= 0.18 * (1 - lift * 0.7)
   ctx.fillStyle = '#1d3b1b'
@@ -283,7 +283,13 @@ export function drawWorld(g: Renderer, state: RunState): void {
 
   drawBackdrop(g, state.progress, m.groundY)
   g.rect(0, m.groundY, g.width, g.height - m.groundY, GRASS)
-  g.rect(0, m.groundY, g.width, Math.max(2, g.height * 0.006), GRASS_EDGE)
+  g.rect(
+    0,
+    m.groundY,
+    g.width,
+    Math.max(2, unitOf({ width: g.width, height: g.height }) * 0.008),
+    GRASS_EDGE,
+  )
 
   for (const item of state.obstacles) {
     const top = m.groundY - item.height
@@ -366,7 +372,8 @@ export function drawWorld(g: Renderer, state: RunState): void {
 }
 
 export function drawHud(g: Renderer, state: RunState, best: number): void {
-  const r = Math.max(8, g.height * 0.018)
+  const unit = unitOf({ width: g.width, height: g.height })
+  const r = Math.max(8, unit * 0.022)
 
   for (let i = 0; i < MAX_LIVES; i += 1) {
     const x = 20 + r + i * r * 2.6
@@ -382,7 +389,7 @@ export function drawHud(g: Renderer, state: RunState, best: number): void {
 
   g.text(`${score(state)}   Best ${best}`, g.width - 20, 20 + r, {
     color: '#35506b',
-    size: Math.max(16, g.height * 0.028),
+    size: Math.max(16, unit * 0.034),
     align: 'right',
     baseline: 'middle',
   })
@@ -396,7 +403,7 @@ export function drawOverBoard(g: Renderer, state: RunState, best: number): void 
   ctx.restore()
 
   const mid = g.height / 2
-  const size = Math.max(22, g.height * 0.045)
+  const size = Math.max(22, unitOf({ width: g.width, height: g.height }) * 0.052)
 
   g.text('Geschafft!', g.width / 2, mid - size * 1.6, {
     color: '#ffffff',

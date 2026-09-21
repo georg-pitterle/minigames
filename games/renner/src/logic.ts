@@ -6,14 +6,14 @@ export type PickupKind = 'stern' | 'herz'
 
 /** Herzen zu Beginn und Obergrenze beim Auffüllen. */
 export const MAX_LIVES = 3
-/** Feldbreiten pro Sekunde zu Beginn der Runde. */
-export const START_SPEED = 0.5
-/** Zuwachs in Feldbreiten pro Sekunde, je Sekunde. */
-export const SPEED_GAIN = 0.02
-export const MAX_SPEED = 1.1
-/** Absprung in Feldhöhen pro Sekunde. */
+/** Einheiten pro Sekunde zu Beginn der Runde, siehe `unitOf`. */
+export const START_SPEED = 0.7
+/** Zuwachs in Einheiten pro Sekunde, je Sekunde. */
+export const SPEED_GAIN = 0.03
+export const MAX_SPEED = 1.15
+/** Absprung in Einheiten pro Sekunde. */
 export const JUMP_SPEED = 1.45
-/** Feldhöhen pro Sekunde zum Quadrat. */
+/** Einheiten pro Sekunde zum Quadrat. */
 export const GRAVITY = 4.2
 /** Sekunden ohne weiteren Treffer nach einem Treffer. */
 export const INVULN_TIME = 1.2
@@ -62,7 +62,7 @@ export type RunState = {
   readonly phase: Phase
   /** Sekunden seit Beginn der Phase. Treibt Tempo und Laufbewegung. */
   readonly phaseTime: number
-  /** Zurückgelegte Strecke in Feldbreiten. */
+  /** Zurückgelegte Strecke in Einheiten, siehe `unitOf`. */
   readonly progress: number
   readonly stars: number
   readonly lives: number
@@ -91,15 +91,28 @@ export type Metrics = {
 }
 
 /**
- * Alle Maße aus dem Feld. Größen hängen an der Höhe, Lauflinie und Tempo an der Breite —
- * so bleibt die Figur auf jedem Seitenverhältnis gleich proportioniert.
+ * Bezugsgröße für **alles**: Figur, Sprunghöhe, Hindernisse und Tempo. Weil jede Größe und
+ * jedes Tempo daraus kommt, spielt dieselbe Runde auf jedem Seitenverhältnis gleich.
+ *
+ * Vorher hingen Größen an der Höhe und das Tempo an der Breite. Am hochkantigen Handy wuchs
+ * die Figur dadurch mit der Höhe, während die Sprungweite an der schmalen Breite hing — ein
+ * hohes Hindernis war schlicht nicht zu überspringen.
+ *
+ * Der Deckel `Breite · 1,25` hält genug Bild vor der Figur frei, um ein Hindernis kommen zu
+ * sehen; die Höhe deckelt quer liegende Fenster.
  */
+export function unitOf(field: Field): number {
+  return Math.min(field.height, field.width * 1.25)
+}
+
 export function metrics(field: Field): Metrics {
+  const unit = unitOf(field)
   return {
-    groundY: field.height * 0.82,
-    runnerX: field.width * 0.18,
-    runnerWidth: field.height * 0.11,
-    runnerHeight: field.height * 0.16,
+    // Der Grasstreifen wächst nicht mit einem langen Bildschirm mit.
+    groundY: field.height - Math.min(field.height * 0.18, unit * 0.22),
+    runnerX: Math.min(field.width * 0.18, unit * 0.25),
+    runnerWidth: unit * 0.11,
+    runnerHeight: unit * 0.16,
   }
 }
 
@@ -120,12 +133,12 @@ export function createRun(): RunState {
   }
 }
 
-/** Tempo in Feldbreiten pro Sekunde. Steigt linear bis zum Deckel. */
+/** Tempo in Einheiten pro Sekunde. Steigt linear bis zum Deckel. */
 export function speedAt(seconds: number): number {
   return Math.min(MAX_SPEED, START_SPEED + SPEED_GAIN * seconds)
 }
 
-/** Ein Punkt je Zehntel Feldbreite, dazu die Sterne — hängt damit nicht an der Fenstergröße. */
+/** Ein Punkt je Zehntel Einheit, dazu die Sterne — hängt damit nicht an der Fenstergröße. */
 export function score(state: RunState): number {
   return Math.floor(state.progress * 10) + state.stars * STAR_POINTS
 }
@@ -152,17 +165,19 @@ function obstacleBox(item: Obstacle): Box {
  * Sprunghöhe; die Form ist das, was die beiden Arten auf den ersten Blick unterscheidet.
  */
 function spawnObstacle(id: number, field: Field, rng: Rng): Obstacle {
+  const unit = unitOf(field)
   const kind: ObstacleKind = rng() < 0.5 ? 'stein' : 'strunk'
   const spread = rng()
-  const height = field.height * (kind === 'stein' ? 0.06 + spread * 0.03 : 0.1 + spread * 0.06)
-  const width = field.height * (kind === 'stein' ? 0.11 + spread * 0.05 : 0.06 + spread * 0.03)
+  const height = unit * (kind === 'stein' ? 0.06 + spread * 0.03 : 0.1 + spread * 0.06)
+  const width = unit * (kind === 'stein' ? 0.11 + spread * 0.05 : 0.06 + spread * 0.03)
   return { id, x: field.width + width, width, height, kind }
 }
 
 function spawnPickup(id: number, lives: number, field: Field, rng: Rng): Pickup {
+  const unit = unitOf(field)
   const kind: PickupKind = lives < MAX_LIVES && rng() < HEART_CHANCE ? 'herz' : 'stern'
-  const y = field.height * (0.12 + rng() * 0.14)
-  return { id, x: field.width, y, radius: field.height * 0.045, kind }
+  const y = unit * (0.12 + rng() * 0.14)
+  return { id, x: field.width, y, radius: unit * 0.045, kind }
 }
 
 function pickupBox(item: Pickup): Box {
@@ -175,8 +190,9 @@ function pickupBox(item: Pickup): Box {
 }
 
 function moveRunner(runner: Runner, jump: boolean, dt: number, field: Field): Runner {
-  const lift = jump && runner.grounded ? JUMP_SPEED * field.height : 0
-  const vy = (lift !== 0 ? lift : runner.vy) - GRAVITY * field.height * dt
+  const unit = unitOf(field)
+  const lift = jump && runner.grounded ? JUMP_SPEED * unit : 0
+  const vy = (lift !== 0 ? lift : runner.vy) - GRAVITY * unit * dt
   const y = runner.y + vy * dt
 
   if (y <= 0) return { y: 0, vy: 0, grounded: true }
@@ -193,7 +209,7 @@ export function step(state: RunState, input: StepInput, rng: Rng): RunState {
   }
 
   const speed = speedAt(state.phaseTime)
-  const shift = speed * field.width * dt
+  const shift = speed * unitOf(field) * dt
 
   const obstacles = state.obstacles
     .map((item) => ({ ...item, x: item.x - shift }))

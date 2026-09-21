@@ -12,31 +12,50 @@ import {
   type Pickup,
   type RunState,
   SPAWN_MIN,
+  SPEED_GAIN,
   STAR_POINTS,
   START_SPEED,
   type StepInput,
   score,
   speedAt,
   step,
+  unitOf,
 } from './logic'
 
 const FIELD: Field = { width: 400, height: 800 }
+/** Ein hochkantes Handy — hier fiel vorher alles zu groß und zu langsam aus. */
+const PHONE: Field = { width: 390, height: 844 }
 
 describe('metrics', () => {
-  it('leitet Boden und Läufer aus dem Feld ab', () => {
+  it('leitet alle Maße aus einer Bezugsgröße ab', () => {
     const m = metrics(FIELD)
 
-    expect(m.groundY).toBeCloseTo(656)
+    expect(unitOf(FIELD)).toBe(500)
+    expect(m.runnerWidth).toBeCloseTo(55)
+    expect(m.runnerHeight).toBeCloseTo(80)
+    expect(m.groundY).toBeCloseTo(690)
     expect(m.runnerX).toBeCloseTo(72)
-    expect(m.runnerWidth).toBeCloseTo(88)
-    expect(m.runnerHeight).toBeCloseTo(128)
   })
 
-  it('nimmt die Läufergröße aus der Höhe, die Lauflinie aus der Breite', () => {
-    const wide = metrics({ width: 1600, height: 800 })
+  it('deckelt die Bezugsgröße an der Breite, quer an der Höhe', () => {
+    // Hochkant: die Breite deckelt, damit Hindernisse früh genug ins Bild kommen.
+    expect(unitOf(PHONE)).toBeCloseTo(PHONE.width * 1.25)
+    // Quer: die Höhe deckelt, sonst passt die Figur nicht mehr ins Bild.
+    expect(unitOf({ width: 1600, height: 900 })).toBe(900)
+  })
 
-    expect(wide.runnerWidth).toBeCloseTo(metrics(FIELD).runnerWidth)
-    expect(wide.runnerX).toBeCloseTo(288)
+  it('hält die Figur am Handy klein statt bildschirmhoch', () => {
+    const phone = metrics(PHONE)
+
+    // Höchstens ein Sechstel der Feldhöhe, sonst füllt der Roboter das Bild.
+    expect(phone.runnerHeight).toBeLessThan(PHONE.height / 6)
+  })
+
+  it('hält vor der Figur mindestens ein halbes Bild frei', () => {
+    for (const field of [FIELD, PHONE, { width: 1600, height: 900 }]) {
+      const m = metrics(field)
+      expect(field.width - m.runnerX).toBeGreaterThan(field.width * 0.5)
+    }
   })
 })
 
@@ -104,15 +123,15 @@ describe('Springen', () => {
       peak = Math.max(peak, state.runner.y)
     }
 
-    expect(peak / FIELD.height).toBeGreaterThan(0.22)
-    expect(peak / FIELD.height).toBeLessThan(0.28)
+    expect(peak / unitOf(FIELD)).toBeGreaterThan(0.22)
+    expect(peak / unitOf(FIELD)).toBeLessThan(0.28)
   })
 })
 
 describe('Tempo und Punkte', () => {
   it('startet mit dem Anfangstempo und wächst gleichmäßig', () => {
     expect(speedAt(0)).toBeCloseTo(START_SPEED)
-    expect(speedAt(10)).toBeCloseTo(0.7)
+    expect(speedAt(10)).toBeCloseTo(START_SPEED + SPEED_GAIN * 10)
   })
 
   it('bleibt unter dem Deckel', () => {
@@ -120,7 +139,7 @@ describe('Tempo und Punkte', () => {
     expect(speedAt(6000)).toBe(MAX_SPEED)
   })
 
-  it('zählt die Strecke in Feldbreiten', () => {
+  it('zählt die Strecke in Einheiten der kurzen Feldseite', () => {
     const after = step(running(), input({ dt: 1 }), fixed(0.5))
 
     expect(after.progress).toBeCloseTo(START_SPEED)
@@ -158,7 +177,7 @@ describe('Hindernisse', () => {
     const after = step(running({ spawnIn: 0 }), input(), cycle([0.9, 0, 0, 0]))
 
     expect(after.obstacles[0]?.kind).toBe('strunk')
-    expect(after.obstacles[0]?.height).toBeCloseTo(FIELD.height * 0.1)
+    expect(after.obstacles[0]?.height).toBeCloseTo(unitOf(FIELD) * 0.1)
   })
 
   it('schiebt Hindernisse mit dem Tempo nach links', () => {
@@ -166,7 +185,7 @@ describe('Hindernisse', () => {
 
     const after = step(state, input({ dt: 1 }), fixed(0.5))
 
-    expect(after.obstacles[0]?.x).toBeCloseTo(300 - START_SPEED * FIELD.width)
+    expect(after.obstacles[0]?.x).toBeCloseTo(300 - START_SPEED * unitOf(FIELD))
   })
 
   it('wirft Hindernisse weg, die links aus dem Bild sind', () => {
@@ -239,7 +258,7 @@ function pickup(overrides: Partial<Pickup> = {}): Pickup {
     id: 1,
     x: m.runnerX,
     y: m.runnerHeight / 2,
-    radius: FIELD.height * 0.045,
+    radius: unitOf(FIELD) * 0.045,
     kind: 'stern',
     ...overrides,
   }
@@ -251,7 +270,7 @@ describe('Sammeln', () => {
 
     expect(after.pickups).toHaveLength(1)
     expect(after.pickups[0]?.kind).toBe('stern')
-    expect(after.pickups[0]?.y).toBeCloseTo(FIELD.height * 0.12)
+    expect(after.pickups[0]?.y).toBeCloseTo(unitOf(FIELD) * 0.12)
     expect(after.pickupIn).toBeCloseTo(PICKUP_MIN)
   })
 
@@ -312,5 +331,48 @@ describe('Form der Hindernisse', () => {
 
     expect(strunk?.kind).toBe('strunk')
     expect(strunk?.height).toBeGreaterThan(strunk?.width ?? 0)
+  })
+})
+
+/**
+ * Fährt eine Runde bei Höchsttempo gegen das höchste und breiteste Hindernis und probiert
+ * jeden Absprungzeitpunkt durch. Mindestens einer muss darüber führen — sonst ist das Spiel
+ * auf diesem Format unspielbar, genau der Fehler, den das Handy gezeigt hat.
+ */
+function clearableFrames(field: Field): number {
+  const unit = unitOf(field)
+  const tallest = obstacle({
+    x: field.width,
+    width: unit * 0.1,
+    height: unit * 0.16,
+    kind: 'strunk',
+  })
+  // phaseTime so hoch, dass speedAt am Deckel steht.
+  const start = running({ phaseTime: 600, obstacles: [tallest] })
+  let works = 0
+
+  for (let delay = 0; delay < 240; delay += 1) {
+    let state = start
+    for (let frame = 0; frame < 240 && state.obstacles.length > 0; frame += 1) {
+      state = step(state, input({ jump: frame === delay, field }), fixed(0.5))
+    }
+    if (state.lives === MAX_LIVES) works += 1
+  }
+
+  return works
+}
+
+describe('Spielbarkeit je Format', () => {
+  it('lässt sich am hochkantigen Handy über das höchste Hindernis springen', () => {
+    expect(clearableFrames(PHONE)).toBeGreaterThan(0)
+  })
+
+  it('lässt sich auch am breiten Monitor überspringen', () => {
+    expect(clearableFrames({ width: 1600, height: 900 })).toBeGreaterThan(0)
+  })
+
+  it('verlangt dabei kein bildgenaues Timing', () => {
+    // Mehr als ein paar Frames Spielraum, sonst ist es für ein Kind nicht zu treffen.
+    expect(clearableFrames(PHONE)).toBeGreaterThan(8)
   })
 })
