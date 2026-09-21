@@ -39,7 +39,7 @@ Bewusst ohne Spiel-Engine. Klingt eine Aufgabe nach Phaser oder PixiJS: erst fra
     verlinkt beides in jeder Seite. Steht in `vite.config.ts` vor `offline-cache`, damit die
     Dateien im Cache landen. Nur im Build; prüfen mit `npm run build` und `npm run preview`.
 - `assets/faces.json` — Gesichts-Ausschnitte aus den Fotos, eingecheckt. Snake, Ballons,
-  Guck-guck und Memory laden sie über `loadFaces` aus dem Core. Breakout zeigt ganze Fotos und liest die
+  Guck-guck, Memory und Murmelbahn laden sie über `loadFaces` aus dem Core. Breakout zeigt ganze Fotos und liest die
   Liste nur, um den Ausschnitt auf die Gesichter zu zentrieren.
 
 ## Regeln
@@ -50,7 +50,9 @@ Bewusst ohne Spiel-Engine. Klingt eine Aufgabe nach Phaser oder PixiJS: erst fra
 - `main.ts` ist die Kompositionswurzel: dort kommen `dt` und `InputState` aus `Scene.update`
   an, dort wird `Math.random` hineingereicht, dort laufen Ton und Highscore. `Scene.update`
   ist damit ausdrücklich nicht rein — die Reinheit endet an dieser Grenze.
-- Neue Laufzeit-Abhängigkeit? Erst fragen. `@walker/core` bleibt abhängigkeitsfrei.
+- Neue Laufzeit-Abhängigkeit? Erst fragen. `@walker/core` bleibt abhängigkeitsfrei. Bisher hat
+  nur `murmelbahn` eine (`planck`, eine Box2D-Portierung für Starrkörper-Physik): Sie steht in
+  `games/murmelbahn/package.json`, nie im Core, und nur `world.ts` importiert sie.
 - Neues Spiel angelegt: Dev-Server neu starten. Die Entry-Liste entsteht beim Laden von
   `vite.config.ts`.
 - Kein Inline-CSS, kein Inline-JS: kein `<style>`, kein `style="…"`, kein `<script>` ohne `src`,
