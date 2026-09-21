@@ -34,6 +34,10 @@ Bewusst ohne Spiel-Engine. Klingt eine Aufgabe nach Phaser oder PixiJS: erst fra
     Service Worker hält jede gebaute Datei im Cache; die Cache-Version ist ein Hash über den
     Build. Jedes Release mit geänderten Dateien ersetzt den Cache beim nächsten Seitenaufruf,
     die neue Fassung erscheint ab dem Aufruf danach. Nur im Build, nie im Dev-Server.
+  - `web-app.ts` macht den Build installierbar (PWA, `standalone`, Scope `/`): schreibt
+    `dist/manifest.webmanifest` und rendert `hub/app-icon.svg` per sharp zu `dist/icons/*.png`,
+    verlinkt beides in jeder Seite. Steht in `vite.config.ts` vor `offline-cache`, damit die
+    Dateien im Cache landen. Nur im Build; prüfen mit `npm run build` und `npm run preview`.
 - `assets/faces.json` — Gesichts-Ausschnitte aus den Fotos, eingecheckt. Snake, Ballons,
   Guck-guck und Memory laden sie über `loadFaces` aus dem Core. Breakout zeigt ganze Fotos und liest die
   Liste nur, um den Ausschnitt auf die Gesichter zu zentrieren.

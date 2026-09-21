@@ -5,6 +5,7 @@ import { readGames } from './tools/games-manifest.ts'
 import { offlineCachePlugin } from './tools/offline-cache.ts'
 import { shrinkPhotosPlugin } from './tools/shrink-photos.ts'
 import { walkerGamesPlugin } from './tools/walker-games-plugin.ts'
+import { webAppPlugin } from './tools/web-app.ts'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
 
@@ -14,7 +15,12 @@ const gameInputs = Object.fromEntries(
 
 export default defineConfig({
   root,
-  plugins: [walkerGamesPlugin(root), shrinkPhotosPlugin(), offlineCachePlugin()],
+  plugins: [
+    walkerGamesPlugin(root),
+    shrinkPhotosPlugin(),
+    webAppPlugin(root),
+    offlineCachePlugin(),
+  ],
   build: {
     outDir: 'dist',
     emptyOutDir: true,

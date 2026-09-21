@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <title>WalkerGames</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8fd0ff" />
+      <stop offset="1" stop-color="#d8f0ff" />
+    </linearGradient>
+    <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b6e388" />
+      <stop offset="1" stop-color="#7cc35a" />
+    </linearGradient>
+  </defs>
+  <rect width="120" height="80" fill="url(#sky)" />
+  <rect y="80" width="120" height="40" fill="url(#grass)" />
+  <circle cx="84" cy="34" r="12" fill="#ffe066" opacity="0.35" />
+  <circle cx="84" cy="34" r="9" fill="#ffe066" />
+  <g fill="#ffffff" opacity="0.9">
+    <circle cx="34" cy="36" r="5" />
+    <circle cx="41" cy="32" r="6.5" />
+    <circle cx="48" cy="36" r="4.5" />
+  </g>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="12">
+    <path d="M32 52 L44 86 L60 62 L76 86 L88 52" stroke="#2f7fc0" transform="translate(0 3)" />
+    <path d="M32 52 L44 86 L60 62 L76 86 L88 52" stroke="#ffffff" />
+  </g>
+</svg>
