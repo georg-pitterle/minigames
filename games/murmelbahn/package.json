@@ -1,0 +1,10 @@
+{
+  "name": "@walker/game-murmelbahn",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@walker/core": "*",
+    "planck": "^1.4"
+  }
+}

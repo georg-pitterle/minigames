@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img">
+  <title>Murmelbahn</title>
+  <rect x="0" y="0" width="120" height="120" rx="20" fill="#0f1a2b" />
+  <rect x="18" y="34" width="66" height="10" rx="5" transform="rotate(20 51 39)" fill="#4c7cf0" />
+  <rect x="40" y="72" width="66" height="10" rx="5" transform="rotate(-20 73 77)" fill="#4c7cf0" />
+  <circle cx="34" cy="26" r="12" fill="#f5c211" stroke="#f0a020" stroke-width="3" />
+</svg>

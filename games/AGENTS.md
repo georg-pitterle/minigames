@@ -49,7 +49,7 @@ Jedes Spiel hängt `mountHomeButton()` aus `@walker/core` ein und setzt die Lage
   sichtbar. Beispiel: `guckguck`.
 - Spiele mit Pause-Bild, Feier oder Spielende: einfacher Tipp, nur dort sichtbar.
   Beispiele: `ballons`, `memory` und `farben` (neben dem ▶), `snake` (Game over), `breakout` (Zwischenbildschirm,
-  auf dem nur ▶ und Haus reagieren).
+  auf dem nur ▶ und Haus reagieren), `murmelbahn` (sichtbar außer im Lauf).
 
 ## Regeln
 
@@ -60,6 +60,7 @@ Jedes Spiel hängt `mountHomeButton()` aus `@walker/core` ein und setzt die Lage
 - Kein Import aus einem anderen Spiel.
 - Gitterspiele rechnen in Zellen mit fester Feldgröße; die Umrechnung in Pixel passiert erst in
   `render`. Spiele ohne Gitter dürfen in CSS-Pixeln rechnen, wenn die Feldgröße als Parameter in
-  die Logik kommt. Beispiel: `ballons/src/logic.ts`.
+  die Logik kommt. Beispiel: `ballons/src/logic.ts`. `murmelbahn` treibt das weiter: dort ist die
+  Zelle zugleich die Physik-Einheit (eine Zelle = ein Meter), sodass die Bahn geräteunabhängig läuft.
 - Eigene Formen, Verläufe und Drehungen über `g.context`, immer mit `save()`/`restore()`
   paarweise. Beispiel: `snake/src/draw.ts`.
