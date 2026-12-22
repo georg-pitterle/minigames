@@ -1,7 +1,7 @@
 # Angelspiel: Steg, Bach und eine Wanderkarte
 
 **Datum:** 2026-12-22
-**Status:** Entwurf, wartet auf Freigabe
+**Status:** Freigegeben, Steg und Bach gebaut in `games/angeln`
 
 ## Zweck
 
@@ -13,6 +13,15 @@ Abend und Meer liegen auf der Karte im Nebel. Sie folgen, wenn das Kind die erst
 
 Ordner und `id`: `games/angeln`. Kein Eingriff in den Core, kein neues Feld in `game.json`, keine
 neue Abhängigkeit.
+
+## Aussehen
+
+Papierschnitt: flache Formen mit weichem Schatten, warme Farben, Blick von der Seite. Das Wasser ist
+aufgeschnitten, das Kind sieht den Fisch zum Haken schwimmen. Verworfen: Wachsmalkreide von oben
+(Fische nur als Schatten) und Sticker-Comic über die Schulter (Angler verdeckt das Wasser).
+
+Folge für später: „Fischschatten" taugt nicht mehr als Skill fürs Ruderboot, weil man die Fische
+ohnehin sieht. Diese Station braucht vor dem Bau eine neue Idee.
 
 ## Modi
 
@@ -44,9 +53,9 @@ Der Haus-Knopf ist immer sichtbar, mit `holdSeconds: 1` und `onPress`.
 
 ## Station Steg: Angeln
 
-1. **Bereit.** Ein Tipp ins Wasser wirft dorthin aus. Ein Tipp daneben wirft an die nächste
-   Stelle im Wasser.
-2. **Warten,** 1,5 bis 3,5 s. Ein Schatten schwimmt heran, der Schwimmer zuckt. Tipps lassen ihn
+1. **Bereit.** Ein Tipp wirft aus. Er bestimmt nur, wie weit rechts; der Haken sinkt von
+   selbst. Ein Tipp neben das Wasser wirft an dessen nächsten Rand.
+2. **Warten,** 1,5 bis 3,5 s. Ein Fisch schwimmt heran, der Schwimmer zuckt. Tipps lassen ihn
    nur wippen. Sie werfen nicht neu aus, sonst käme ein ungeduldig tippendes Kind nie zu einem Fisch.
 3. **Biss,** 2,5 s. Der Schwimmer ist unten, Ringe laufen über das Wasser. Ein Tipp **irgendwo**
    holt den Fang heraus.
@@ -70,7 +79,7 @@ das zurück.
 - **Vormachen statt erklären:** Beim ersten Besuch zeigt eine gezeichnete Hand den Skill einmal
   vor. Danach erscheint sie wieder, wenn 8 s lang kein Tipp kam, obwohl einer möglich wäre.
 - **Überraschungen:** Jeder sechste Fang im Schnitt ist ein Stiefel, eine Quietsche-Ente oder eine
-  Schatzkiste. Er zählt wie ein Fisch. Der allererste Fang einer Station ist immer ein Fisch.
+  Schatzkiste. Er zählt wie ein Fisch. Der erste Fang einer Station ist immer ein Fisch.
 - **Fischkiste:** Fünf Plätze zeigen den Fortschritt. Ist sie voll, folgt `feier` (3 s, Tipps
   werden ignoriert), dann die Karte.
 - **Weiterspielen:** Wer eine geschaffte Station wieder besucht, beginnt mit leerer Kiste. Beim
@@ -103,7 +112,9 @@ neue Station ist damit eine neue Datei plus ein Eintrag.
 | `steg.ts`, `bach.ts` | Ablauf je Station, rein, `rng` als Parameter |
 | `save.ts` | Stand lesen, prüfen, schreiben; `Storage` kommt als Parameter |
 | `layout.ts` | Lage von Anglern, Stationen, Wasser und Kiste, hoch und quer |
-| `draw.ts` | alles Zeichnen, je Station eine eigene Datei, sobald sie zu groß wird |
+| `catches.ts` | Fischarten, Überraschungen und ihre Auswahl |
+| `paper.ts`, `figures.ts` | Papierformen mit Schatten und Zwischenspeicher; Angler, Fänge, Hand |
+| `draw-map.ts`, `draw-station.ts` | Wahl und Karte; Steg, Bach und Feier |
 | `main.ts` | Szene, Ton, Speichern, Haus-Knopf |
 
 Verworfen:
@@ -113,7 +124,7 @@ Verworfen:
 - **Ein eigenes Spiel je Station.** Spiele dürfen einander nicht importieren, und Karte und Stand
   gehören zusammen.
 
-Positionen rechnet die Logik relativ zum Feld (0 bis 1). So übersteht ein laufender Wurf das
+Positionen speichert die Logik relativ zum Feld (0 bis 1). So übersteht ein laufender Wurf das
 Drehen des Geräts.
 
 ## Ton

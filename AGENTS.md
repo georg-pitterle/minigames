@@ -44,7 +44,7 @@ Bewusst ohne Spiel-Engine. Klingt eine Aufgabe nach Phaser oder PixiJS: erst fra
   Service Worker. Im Browser-Code nie `/` fest verdrahten, sondern `import.meta.env.BASE_URL`.
 - `assets/faces.json` — Gesichts-Ausschnitte aus den Fotos, eingecheckt. Snake, Ballons,
   Guck-guck, Memory und Murmelbahn laden sie über `loadFaces` aus dem Core. Breakout zeigt ganze Fotos und liest die
-  Liste nur, um den Ausschnitt auf die Gesichter zu zentrieren.
+  Liste nur, um den Ausschnitt auf die Gesichter zu zentrieren. Angeln kommt ohne Fotos aus.
 
 ## Regeln
 
