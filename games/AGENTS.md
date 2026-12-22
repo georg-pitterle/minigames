@@ -46,7 +46,8 @@ Jedes Spiel hängt `mountHomeButton({ href: import.meta.env.BASE_URL })` aus `@w
 über `.walker-home`. Wann der Knopf sichtbar ist, entscheidet `main.ts` mit `show()`/`hide()`:
 
 - Tippspiele für Kleinkinder, die immer laufen: zusätzlich `holdSeconds: 1`, immer
-  sichtbar. Beispiel: `guckguck`.
+  sichtbar. Beispiele: `guckguck` und `angeln` (über `onPress` von der Station zur Karte, zur
+  Spielerwahl, dann ins Portal).
 - Spiele mit Pause-Bild, Feier oder Spielende: einfacher Tipp, nur dort sichtbar.
   Beispiele: `ballons`, `memory` und `farben` (neben dem ▶), `snake` und `renner` (Game over),
   `breakout` (Zwischenbildschirm, auf dem nur ▶ und Haus reagieren), `murmelbahn` (sichtbar außer im Lauf;
@@ -65,3 +66,9 @@ Jedes Spiel hängt `mountHomeButton({ href: import.meta.env.BASE_URL })` aus `@w
   Zelle zugleich die Physik-Einheit (eine Zelle = ein Meter), sodass die Bahn geräteunabhängig läuft.
 - Eigene Formen, Verläufe und Drehungen über `g.context`, immer mit `save()`/`restore()`
   paarweise. Beispiel: `snake/src/draw.ts`.
+- Weiche Schatten (`shadowBlur`) in Bildschirmgröße sind am Handy zu teuer für jeden Frame. Unbewegte
+  Bilder einmal in ein eigenes Canvas malen und kopieren. Beispiel: `createBackdrops` in
+  `angeln/src/paper.ts`.
+- Neue Station in `angeln`: ein Modul wie `steg.ts` (`start`, `tap`, `tick`), ein Eintrag in `STATIONS`
+  (`save.ts`, dazu neuer Speicher-Schlüssel oder Vorgabewert für alte Stände) und in `Station`
+  (`logic.ts`), das Bild in `draw-station.ts`.
