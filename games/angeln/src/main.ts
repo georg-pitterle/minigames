@@ -56,6 +56,10 @@ const REEL = [
   note(0.16, 330, 60, 'triangle'),
   note(0.24, 415, 110, 'triangle'),
 ]
+/** Schmatzen, wenn ein Fisch am Köder knabbert. */
+const MUNCH = [note(0, 300, 50, 'square'), note(0.12, 260, 50, 'square')]
+/** Rülpser: Der Köder ist weggefuttert. */
+const BURP = [note(0, 120, 180, 'sawtooth'), note(0.16, 90, 240, 'sawtooth')]
 const FOG = [note(0, 196, 90, 'sine')]
 const UNLOCK = [
   note(0.2, 392, 160, 'triangle'),
@@ -140,7 +144,11 @@ class AngelScene implements Scene {
     if (old.id === 'abend' && now.id === 'abend') {
       if (now.state.target !== old.state.target) this.#schedule(LAMP)
       if (now.state.sway > old.state.sway) this.#schedule(NIBBLE)
-      if (now.state.lit !== null && old.state.lit === null) this.#schedule(SHIMMER)
+      if (now.state.bait && now.state.bait !== old.state.bait) this.#schedule(CHOOSE)
+      const seen = (fish: typeof now.state.fish) => fish.filter((f) => f.seen).length
+      if (seen(now.state.fish) > seen(old.state.fish)) this.#schedule(SHIMMER)
+      if (now.state.biter !== null && old.state.biter === null) this.#schedule(MUNCH)
+      if (old.state.bait && !now.state.bait && old.state.phase === 'locken') this.#schedule(BURP)
     }
     if (old.id === 'bach' && now.id === 'bach') {
       if (now.state.phase === 'sprung' && old.state.phase === 'pause') this.#schedule(JUMP)

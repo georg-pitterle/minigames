@@ -34,7 +34,7 @@ export function approach(pool: Rect, from: Point, to: Point, reach: number): Poi
   return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t }
 }
 
-export function follow(pool: Rect, fish: Swimmer, to: Point, reach: number): Swimmer {
+export function follow<T extends Swimmer>(pool: Rect, fish: T, to: Point, reach: number): T {
   const next = approach(pool, fish, to, reach)
   // Kleine Bewegungen drehen den Fisch nicht um, sonst zappelt er am Ziel hin und her.
   const turn = Math.abs(to.x - fish.x) * pool.width > 6
@@ -43,7 +43,7 @@ export function follow(pool: Rect, fish: Swimmer, to: Point, reach: number): Swi
 }
 
 /** Zieht gemächlich seine Bahn und kehrt am Rand um. `reach` ist der Weg in Pixeln. */
-export function cruise(pool: Rect, fish: Swimmer, reach: number): Swimmer {
+export function cruise<T extends Swimmer>(pool: Rect, fish: T, reach: number): T {
   if (pool.width <= 0) return fish
   const x = Math.min(1.2, Math.max(-0.2, fish.x + (fish.dir * reach) / pool.width))
   const dir = x < 0 ? 1 : x > 1 ? -1 : fish.dir

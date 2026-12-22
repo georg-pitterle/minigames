@@ -81,13 +81,18 @@ das zurück.
   Berührung von selbst. Ohne Tipp beißt nichts, sonst finge das Spiel allein.
 - Drei Fische ziehen in verschiedenen Tiefen. Für einen gefangenen schwimmt ein neuer herein.
 
-## Station Abend: Laterne
+## Station Abend: Laterne und Köder
 
-- Im Dunkeln schimmern Leuchtfische nur. Ein Tipp senkt die Laterne an die Stelle, und die Fische
-  sammeln sich in ihrem Licht.
-- Ein Tipp auf einen Fisch im Licht fängt ihn mit dem Kescher. Im Dunkeln fängt man nichts.
-- Die Laterne bleibt stehen, bis ein Fisch im Licht ist, und bei Tipps in den Lichtkreis sowieso. Sonst
-  flöhe das Licht vor den Fischen, wenn ein Kind schnell tippt.
+Die erste Fassung war zu leicht: Ein Wurf lockte alle Fische dauerhaft ins Licht. Seither gilt:
+
+- Im Dunkeln schimmern die Fische nur. Ein Tipp senkt die Laterne an die Stelle. Ihr Licht verrät per
+  Denkblase, worauf ein Fisch Appetit hat; die Blase bleibt danach sichtbar.
+- Unten liegen drei Köder: Donut, Käse und Stinkesocke. Ein Tipp hängt einen unter die Laterne.
+- Nur ein Fisch, der genau diesen Köder mag und im Licht ist, kommt und knabbert. Andere schütteln sich
+  und ziehen weiter. Ohne Köder verweilen Fische im Licht, damit Zeit zum Aussuchen bleibt.
+- Nur der knabbernde Fisch lässt sich fangen. Nach 6 s ist der Köder weggefuttert, der Fisch bleibt.
+- Jeder Fang verbraucht den Köder. Der nächste Fisch hat einen neuen Wunsch.
+- Solange ein Fisch kommt, bleibt die Laterne stehen, damit der Köder nicht vor ihm flieht.
 
 ## Station Meer: große Angel
 
@@ -179,7 +184,7 @@ Drehen des Geräts.
   Fehlversuchen länger und nach einem Fang wieder kurz.
 - `bach.ts`: Treffer und Fehltipp, höchstens ein Fisch in der Luft, langsamer nach zwei verpassten.
 - `boot.ts`: Ein Tipp genügt je Fisch; ohne Tipp kein Fang.
-- `abend.ts`: Fang nur im Licht; die Laterne flieht nicht vor den Fischen.
+- `abend.ts`: Laterne allein fängt nichts; nur der richtige Köder lockt; jeder Fang braucht einen neuen.
 - Drill: Tipps während der Gegenwehr verpuffen; der Fisch geht nie verloren.
 - `logic.ts`: Planloses Tippen schafft jede neue Station. Der Bach öffnet nach genau 5 Fängen; Nebel-Stationen bleiben zu; Spieler
   beeinflussen einander nicht; Wiederbesuch ohne Feier.

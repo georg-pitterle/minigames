@@ -97,7 +97,9 @@ describe('Fortschritt', () => {
     expect(s.station?.id).toBe(id)
     // Tippt abwechselnd auf verschiedene Stellen, wie ein Kind ohne Plan.
     for (let i = 0; i < 30000 && s.mode !== 'feier'; i++) {
-      if (i % 40 === 0) s = tap(s, { x: 180 + ((i * 7) % 180), y: 440 + ((i * 11) % 300) }, L)
+      const n = i / 40
+      const point = { x: 110 + ((n * 97) % 270), y: 420 + ((n * 151) % 410) }
+      if (Number.isInteger(n)) s = tap(s, point, L)
       s = tick(s, 1 / 60, half, L)
     }
     expect(s.mode).toBe('feier')
