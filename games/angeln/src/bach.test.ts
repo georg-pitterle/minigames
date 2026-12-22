@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { type BachState, catchRadius, jumpPoint, startBach, tapBach, tickBach } from './bach'
-import { layout } from './layout'
+import { type BachState, jumpPoint, startBach, tapBach, tickBach } from './bach'
+import { catchRadius, layout } from './layout'
 
 const L = layout({ width: 390, height: 844 })
 const half = () => 0.5

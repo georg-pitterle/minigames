@@ -5,6 +5,10 @@ const FISH_COLORS: Record<FishKind, { body: string; trim: string }> = {
   gelb: { body: '#f4b942', trim: '#e08a2e' },
   koralle: { body: '#ef7f64', trim: '#cf5744' },
   mint: { body: '#b7dfd0', trim: '#6fb3a5' },
+  leucht: { body: '#8ff0df', trim: '#35b8ad' },
+  glueh: { body: '#ffb3dc', trim: '#e070b0' },
+  thun: { body: '#8db4e0', trim: '#4a78b5' },
+  lachs: { body: '#f79a7c', trim: '#a8506a' },
 }
 
 type Hat = 'kappe' | 'suedwester' | 'strohhut' | 'bommel'
@@ -193,12 +197,18 @@ function drawHat(c: Ctx, { hat, hatColor, trim }: Angler): void {
  * Angler, etwa 100 hoch. Sitzend liegt der Nullpunkt auf der Sitzfläche und die Hand bei
  * `HAND`; stehend ist er am unteren Rand des Pullovers.
  */
-export function drawAngler(c: Ctx, player: number, pose: 'sitzt' | 'steht', step = 0): void {
+export function drawAngler(
+  c: Ctx,
+  player: number,
+  pose: 'sitzt' | 'steht' | 'im Boot',
+  step = 0,
+): void {
   const angler = ANGLERS[player % ANGLERS.length] ?? ANGLERS[0]
   if (!angler) return
-  const sits = pose === 'sitzt'
+  const sits = pose !== 'steht'
 
-  if (sits) {
+  // Im Boot verschwinden die Beine hinter der Bordwand.
+  if (pose === 'sitzt') {
     cut(
       c,
       shape((p) => {
@@ -209,7 +219,7 @@ export function drawAngler(c: Ctx, player: number, pose: 'sitzt' | 'steht', step
       3,
     )
     cut(c, box(25, 30, 24, 12, 6), '#7a4a34', 3)
-  } else {
+  } else if (pose === 'steht') {
     const lift = Math.sin(step) * 5
     cut(c, box(-13, -6 - Math.max(0, lift), 11, 28, 5), '#3e5c76', 3)
     cut(c, box(2, -6 - Math.max(0, -lift), 11, 28, 5), '#3e5c76', 3)

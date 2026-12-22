@@ -19,7 +19,7 @@ const half = () => 0.5
 const POINT = { x: 300, y: 600 }
 
 const saves = (first: Partial<PlayerSave['catches']> = {}): PlayerSave[] => [
-  { catches: { steg: 0, bach: 0, ...first }, last: 'steg' },
+  { catches: { ...emptySave().catches, ...first }, last: 'steg' },
   emptySave(),
   emptySave(),
   emptySave(),
@@ -37,7 +37,7 @@ function run(state: GameState, done: (s: GameState) => boolean, tapping = false)
   let s = state
   for (let i = 0; i < 20000 && !done(s); i++) {
     if (tapping) s = tap(s, POINT, L)
-    s = tick(s, 1 / 60, half)
+    s = tick(s, 1 / 60, half, L)
   }
   expect(done(s)).toBe(true)
   return s
@@ -57,12 +57,14 @@ describe('Wahl und Karte', () => {
     for (const stop of [1, 2, 3, 4]) {
       const s = tap(onMap(), at(L.stops, stop), L)
       expect(s.wiggle?.stop).toBe(stop)
-      expect(tick(s, 5, half).mode).toBe('karte')
+      expect(tick(s, 5, half, L).mode).toBe('karte')
     }
   })
 
-  it('hält spätere Stationen auch nach dem Bach im Nebel', () => {
-    expect(tap(onMap({ steg: 5, bach: 5 }), at(L.stops, 2), L).walk).toBeNull()
+  it('öffnet jede Station erst, wenn die vorige geschafft ist', () => {
+    const s = onMap({ steg: 5, bach: 5 })
+    expect(tap(s, at(L.stops, 2), L).walk).not.toBeNull()
+    expect(tap(s, at(L.stops, 3), L).walk).toBeNull()
   })
 
   it('merkt sich die betretene Station', () => {
@@ -80,10 +82,27 @@ describe('Fortschritt', () => {
     expect(currentSave(s).catches.steg).toBe(5)
     expect(tap(s, POINT, L)).toBe(s)
 
-    s = tick(s, PARTY_TIME, half)
+    s = tick(s, PARTY_TIME, half, L)
     expect(s).toMatchObject({ mode: 'karte', unlocking: 'bach' })
-    expect(tick(s, UNLOCK_TIME, half).unlocking).toBeNull()
+    expect(tick(s, UNLOCK_TIME, half, L).unlocking).toBeNull()
     expect(visit(s, 1).station?.id).toBe('bach')
+  })
+
+  it.each([
+    [2, 'ruderboot', { steg: 5, bach: 5 }, 'abend'],
+    [3, 'abend', { steg: 5, bach: 5, ruderboot: 5 }, 'meer'],
+    [4, 'meer', { steg: 5, bach: 5, ruderboot: 5, abend: 5 }, null],
+  ] as const)('lässt sich Station %i (%s) nur mit Tipps schaffen', (stop, id, done, following) => {
+    let s = visit(onMap(done), stop)
+    expect(s.station?.id).toBe(id)
+    // Tippt abwechselnd auf verschiedene Stellen, wie ein Kind ohne Plan.
+    for (let i = 0; i < 30000 && s.mode !== 'feier'; i++) {
+      if (i % 40 === 0) s = tap(s, { x: 180 + ((i * 7) % 180), y: 440 + ((i * 11) % 300) }, L)
+      s = tick(s, 1 / 60, half, L)
+    }
+    expect(s.mode).toBe('feier')
+    expect(currentSave(s).catches[id]).toBe(5)
+    expect(tick(s, PARTY_TIME, half, L).unlocking).toBe(following)
   })
 
   it('setzt eine halb volle Kiste fort', () => {
@@ -135,7 +154,7 @@ describe('showsHint', () => {
   it('meldet sich danach erst nach acht ruhigen Sekunden', () => {
     const s = visit(onMap({ steg: 1 }), 0)
     expect(showsHint(s)).toBe(false)
-    const idle = tick(s, HINT_AFTER, half)
+    const idle = tick(s, HINT_AFTER, half, L)
     expect(showsHint(idle)).toBe(true)
     expect(showsHint(tap(idle, POINT, L))).toBe(false)
   })

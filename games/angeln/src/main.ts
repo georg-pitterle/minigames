@@ -45,6 +45,17 @@ const JUMP = [note(0, 330, 60, 'sine'), note(0.06, 494, 90, 'sine')]
 const SWISH = [note(0, 260, 60, 'sine'), note(0.05, 200, 70, 'sine')]
 const CATCH = [note(0, 659, 90, 'triangle'), note(0.08, 988, 180, 'triangle')]
 const QUACK = [note(0, 740, 90, 'sawtooth'), note(0.12, 620, 130, 'sawtooth')]
+/** Ruderschlag: zweimal leise platschen. */
+const ROW = [note(0, 240, 70, 'sine'), note(0.18, 200, 90, 'sine')]
+const LAMP = [note(0, 587, 140, 'triangle'), note(0.12, 880, 260, 'triangle')]
+const SHIMMER = [note(0, 1175, 90, 'sine'), note(0.08, 1568, 140, 'sine')]
+/** Kurbeln an der großen Angel. */
+const REEL = [
+  note(0, 220, 60, 'triangle'),
+  note(0.08, 277, 60, 'triangle'),
+  note(0.16, 330, 60, 'triangle'),
+  note(0.24, 415, 110, 'triangle'),
+]
 const FOG = [note(0, 196, 90, 'sine')]
 const UNLOCK = [
   note(0.2, 392, 160, 'triangle'),
@@ -92,7 +103,7 @@ class AngelScene implements Scene {
       this.#change(goBack(this.#state) ?? this.#state)
     }
     for (const point of input.taps) this.#change(tap(this.#state, point, l))
-    this.#change(tick(this.#state, dt, Math.random))
+    this.#change(tick(this.#state, dt, Math.random, l))
     this.#playDueNotes()
   }
 
@@ -116,11 +127,20 @@ class AngelScene implements Scene {
     if (now.state.catches > old.state.catches) {
       this.#schedule(after.box.at(-1) === 'ente' ? QUACK : CATCH)
     }
-    if (old.id === 'steg' && now.id === 'steg') {
+    if ((old.id === 'steg' || old.id === 'meer') && (now.id === 'steg' || now.id === 'meer')) {
+      if (now.state.tugs > old.state.tugs) this.#schedule(REEL)
       const entered = now.state.phase !== old.state.phase ? now.state.phase : null
       if (entered === 'wurf') this.#schedule(CAST)
       if (entered === 'biss') this.#schedule(BITE)
       if (nibbleCount(now.state) > nibbleCount(old.state)) this.#schedule(NIBBLE)
+    }
+    if (old.id === 'ruderboot' && now.id === 'ruderboot') {
+      if (now.state.lure > old.state.lure) this.#schedule(ROW)
+    }
+    if (old.id === 'abend' && now.id === 'abend') {
+      if (now.state.target !== old.state.target) this.#schedule(LAMP)
+      if (now.state.sway > old.state.sway) this.#schedule(NIBBLE)
+      if (now.state.lit !== null && old.state.lit === null) this.#schedule(SHIMMER)
     }
     if (old.id === 'bach' && now.id === 'bach') {
       if (now.state.phase === 'sprung' && old.state.phase === 'pause') this.#schedule(JUMP)

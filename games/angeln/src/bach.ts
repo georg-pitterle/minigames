@@ -1,6 +1,6 @@
 import type { Point } from '@walker/core'
 import { type CatchKind, pickCatch, randomBetween } from './catches'
-import { isEmpty, type Layout } from './layout'
+import { catchRadius, isEmpty, type Layout } from './layout'
 
 export type BachPhase = 'pause' | 'sprung' | 'fang'
 
@@ -40,11 +40,6 @@ export function startBach(): BachState {
     swing: null,
     idle: 0,
   }
-}
-
-/** Trefferradius um den Fisch, großzügig für kleine Finger. */
-export function catchRadius(l: Layout): number {
-  return Math.max(48, Math.min(l.field.width, l.field.height) * 0.14)
 }
 
 /** Ort des Fischs, `t` von 0 (Absprung) bis 1 (Eintauchen). Beide Enden liegen unter Wasser. */

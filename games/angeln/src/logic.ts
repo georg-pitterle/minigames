@@ -1,13 +1,18 @@
 import type { Point } from '@walker/core'
-import { type BachState, startBach, tapBach, tickBach } from './bach'
 import { type CatchKind, restoredBox } from './catches'
 import { BOX_SIZE, cardAt, isEmpty, type Layout, stopAt } from './layout'
 import { emptySave, isDone, isOpen, type PlayerSave, STATIONS, type StationId } from './save'
-import { type StegState, startSteg, tapSteg, tickSteg } from './steg'
+import {
+  caughtKind,
+  poolOf,
+  type Station,
+  startStation,
+  tapStation,
+  tickStation,
+  waitsForTap,
+} from './stations'
 
 export type Mode = 'wahl' | 'karte' | 'station' | 'feier'
-
-export type Station = { id: 'steg'; state: StegState } | { id: 'bach'; state: BachState }
 
 export type GameState = {
   mode: Mode
@@ -74,7 +79,7 @@ export function tap(state: GameState, point: Point, l: Layout): GameState {
     case 'karte':
       return tapMap({ ...state, idle: 0 }, point, l)
     case 'station':
-      return tapStation(state, point, l)
+      return tapWater(state, point, l)
     case 'feier':
       return state
   }
@@ -95,32 +100,32 @@ function tapMap(state: GameState, point: Point, l: Layout): GameState {
   return { ...state, unlocking: null, walk: { from, to: stop, time: 0, duration } }
 }
 
-function tapStation(state: GameState, point: Point, l: Layout): GameState {
+function tapWater(state: GameState, point: Point, l: Layout): GameState {
   const { station } = state
   if (!station) return state
   // Die Kiste ist voll, gleich kommt die Feier: kein weiterer Fang.
   if (!state.revisit && state.box.length >= BOX_SIZE) return state
 
-  const after: Station =
-    station.id === 'steg'
-      ? { id: 'steg', state: tapSteg(station.state, point, l) }
-      : { id: 'bach', state: tapBach(station.state, point, l) }
+  return applyStation(state, station, tapStation(station, point, l))
+}
+
+/** Übernimmt den neuen Zustand der Station. Ein Fang kann aus einem Tipp oder von selbst kommen. */
+function applyStation(state: GameState, before: Station, after: Station): GameState {
   const next = { ...state, station: after }
-  return after.state.catches > station.state.catches ? addCatch(next, after) : next
+  return after.state.catches > before.state.catches ? addCatch(next, after) : next
 }
 
 function addCatch(state: GameState, station: Station): GameState {
-  const kind = station.id === 'steg' ? station.state.kind : station.state.jump.kind
   const box = state.box.length >= BOX_SIZE ? [] : state.box
   const save = currentSave(state)
   const count = Math.min(BOX_SIZE, save.catches[station.id] + 1)
   return withSave(
-    { ...state, box: [...box, kind], sparkle: 0 },
+    { ...state, box: [...box, caughtKind(station)], sparkle: 0 },
     { ...save, catches: { ...save.catches, [station.id]: count } },
   )
 }
 
-export function tick(state: GameState, dt: number, rng: () => number): GameState {
+export function tick(state: GameState, dt: number, rng: () => number, l: Layout): GameState {
   const next = { ...state, time: state.time + dt }
   switch (state.mode) {
     case 'wahl':
@@ -128,7 +133,7 @@ export function tick(state: GameState, dt: number, rng: () => number): GameState
     case 'karte':
       return tickMap({ ...next, idle: state.idle + dt }, dt)
     case 'station':
-      return tickStation(next, dt, rng)
+      return tickWater(next, dt, rng, l)
     case 'feier':
       return next.time >= PARTY_TIME ? toMap(next) : next
   }
@@ -160,8 +165,8 @@ function enterStation(state: GameState, id: StationId): GameState {
       walk: null,
       wiggle: null,
       unlocking: null,
-      station: id === 'steg' ? { id, state: startSteg() } : { id, state: startBach() },
-      box: revisit ? [] : restoredBox(save.catches[id]),
+      station: startStation(id),
+      box: revisit ? [] : restoredBox(save.catches[id], poolOf(id)),
       revisit,
       sparkle: 0,
     },
@@ -169,16 +174,14 @@ function enterStation(state: GameState, id: StationId): GameState {
   )
 }
 
-function tickStation(state: GameState, dt: number, rng: () => number): GameState {
+function tickWater(state: GameState, dt: number, rng: () => number, l: Layout): GameState {
   const { station } = state
   if (!station) return state
   // Der allererste Fang einer Station ist immer ein Fisch.
   const fishOnly = currentSave(state).catches[station.id] === 0
-  const after: Station =
-    station.id === 'steg'
-      ? { id: 'steg', state: tickSteg(station.state, dt, rng, fishOnly) }
-      : { id: 'bach', state: tickBach(station.state, dt, rng, fishOnly) }
-  const next = { ...state, station: after }
+  const after = tickStation(station, dt, rng, fishOnly, l)
+  const next = applyStation(state, station, after)
+  if (next.box !== state.box) return next
 
   if (state.sparkle > 0) {
     const sparkle = Math.max(0, state.sparkle - dt)
@@ -223,7 +226,6 @@ export function showsHint(state: GameState): boolean {
   if (state.mode !== 'station' || !state.station) return false
 
   const { id, state: inner } = state.station
-  const { phase } = inner
-  const waitsForTap = phase === 'bereit' || phase === 'biss' || phase === 'sprung'
-  return waitsForTap && (currentSave(state).catches[id] === 0 || inner.idle >= HINT_AFTER)
+  if (!waitsForTap(state.station)) return false
+  return currentSave(state).catches[id] === 0 || inner.idle >= HINT_AFTER
 }
