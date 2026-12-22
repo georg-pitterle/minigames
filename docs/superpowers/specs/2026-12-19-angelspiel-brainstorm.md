@@ -1,8 +1,8 @@
 # Angelspiel — Brainstorming-Stand
 
-Status: **Brainstorming läuft, noch kein freigegebenes Design.** Nichts davon ist gebaut.
-Stand vom 2026-12-19. Weiter mit der offenen Frage unten, dann Ansätze, dann das Design-Doc
-zur Freigabe.
+Status: **Abgeschlossen am 2026-12-22.** Es gilt das Design in
+[2026-12-22-angelspiel-design.md](2026-12-22-angelspiel-design.md). Die offene Frage unten ist
+entschieden: gezeichnete Figuren (C). Diese Datei bleibt als Verlauf stehen.
 
 ## Idee
 
