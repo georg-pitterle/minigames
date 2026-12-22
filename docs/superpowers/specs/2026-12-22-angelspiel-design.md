@@ -1,15 +1,15 @@
 # Angelspiel: Steg, Bach und eine Wanderkarte
 
 **Datum:** 2026-12-22
-**Status:** Freigegeben, Steg und Bach gebaut in `games/angeln`
+**Status:** Gebaut in `games/angeln`, alle fünf Stationen
 
 ## Zweck
 
 Ein kleiner Angler zieht von Gewässer zu Gewässer. An jeder Station lernt er genau einen neuen
 Skill. Zielgruppe ist ein 4-Jähriger: nur Tippen, kein Text, kein Verlieren.
 
-Die erste Fassung hat zwei Stationen, Steg und Bach, samt Spielerwahl, Karte und Speichern. Ruderboot,
-Abend und Meer liegen auf der Karte im Nebel. Sie folgen, wenn das Kind die ersten beiden mag.
+Fünf Stationen, eine nach der anderen: Steg, Bach, Ruderboot, Abend, Meer. Steg und Bach kamen zuerst,
+die übrigen drei am selben Tag auf Wunsch des Nutzers.
 
 Ordner und `id`: `games/angeln`. Kein Eingriff in den Core, kein neues Feld in `game.json`, keine
 neue Abhängigkeit.
@@ -20,8 +20,8 @@ Papierschnitt: flache Formen mit weichem Schatten, warme Farben, Blick von der S
 aufgeschnitten, das Kind sieht den Fisch zum Haken schwimmen. Verworfen: Wachsmalkreide von oben
 (Fische nur als Schatten) und Sticker-Comic über die Schulter (Angler verdeckt das Wasser).
 
-Folge für später: „Fischschatten" taugt nicht mehr als Skill fürs Ruderboot, weil man die Fische
-ohnehin sieht. Diese Station braucht vor dem Bau eine neue Idee.
+Der ursprüngliche Skill fürs Ruderboot, „Fischschatten", entfiel dadurch: Man sieht die Fische
+ohnehin. An seine Stelle trat das Lenken des Hakens.
 
 ## Modi
 
@@ -29,7 +29,7 @@ ohnehin sieht. Diese Station braucht vor dem Bau eine neue Idee.
 |---|---|---|
 | `wahl` | vier Angler nebeneinander oder 2×2 | ins Portal |
 | `karte` | Weg mit fünf Stationen, der Angler steht an der zuletzt besuchten | zu `wahl` |
-| `station` | Steg oder Bach | zu `karte` |
+| `station` | eine der fünf Stationen | zu `karte` |
 | `feier` | volle Fischkiste, danach von selbst weiter zu `karte` | zu `karte` |
 
 Der Haus-Knopf ist immer sichtbar, mit `holdSeconds: 1` und `onPress`.
@@ -47,9 +47,9 @@ Der Haus-Knopf ist immer sichtbar, mit `holdSeconds: 1` und `onPress`.
 
 - Erreichte Stationen leuchten und lassen sich antippen. Der Angler läuft hin (höchstens 1,2 s),
   dann öffnet sich die Station.
-- Anfangs ist nur der Steg erreicht. 5 Fänge am Steg öffnen den Bach: Der Nebel darüber zieht ab.
+- Anfangs ist nur der Steg erreicht. 5 Fänge an einer Station öffnen die nächste: Der Nebel darüber
+  zieht ab.
 - Stationen im Nebel wackeln beim Antippen und tun sonst nichts.
-- Ruderboot, Abend und Meer bleiben in dieser Fassung im Nebel, auch nach 5 Fängen am Bach.
 
 ## Station Steg: Angeln
 
@@ -74,7 +74,29 @@ das zurück.
 - Ein Tipp daneben schwenkt den Kescher durch die Luft, ohne Folgen.
 - Nach zwei verpassten Fischen springt der nächste langsamer (2,6 s), bis wieder einer gefangen ist.
 
-## Gemeinsam für beide Stationen
+## Station Ruderboot: Haken lenken
+
+- Ein Tipp rudert das Boot und führt den Haken genau an die getippte Stelle, auch in die Tiefe.
+- Nach dem Tipp lockt der Haken 3 s lang: Fische in der Nähe schwimmen ihm entgegen und beißen bei
+  Berührung von selbst. Ohne Tipp beißt nichts, sonst finge das Spiel allein.
+- Drei Fische ziehen in verschiedenen Tiefen. Für einen gefangenen schwimmt ein neuer herein.
+
+## Station Abend: Laterne
+
+- Im Dunkeln schimmern Leuchtfische nur. Ein Tipp senkt die Laterne an die Stelle, und die Fische
+  sammeln sich in ihrem Licht.
+- Ein Tipp auf einen Fisch im Licht fängt ihn mit dem Kescher. Im Dunkeln fängt man nichts.
+- Die Laterne bleibt stehen, bis ein Fisch im Licht ist, und bei Tipps in den Lichtkreis sowieso. Sonst
+  flöhe das Licht vor den Fischen, wenn ein Kind schnell tippt.
+
+## Station Meer: große Angel
+
+- Ablauf wie am Steg, aber mit Riesenfischen und einem Drill nach dem Biss: Der Fisch wehrt sich 0,8 s,
+  dann zieht ein Tipp ihn ein Stück hoch. Nach zwei Zügen ist er gefangen.
+- Kommt 5 s lang kein Tipp, rutscht er einen Zug zurück. Verloren geht er nie.
+- Logik in `steg.ts` über `tugsNeeded`: Hier teilen sich zwei Stationen wirklich dieselbe Mechanik.
+
+## Gemeinsam für alle Stationen
 
 - **Vormachen statt erklären:** Beim ersten Besuch zeigt eine gezeichnete Hand den Skill einmal
   vor. Danach erscheint sie wieder, wenn 8 s lang kein Tipp kam, obwohl einer möglich wäre.
@@ -96,6 +118,7 @@ export type PlayerSave = { catches: Record<StationId, number>; last: StationId }
 
 - Gespeichert wird je Spieler nach jedem Fang und beim Betreten einer Station.
 - `catches` zählt bis 5 und bleibt dort. Eine halb volle Kiste ist beim nächsten Mal noch halb voll.
+- Fehlt eine Station im Stand, zählt sie als 0: So bleiben Stände aus der Zeit mit zwei Stationen gültig.
 - `save.ts` prüft beim Lesen jedes Feld. Kaputte Werte setzen nur den betroffenen Spieler zurück.
 - Ist der Speicher gesperrt, läuft das Spiel weiter und vergisst den Stand beim Schließen.
 - Gefangene Fischarten speichert diese Fassung **nicht**: Es gibt kein Bild, das sie zeigen würde.
@@ -109,12 +132,15 @@ neue Station ist damit eine neue Datei plus ein Eintrag.
 | Datei | Aufgabe |
 |---|---|
 | `logic.ts` | Modi, Fortschritt, Kiste, Feier; reicht Tipps an die Station weiter |
-| `steg.ts`, `bach.ts` | Ablauf je Station, rein, `rng` als Parameter |
+| `steg.ts` (auch Meer), `bach.ts`, `boot.ts`, `abend.ts` | Ablauf je Station, rein, `rng` als Parameter |
+| `stations.ts` | verteilt Tipps und Zeit an die richtige Station |
+| `swimmers.ts` | frei schwimmende Fische für Ruderboot und Abend |
 | `save.ts` | Stand lesen, prüfen, schreiben; `Storage` kommt als Parameter |
 | `layout.ts` | Lage von Anglern, Stationen, Wasser und Kiste, hoch und quer |
 | `catches.ts` | Fischarten, Überraschungen und ihre Auswahl |
 | `paper.ts`, `figures.ts` | Papierformen mit Schatten und Zwischenspeicher; Angler, Fänge, Hand |
-| `draw-map.ts`, `draw-station.ts` | Wahl und Karte; Steg, Bach und Feier |
+| `draw-map.ts` | Wahl und Karte |
+| `draw-station.ts`, `draw-steg.ts`, `draw-bach.ts`, `draw-boot.ts`, `draw-abend.ts`, `props.ts` | Stationen, Fischkiste und Feier; geteilte Requisiten |
 | `main.ts` | Szene, Ton, Speichern, Haus-Knopf |
 
 Verworfen:
@@ -152,7 +178,10 @@ Drehen des Geräts.
 - `steg.ts`: Tipps beim Warten verzögern den Biss nicht; Fang nur beim Biss; Biss wird nach
   Fehlversuchen länger und nach einem Fang wieder kurz.
 - `bach.ts`: Treffer und Fehltipp, höchstens ein Fisch in der Luft, langsamer nach zwei verpassten.
-- `logic.ts`: Der Bach öffnet nach genau 5 Fängen; Nebel-Stationen bleiben zu; Spieler
+- `boot.ts`: Ein Tipp genügt je Fisch; ohne Tipp kein Fang.
+- `abend.ts`: Fang nur im Licht; die Laterne flieht nicht vor den Fischen.
+- Drill: Tipps während der Gegenwehr verpuffen; der Fisch geht nie verloren.
+- `logic.ts`: Planloses Tippen schafft jede neue Station. Der Bach öffnet nach genau 5 Fängen; Nebel-Stationen bleiben zu; Spieler
   beeinflussen einander nicht; Wiederbesuch ohne Feier.
 - `save.ts`: Hin- und Rückweg, kaputtes JSON, falsche Typen, gesperrter Speicher.
 - `layout.ts`: Hoch- und Querformat, Tippflächen mindestens 64 px und ohne Überlappung.
@@ -161,5 +190,5 @@ Dazu ein Durchlauf im Browser mit Handygröße: Wahl, Steg, Feier, Bach, neu lad
 
 ## Woran wir merken, dass es klappt
 
-Das Kind fängt am Steg ohne Hilfe fünf Fische und will danach zum Bach. Klappt das nicht, wird erst
-der Steg besser und nicht Station drei gebaut.
+Das Kind fängt am Steg ohne Hilfe fünf Fische und will danach zum Bach. Klappt das nicht, wird zuerst
+der Steg besser: Alles Weitere baut darauf auf.

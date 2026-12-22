@@ -69,6 +69,6 @@ Jedes Spiel hängt `mountHomeButton({ href: import.meta.env.BASE_URL })` aus `@w
 - Weiche Schatten (`shadowBlur`) in Bildschirmgröße sind am Handy zu teuer für jeden Frame. Unbewegte
   Bilder einmal in ein eigenes Canvas malen und kopieren. Beispiel: `createBackdrops` in
   `angeln/src/paper.ts`.
-- Neue Station in `angeln`: ein Modul wie `steg.ts` (`start`, `tap`, `tick`), ein Eintrag in `STATIONS`
-  (`save.ts`, dazu neuer Speicher-Schlüssel oder Vorgabewert für alte Stände) und in `Station`
-  (`logic.ts`), das Bild in `draw-station.ts`.
+- Neue Station in `angeln`: ein Modul wie `boot.ts` (`start`, `tap`, `tick`), ein Eintrag in `STATIONS`
+  (`save.ts`; alte Stände ohne sie zählen dort als 0) und in `stations.ts`, das Bild in einer eigenen
+  `draw-*.ts` mit Verweis in `draw-station.ts`, dazu Platz auf der Karte (`layout.ts`, `draw-map.ts`).

@@ -4,9 +4,11 @@ import {
   CAST_TIME,
   CATCH_TIME,
   nibbleCount,
+  RESIST_TIME,
   type StegPhase,
   type StegState,
   startSteg,
+  stegWaits,
   tapSteg,
   tickSteg,
 } from './steg'
@@ -89,5 +91,36 @@ describe('Steg', () => {
   it('ignoriert Tipps bei Feldgröße 0', () => {
     const s = startSteg()
     expect(tapSteg(s, POINT, layout({ width: 0, height: 0 }))).toBe(s)
+  })
+})
+
+describe('große Angel', () => {
+  const hooked = () => tapSteg(until(tapSteg(startSteg(2), POINT, L), 'biss'), POINT, L)
+  const rested = (s: StegState) => tickSteg(s, RESIST_TIME, half, false)
+
+  it('braucht nach dem Biss noch zwei Züge', () => {
+    let s = hooked()
+    expect(s).toMatchObject({ phase: 'drill', tugs: 0, catches: 0 })
+    s = tapSteg(rested(s), POINT, L)
+    expect(s).toMatchObject({ phase: 'drill', tugs: 1, catches: 0 })
+    s = tapSteg(rested(s), POINT, L)
+    expect(s).toMatchObject({ phase: 'fang', catches: 1 })
+  })
+
+  it('lässt Tipps verpuffen, solange der Fisch sich wehrt', () => {
+    const s = hooked()
+    expect(stegWaits(s)).toBe(false)
+    expect(tapSteg(s, POINT, L)).toMatchObject({ phase: 'drill', tugs: 0 })
+    expect(stegWaits(rested(s))).toBe(true)
+  })
+
+  it('verliert den Fisch nie, er zieht nur wieder hinab', () => {
+    const once = tapSteg(rested(hooked()), POINT, L)
+    const slipped = tickSteg(once, once.duration, half, false)
+    expect(slipped).toMatchObject({ phase: 'drill', tugs: 0 })
+    expect(tickSteg(slipped, slipped.duration, half, false)).toMatchObject({
+      phase: 'drill',
+      tugs: 0,
+    })
   })
 })

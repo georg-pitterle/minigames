@@ -1,4 +1,5 @@
 import type { Point } from '@walker/core'
+import type { FishKind } from './catches'
 import { drawAngler, drawCatch, drawFish, drawHint } from './figures'
 import { type Layout, type Rect, roadCurve, roadPoint } from './layout'
 import { currentSave, type GameState, showsHint, UNLOCK_TIME, WIGGLE_TIME } from './logic'
@@ -10,7 +11,9 @@ import {
   type Ctx,
   cloud,
   cut,
+  fill,
   oval,
+  polygon,
   shape,
   sheet,
   stroke,
@@ -18,8 +21,11 @@ import {
   WOOD,
   WOOD_DARK,
 } from './paper'
+import { tapping } from './props'
 import { isDone, isOpen, type PlayerSave, STATIONS } from './save'
 
+/** Ein Fisch je geschaffter Station, passend zu ihr. */
+const TROPHIES: readonly FishKind[] = ['gelb', 'koralle', 'mint', 'leucht', 'thun']
 const HILLS = ['#d9dcae', '#c0d09b', '#a4c08b', '#84ab7a', '#699a72']
 const TREES: readonly [x: number, y: number, size: number, color: string][] = [
   [0.88, 0.86, 1.2, '#3f7a5f'],
@@ -29,10 +35,6 @@ const TREES: readonly [x: number, y: number, size: number, color: string][] = [
   [0.93, 0.58, 1, '#5b9474'],
   [0.08, 0.42, 0.8, '#6c9b7e'],
 ]
-
-export function tapping(clock: number): number {
-  return (1 - Math.cos(clock * 4)) / 2
-}
 
 function paintHills(c: Ctx, l: Layout, withRoad: boolean): void {
   const { width, height } = l.field
@@ -104,23 +106,25 @@ function drawCard(c: Ctx, card: Rect, player: number, save: PlayerSave, clock: n
 
   // Trophäen: ein Fisch je geschaffter Station.
   const trophies = STATIONS.filter((id) => isDone(save, id)).length
+  const gap = Math.min(42, 92 / Math.max(1, trophies)) * scale
   for (let i = 0; i < trophies; i++) {
-    const x = centerX + (i - (trophies - 1) / 2) * 42 * scale
-    at(c, { x, y: card.y + card.height * 0.89 }, { scale: scale * 0.45 }, () =>
-      drawFish(c, i === 0 ? 'gelb' : 'koralle'),
-    )
+    const x = centerX + (i - (trophies - 1) / 2) * gap
+    const kind = TROPHIES[i] ?? 'gelb'
+    at(c, { x, y: card.y + card.height * 0.89 }, { scale: gap / 93 }, () => drawFish(c, kind))
   }
 }
 
 export function drawMap(c: Ctx, l: Layout, state: GameState, clock: number, b: Backdrops): void {
-  b.draw(c, 'karte', (target) => {
+  const save = currentSave(state)
+  const open = STATIONS.filter((id) => isOpen(save, id)).length
+  // Stationen im Nebel fehlen im Bild ganz, sonst blitzten sie zwischen den Wolken hervor.
+  b.draw(c, `karte-${open}`, (target) => {
     paintHills(target, l, true)
-    l.stops.slice(0, STATIONS.length).forEach((stop, i) => {
+    l.stops.slice(0, open).forEach((stop, i) => {
       at(target, stop, { scale: l.stopRadius / 44 }, () => paintBadge(target, i))
     })
   })
 
-  const save = currentSave(state)
   l.stops.forEach((stop, i) => {
     const id = STATIONS[i]
     const open = id !== undefined && isOpen(save, id)
@@ -193,24 +197,53 @@ function paintBadge(c: Ctx, index: number): void {
   cut(c, oval(0, 0, 44), CREAM, 9)
   c.save()
   c.clip(oval(0, 0, 36))
-  c.fillStyle = '#fbe0b5'
+  const night = STATIONS[index] === 'abend'
+  c.fillStyle = night ? '#4a4a78' : '#fbe0b5'
   c.fillRect(-40, -40, 80, 80)
-  const wave = (phase: number) => ({ height: 3, length: 9, phase })
-  cut(c, sheet(80, 60, 4, wave(0)), '#5fb3b6', 4)
-  c.save()
-  c.translate(-60, 0)
-  cut(c, sheet(120, 60, 4, wave(0)), '#5fb3b6', 4)
-  if (index === 1) {
-    at(c, { x: 62, y: -10 }, { scale: 0.5, rotate: -0.5 }, () => drawCatch(c, 'koralle'))
-  }
-  cut(c, sheet(120, 60, 18, wave(2)), '#3f93a3', 4)
-  c.restore()
-  if (index === 0) {
-    cut(c, box(-40, -4, 46, 8, 2), WOOD, 3)
-    cut(c, box(-4, 0, 6, 40, 2), WOOD_DARK, 3)
-  } else {
-    cut(c, oval(-18, 17, 13, 8), '#b9a28a', 3)
-    cut(c, oval(18, 23, 14, 9), '#cdb79c', 3)
+  const water = (y: number, phase: number, color: string) =>
+    cut(
+      c,
+      shape((p) => {
+        p.moveTo(-60, 60)
+        for (let x = -60; x <= 60; x += 3) p.lineTo(x, y + Math.sin(x / 9 + phase) * 3)
+        p.lineTo(60, 60)
+        p.closePath()
+      }),
+      color,
+      4,
+    )
+
+  switch (STATIONS[index]) {
+    case 'steg':
+      water(4, 0, '#5fb3b6')
+      water(18, 2, '#3f93a3')
+      cut(c, box(-40, -4, 46, 8, 2), WOOD, 3)
+      cut(c, box(-4, 0, 6, 40, 2), WOOD_DARK, 3)
+      break
+    case 'bach':
+      water(4, 0, '#5fb3b6')
+      at(c, { x: 2, y: -10 }, { scale: 0.5, rotate: -0.5 }, () => drawCatch(c, 'koralle'))
+      water(18, 2, '#3f93a3')
+      cut(c, oval(-18, 17, 13, 8), '#b9a28a', 3)
+      cut(c, oval(18, 23, 14, 9), '#cdb79c', 3)
+      break
+    case 'ruderboot':
+      water(4, 0, '#5fb3b6')
+      stroke(c, polygon([-6, -14], [16, 16]), WOOD_DARK, 3)
+      cut(c, polygon([-26, -6], [26, -6], [16, 11], [-17, 11]), WOOD, 4)
+      water(12, 2, '#3f93a3')
+      break
+    case 'abend':
+      cut(c, oval(16, -20, 7), '#fbeec2', 3)
+      water(-2, 0, '#34406e')
+      fill(c, oval(-2, 14, 19), 'rgba(255, 217, 122, 0.45)')
+      cut(c, box(-8, 6, 14, 17, 4), '#ffd97a', 3)
+      cut(c, box(-10, 2, 18, 5, 2), WOOD_DARK, 2)
+      break
+    case 'meer':
+      water(-10, 0, '#3a8fb0')
+      at(c, { x: 4, y: 8 }, { scale: 0.75 }, () => drawFish(c, 'thun'))
+      water(24, 2, '#1f5a84')
   }
   c.restore()
 }

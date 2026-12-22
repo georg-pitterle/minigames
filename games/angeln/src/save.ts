@@ -1,6 +1,6 @@
 import { BOX_SIZE, PLAYER_COUNT } from './layout'
 
-export const STATIONS = ['steg', 'bach'] as const
+export const STATIONS = ['steg', 'bach', 'ruderboot', 'abend', 'meer'] as const
 export type StationId = (typeof STATIONS)[number]
 
 export type PlayerSave = {
@@ -13,7 +13,7 @@ export type PlayerSave = {
 export const SAVE_KEY = 'walker:v1:angeln'
 
 export function emptySave(): PlayerSave {
-  return { catches: { steg: 0, bach: 0 }, last: 'steg' }
+  return { catches: { steg: 0, bach: 0, ruderboot: 0, abend: 0, meer: 0 }, last: 'steg' }
 }
 
 export function isDone(save: PlayerSave, station: StationId): boolean {
@@ -34,10 +34,15 @@ const isCount = (value: unknown): value is number =>
 
 function parsePlayer(value: unknown): PlayerSave {
   if (!isRecord(value) || !isRecord(value.catches)) return emptySave()
-  const { steg, bach } = value.catches
   const last = STATIONS.find((id) => id === value.last)
-  if (!isCount(steg) || !isCount(bach) || last === undefined) return emptySave()
-  const save: PlayerSave = { catches: { steg, bach }, last }
+  if (last === undefined) return emptySave()
+  const save: PlayerSave = { ...emptySave(), last }
+  for (const id of STATIONS) {
+    // Fehlt eine Station, stammt der Stand aus der Zeit vor ihr: Er bleibt gültig.
+    const count = value.catches[id] ?? 0
+    if (!isCount(count)) return emptySave()
+    save.catches[id] = count
+  }
   return isOpen(save, last) ? save : { ...save, last: 'steg' }
 }
 

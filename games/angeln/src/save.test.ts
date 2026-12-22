@@ -13,7 +13,11 @@ const blocked = (): Storage => {
   throw new Error('gesperrt')
 }
 const EMPTY = Array.from({ length: 4 }, emptySave)
-const DONE: PlayerSave = { catches: { steg: 5, bach: 2 }, last: 'bach' }
+const catches = (some: Partial<PlayerSave['catches']>): PlayerSave['catches'] => ({
+  ...emptySave().catches,
+  ...some,
+})
+const DONE: PlayerSave = { catches: catches({ steg: 5, bach: 2 }), last: 'bach' }
 
 describe('Speichern', () => {
   it('liest, was es geschrieben hat', () => {
@@ -41,9 +45,17 @@ describe('Speichern', () => {
     ])
   })
 
+  it('behält alte Stände aus der Zeit mit zwei Stationen', () => {
+    const raw = JSON.stringify([{ catches: { steg: 5, bach: 5 }, last: 'bach' }])
+    expect(readSaves(fakeStorage(raw))[0]).toEqual({
+      catches: { steg: 5, bach: 5, ruderboot: 0, abend: 0, meer: 0 },
+      last: 'bach',
+    })
+  })
+
   it('stellt niemanden an eine Station, die noch im Nebel liegt', () => {
     const raw = JSON.stringify([{ catches: { steg: 2, bach: 0 }, last: 'bach' }])
-    expect(readSaves(fakeStorage(raw))[0]).toEqual({ catches: { steg: 2, bach: 0 }, last: 'steg' })
+    expect(readSaves(fakeStorage(raw))[0]).toEqual({ catches: catches({ steg: 2 }), last: 'steg' })
   })
 
   it('übersteht gesperrten Speicher', () => {
@@ -52,7 +64,7 @@ describe('Speichern', () => {
   })
 
   it('öffnet den Bach mit genau fünf Fängen am Steg', () => {
-    const save = (steg: number): PlayerSave => ({ catches: { steg, bach: 0 }, last: 'steg' })
+    const save = (steg: number): PlayerSave => ({ catches: catches({ steg }), last: 'steg' })
     expect(isOpen(save(0), 'steg')).toBe(true)
     expect(isOpen(save(4), 'bach')).toBe(false)
     expect(isOpen(save(5), 'bach')).toBe(true)

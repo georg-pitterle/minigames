@@ -49,6 +49,11 @@ describe.each(Object.entries(FIELDS))('layout %s', (_, field) => {
   it('lässt über und unter der Wasserlinie Platz', () => {
     expect(l.hook.right).toBeGreaterThan(l.hook.left)
     expect(l.hook.y).toBeGreaterThan(l.waterY)
+    for (const pool of [l.lake, l.bay]) {
+      expect(pool.width).toBeGreaterThan(100)
+      expect(pool.height).toBeGreaterThan(60)
+      expect(pool.x + pool.width).toBeLessThan(field.width)
+    }
     expect(l.peak.bottom).toBeLessThan(l.streamY)
   })
 })

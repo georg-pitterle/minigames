@@ -16,6 +16,9 @@ export type Layout = {
   /** Bach: Wasserlinie und der Bereich, in dem die Sprünge ihren höchsten Punkt haben. */
   streamY: number
   peak: { top: number; bottom: number }
+  /** Schwimmbereich der Fische unter dem Ruderboot und neben dem Abend-Steg. */
+  lake: Rect
+  bay: Rect
   slots: Point[]
   slotGap: number
   stops: Point[]
@@ -78,6 +81,13 @@ export function layout(field: Field): Layout {
     },
     streamY: height * 0.68,
     peak: { top: peakTop, bottom: peakTop + height * 0.12 },
+    lake: pool(120 * scale, waterY + 64 * scale, width - 32 * scale, groundY - 26 * scale),
+    bay: pool(
+      deckRight + 26 * scale,
+      waterY + 44 * scale,
+      width - 28 * scale,
+      groundY - 26 * scale,
+    ),
     slots: Array.from({ length: BOX_SIZE }, (_, i) => ({ x: slotStart + i * slotGap, y: 48 })),
     slotGap,
     stops: (landscape ? STOPS_LANDSCAPE : STOPS_PORTRAIT).map((p) => ({
@@ -88,6 +98,13 @@ export function layout(field: Field): Layout {
     cards: cards(field, landscape),
   }
 }
+
+const pool = (left: number, top: number, right: number, bottom: number): Rect => ({
+  x: left,
+  y: top,
+  width: Math.max(0, right - left),
+  height: Math.max(0, bottom - top),
+})
 
 /** Hochkant 2×2, quer vier nebeneinander. Der Haus-Knopf oben links bleibt frei. */
 function cards({ width, height }: Field, landscape: boolean): Rect[] {
@@ -125,6 +142,11 @@ export function stopAt(l: Layout, point: Point): number | null {
     (s) => Math.hypot(point.x - s.x, point.y - s.y) <= l.stopRadius * 1.15,
   )
   return index < 0 ? null : index
+}
+
+/** Trefferradius um einen Fisch, großzügig für kleine Finger. */
+export function catchRadius(l: Layout): number {
+  return Math.max(48, Math.min(l.field.width, l.field.height) * 0.14)
 }
 
 /** Relative Wurfstelle (0 bis 1) zum Tipp. Tipps neben das Wasser treffen dessen nächsten Rand. */
