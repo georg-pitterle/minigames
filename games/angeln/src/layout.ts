@@ -19,6 +19,9 @@ export type Layout = {
   /** Schwimmbereich der Fische unter dem Ruderboot und neben dem Abend-Steg. */
   lake: Rect
   bay: Rect
+  /** Köder-Knöpfe am unteren Rand des Abend-Stegs. */
+  baits: Point[]
+  baitRadius: number
   slots: Point[]
   slotGap: number
   stops: Point[]
@@ -28,6 +31,7 @@ export type Layout = {
 
 export const BOX_SIZE = 5
 export const PLAYER_COUNT = 4
+export const BAIT_COUNT = 3
 
 /** Kleinste Trefferfläche für Kinderfinger, als Radius. */
 const MIN_TOUCH = 34
@@ -65,6 +69,9 @@ export function layout(field: Field): Layout {
   const slotGap = Math.min(58 * scale, slotArea / BOX_SIZE)
   const slotStart = HOME_AREA + (slotArea - slotGap * BOX_SIZE) / 2 + slotGap / 2
 
+  const baitRadius = Math.max(32, 36 * scale)
+  const baitY = height - baitRadius - 8
+
   const peakTop = Math.max(116, height * 0.24)
 
   return {
@@ -86,8 +93,13 @@ export function layout(field: Field): Layout {
       deckRight + 26 * scale,
       waterY + 44 * scale,
       width - 28 * scale,
-      groundY - 26 * scale,
+      Math.min(groundY - 26 * scale, baitY - baitRadius - 8),
     ),
+    baits: Array.from({ length: BAIT_COUNT }, (_, i) => ({
+      x: width / 2 + (i - (BAIT_COUNT - 1) / 2) * (baitRadius * 2 + 16),
+      y: baitY,
+    })),
+    baitRadius,
     slots: Array.from({ length: BOX_SIZE }, (_, i) => ({ x: slotStart + i * slotGap, y: 48 })),
     slotGap,
     stops: (landscape ? STOPS_LANDSCAPE : STOPS_PORTRAIT).map((p) => ({
@@ -140,6 +152,13 @@ export function cardAt(l: Layout, point: Point): number | null {
 export function stopAt(l: Layout, point: Point): number | null {
   const index = l.stops.findIndex(
     (s) => Math.hypot(point.x - s.x, point.y - s.y) <= l.stopRadius * 1.15,
+  )
+  return index < 0 ? null : index
+}
+
+export function baitAt(l: Layout, point: Point): number | null {
+  const index = l.baits.findIndex(
+    (b) => Math.hypot(point.x - b.x, point.y - b.y) <= l.baitRadius * 1.15,
   )
   return index < 0 ? null : index
 }

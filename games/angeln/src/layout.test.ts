@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardAt, castTo, type Field, hookX, layout, roadPoint, stopAt } from './layout'
+import { baitAt, cardAt, castTo, type Field, hookX, layout, roadPoint, stopAt } from './layout'
 
 const FIELDS: Record<string, Field> = {
   hoch: { width: 390, height: 844 },
@@ -38,6 +38,17 @@ describe.each(Object.entries(FIELDS))('layout %s', (_, field) => {
         expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(l.stopRadius * 2.3)
       }
       expect(stopAt(l, a)).toBe(i)
+    }
+  })
+
+  it('hält Köder-Knöpfe groß genug, im Feld und unter dem Schwimmbereich', () => {
+    expect(l.baitRadius * 2).toBeGreaterThanOrEqual(64)
+    for (const [i, b] of l.baits.entries()) {
+      expect(b.x - l.baitRadius).toBeGreaterThanOrEqual(0)
+      expect(b.x + l.baitRadius).toBeLessThanOrEqual(field.width)
+      expect(b.y + l.baitRadius).toBeLessThanOrEqual(field.height)
+      expect(b.y - l.baitRadius).toBeGreaterThanOrEqual(l.bay.y + l.bay.height)
+      expect(baitAt(l, b)).toBe(i)
     }
   })
 
