@@ -46,7 +46,7 @@ class SnakeScene implements Scene {
   #faces: HTMLCanvasElement[] = []
   #faceIndex: number | null = null
   #foodKey = ''
-  #home = mountHomeButton()
+  #home = mountHomeButton({ href: import.meta.env.BASE_URL })
 
   constructor(canvas: HTMLCanvasElement) {
     this.#canvas = canvas

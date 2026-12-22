@@ -30,7 +30,9 @@ größer, prüft `tools/shrink-photos.test.ts`, ob die Fotos dafür noch groß g
 
 ## Haus-Knopf
 
-`mountHomeButton({ holdSeconds? })` hängt einen runden Link zurück zur Spielauswahl an `body`.
+`mountHomeButton({ href, holdSeconds?, onPress? })` hängt einen runden Link zurück zur Spielauswahl
+an `body`. `href` ist Pflicht: Der Core kennt den Basis-Pfad des Builds nicht, die Spiele geben
+`import.meta.env.BASE_URL` weiter.
 Aussehen in `home.css`, die Lage setzt jedes Spiel in seiner `style.css` über `.walker-home` —
 der Core kennt keine Spiel-Layouts. Als eigenes Element erreichen Tipps darauf das Canvas nicht.
 Mit `holdSeconds` navigiert erst langes Halten, ein Ring zeigt den Fortschritt. `onPress` läuft

@@ -85,7 +85,10 @@ class MurmelScene implements Scene {
   #clock = 0
   #audio = createAudio()
   // Im Level führt das Haus zur Levelübersicht, erst aus dem Startbild ins Portal.
-  #home = mountHomeButton({ onPress: () => this.#leaveLevel() })
+  #home = mountHomeButton({
+    href: import.meta.env.BASE_URL,
+    onPress: () => this.#leaveLevel(),
+  })
   #homePressed = false
   #faces: HTMLCanvasElement[] = []
   /** Gesicht-Index je Ziel des aktuellen Levels. */

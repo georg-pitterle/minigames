@@ -41,21 +41,26 @@ export type WebAppManifest = {
  * Das Symbol ist randlos und hält sein Motiv in der Maskable-Sicherheitszone, daher taugt dieselbe
  * Datei für `any` und `maskable`.
  */
-export function renderManifest(): WebAppManifest {
+export function renderManifest(base = '/'): WebAppManifest {
   return {
     name: APP_NAME,
     short_name: APP_NAME,
     lang: 'de',
-    start_url: '/',
-    scope: '/',
+    start_url: base,
+    scope: base,
     display: 'standalone',
     theme_color: THEME_COLOR,
     background_color: BACKGROUND_COLOR,
     icons: [
-      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-      { src: `/${SVG_ICON_FILE}`, sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+      { src: `${base}icons/icon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: `${base}icons/icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' },
+      {
+        src: `${base}icons/icon-512.png`,
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable',
+      },
+      { src: `${base}${SVG_ICON_FILE}`, sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
     ],
   }
 }
@@ -74,16 +79,16 @@ export async function renderIcons(svg: Buffer): Promise<{ fileName: string; sour
 }
 
 /** Tags für den Kopf jeder Seite. Nur Attribute, kein Inline-Code — die CSP des Servers ist strikt. */
-export function headTags(): HtmlTagDescriptor[] {
+export function headTags(base = '/'): HtmlTagDescriptor[] {
   const head = (tag: string, attrs: Record<string, string>): HtmlTagDescriptor => ({
     tag,
     attrs,
     injectTo: 'head',
   })
   return [
-    head('link', { rel: 'manifest', href: `/${MANIFEST_FILE}` }),
-    head('link', { rel: 'icon', type: 'image/svg+xml', href: `/${SVG_ICON_FILE}` }),
-    head('link', { rel: 'apple-touch-icon', href: `/${APPLE_TOUCH_ICON_FILE}` }),
+    head('link', { rel: 'manifest', href: `${base}${MANIFEST_FILE}` }),
+    head('link', { rel: 'icon', type: 'image/svg+xml', href: `${base}${SVG_ICON_FILE}` }),
+    head('link', { rel: 'apple-touch-icon', href: `${base}${APPLE_TOUCH_ICON_FILE}` }),
     head('meta', { name: 'theme-color', content: THEME_COLOR }),
     head('meta', { name: 'apple-mobile-web-app-title', content: APP_NAME }),
   ]
@@ -95,11 +100,11 @@ export function headTags(): HtmlTagDescriptor[] {
  * Dateien mit in den Cache nimmt. Nur im Build — wie der Service Worker, ohne den der Browser
  * ohnehin nicht installiert.
  */
-export function webAppPlugin(root: string): Plugin {
+export function webAppPlugin(root: string, base = '/'): Plugin {
   return {
     name: 'walker-web-app',
     apply: 'build',
-    transformIndexHtml: headTags,
+    transformIndexHtml: () => headTags(base),
     async generateBundle() {
       const svg = await readFile(resolve(root, ICON_SOURCE))
       this.emitFile({ type: 'asset', fileName: SVG_ICON_FILE, source: svg })
@@ -109,7 +114,7 @@ export function webAppPlugin(root: string): Plugin {
       this.emitFile({
         type: 'asset',
         fileName: MANIFEST_FILE,
-        source: `${JSON.stringify(renderManifest(), null, 2)}\n`,
+        source: `${JSON.stringify(renderManifest(base), null, 2)}\n`,
       })
     },
   }

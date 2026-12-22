@@ -45,7 +45,7 @@ class BalloonsScene implements Scene {
   #audio = createAudio()
   #faces: HTMLCanvasElement[] = []
   #notes: Note[] = []
-  #home = mountHomeButton()
+  #home = mountHomeButton({ href: import.meta.env.BASE_URL })
 
   constructor(canvas: HTMLCanvasElement) {
     this.#canvas = canvas

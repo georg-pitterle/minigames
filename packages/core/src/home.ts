@@ -3,8 +3,11 @@ import './home.css'
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
 export type HomeButtonOptions = {
-  /** Ziel des Knopfs. Standard: '/'. */
-  href?: string
+  /**
+   * Ziel des Knopfs: die Spielauswahl. Pflicht, weil der Core den Basis-Pfad des Builds nicht
+   * kennt; Spiele geben `import.meta.env.BASE_URL` weiter.
+   */
+  href: string
   /** Wie lange der Knopf gehalten werden muss. Ohne Angabe genügt ein Tipp. */
   holdSeconds?: number
   /**
@@ -26,8 +29,8 @@ export type HomeButton = {
  *
  * Der Knopf ist ein eigenes Element neben dem Canvas: Tipps darauf erreichen `createInput` nicht.
  */
-export function mountHomeButton(options: HomeButtonOptions = {}): HomeButton {
-  const { href = '/', holdSeconds, onPress } = options
+export function mountHomeButton(options: HomeButtonOptions): HomeButton {
+  const { href, holdSeconds, onPress } = options
 
   const link = document.createElement('a')
   link.className = 'walker-home'

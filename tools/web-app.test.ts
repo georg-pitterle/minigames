@@ -34,6 +34,13 @@ describe('renderManifest', () => {
     expect(png.map((icon) => icon.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']))
     expect(manifest.icons.some((icon) => icon.purpose === 'maskable')).toBe(true)
   })
+
+  it('liegt mit Start, Bereich und Symbolen unter dem Basis-Pfad', () => {
+    const pages = renderManifest('/minigames/')
+    expect(pages.start_url).toBe('/minigames/')
+    expect(pages.scope).toBe('/minigames/')
+    for (const icon of pages.icons) expect(icon.src.startsWith('/minigames/icons/')).toBe(true)
+  })
 })
 
 describe('renderIcons', () => {
@@ -56,6 +63,13 @@ describe('headTags', () => {
         attrs: { rel: 'manifest', href: `/${MANIFEST_FILE}` },
       }),
     )
+  })
+
+  it('verlinkt unter dem Basis-Pfad', () => {
+    for (const tag of headTags('/minigames/')) {
+      const href = tag.attrs?.href
+      if (typeof href === 'string') expect(href.startsWith('/minigames/')).toBe(true)
+    }
   })
 
   it('erzeugt keinen Inline-Code', () => {

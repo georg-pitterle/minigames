@@ -6,12 +6,15 @@ export const CACHE_PREFIX = 'walkergames-'
 
 export type BuiltFile = { fileName: string; content: string | Uint8Array }
 
-/** Jede Datei des Builds als absolute URL, sortiert. Der Service Worker selbst fehlt darin. */
-export function precacheUrls(files: readonly BuiltFile[]): string[] {
+/**
+ * Jede Datei des Builds als absolute URL unter `base`, sortiert. Der Service Worker selbst fehlt
+ * darin. `base` hat Schrägstriche vorn und hinten, siehe `tools/base-path.ts`.
+ */
+export function precacheUrls(files: readonly BuiltFile[], base = '/'): string[] {
   return files
     .map((file) => file.fileName.replaceAll('\\', '/'))
     .filter((fileName) => fileName !== SERVICE_WORKER_FILE)
-    .map((fileName) => `/${fileName}`)
+    .map((fileName) => `${base}${fileName}`)
     .sort()
 }
 
@@ -82,11 +85,11 @@ self.addEventListener('fetch', (event) => {
 }
 
 /**
- * Macht den Build offline-fähig: hängt an jede HTML-Seite ein Skript, das `/sw.js` registriert,
+ * Macht den Build offline-fähig: hängt an jede HTML-Seite ein Skript, das `<base>sw.js` registriert,
  * und schreibt `sw.js` mit Liste und Version aller gebauten Dateien. Nur im Build — der
  * Dev-Server bleibt ohne Cache.
  */
-export function offlineCachePlugin(): Plugin {
+export function offlineCachePlugin(base = '/'): Plugin {
   return {
     name: 'walker-offline-cache',
     apply: 'build',
@@ -112,7 +115,7 @@ export function offlineCachePlugin(): Plugin {
       this.emitFile({
         type: 'asset',
         fileName: SERVICE_WORKER_FILE,
-        source: renderServiceWorker(cacheVersion(files), precacheUrls(files)),
+        source: renderServiceWorker(cacheVersion(files), precacheUrls(files, base)),
       })
     },
   }

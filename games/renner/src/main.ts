@@ -23,7 +23,7 @@ class RennerScene implements Scene {
   #audio = createAudio()
   #scores = createScoreStore()
   #best = 0
-  #home = mountHomeButton()
+  #home = mountHomeButton({ href: import.meta.env.BASE_URL })
 
   constructor(canvas: HTMLCanvasElement) {
     this.#canvas = canvas

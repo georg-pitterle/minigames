@@ -89,7 +89,7 @@ class BreakoutScene implements Scene {
   #orientations: Orientation[] = []
   #mosaic: Mosaic | null = null
   #notes: Note[] = []
-  #home = mountHomeButton()
+  #home = mountHomeButton({ href: import.meta.env.BASE_URL })
 
   constructor(canvas: HTMLCanvasElement) {
     this.#canvas = canvas

@@ -25,6 +25,11 @@ describe('precacheUrls', () => {
       '/index.html',
     ])
   })
+
+  it('setzt den Basis-Pfad vor jede URL', () => {
+    expect(precacheUrls(files, '/minigames/')).toContain('/minigames/games/snake/index.html')
+    expect(precacheUrls(files, '/minigames/')).not.toContain('/minigames/sw.js')
+  })
 })
 
 describe('cacheVersion', () => {
