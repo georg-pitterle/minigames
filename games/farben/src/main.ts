@@ -54,7 +54,7 @@ class FarbenScene implements Scene {
   #clock = 0
   #audio = createAudio()
   #notes: Note[] = []
-  #home = mountHomeButton()
+  #home = mountHomeButton({ href: import.meta.env.BASE_URL })
 
   constructor(canvas: HTMLCanvasElement) {
     this.#canvas = canvas

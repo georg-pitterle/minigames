@@ -26,7 +26,7 @@ if (games.length === 0) {
   for (const [index, game] of games.entries()) {
     const link = document.createElement('a')
     link.className = `tile tile--${index % TILE_COLORS}`
-    link.href = `/games/${game.id}/`
+    link.href = `${import.meta.env.BASE_URL}games/${game.id}/`
 
     const frame = document.createElement('span')
     frame.className = 'tile__frame'

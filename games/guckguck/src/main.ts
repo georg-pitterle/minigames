@@ -131,4 +131,4 @@ const canvas = document.querySelector<HTMLCanvasElement>('#game')
 if (!canvas) throw new Error('#game fehlt im Dokument')
 
 runGame({ canvas, scene: new GuckScene(canvas) })
-mountHomeButton({ holdSeconds: HOME_HOLD_SECONDS })
+mountHomeButton({ href: import.meta.env.BASE_URL, holdSeconds: HOME_HOLD_SECONDS })

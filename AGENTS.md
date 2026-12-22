@@ -18,6 +18,7 @@ Bewusst ohne Spiel-Engine. Klingt eine Aufgabe nach Phaser oder PixiJS: erst fra
 | Typen | `npm run typecheck` |
 | Vor jedem Commit | `npm run verify` |
 | Release nach games.gpit.dedyn.io | `./ship.ps1` (lokal, nicht eingecheckt) |
+| GitHub Pages (`/minigames/`) | Push auf `master`, siehe `.github/workflows/pages.yml` |
 
 `npm run verify` muss grün sein, bevor committet wird.
 
@@ -38,6 +39,9 @@ Bewusst ohne Spiel-Engine. Klingt eine Aufgabe nach Phaser oder PixiJS: erst fra
     `dist/manifest.webmanifest` und rendert `hub/app-icon.svg` per sharp zu `dist/icons/*.png`,
     verlinkt beides in jeder Seite. Steht in `vite.config.ts` vor `offline-cache`, damit die
     Dateien im Cache landen. Nur im Build; prüfen mit `npm run build` und `npm run preview`.
+- Basis-Pfad: Der Build liegt unter `/`, mit `BASE_PATH=/minigames/` darunter (GitHub Pages).
+  `tools/base-path.ts` normalisiert ihn, `vite.config.ts` reicht ihn an Vite, Manifest und
+  Service Worker. Im Browser-Code nie `/` fest verdrahten, sondern `import.meta.env.BASE_URL`.
 - `assets/faces.json` — Gesichts-Ausschnitte aus den Fotos, eingecheckt. Snake, Ballons,
   Guck-guck, Memory und Murmelbahn laden sie über `loadFaces` aus dem Core. Breakout zeigt ganze Fotos und liest die
   Liste nur, um den Ausschnitt auf die Gesichter zu zentrieren.

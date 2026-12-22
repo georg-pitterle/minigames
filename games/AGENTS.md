@@ -42,10 +42,10 @@ Leertaste/Enter und Escape/P. Sie kommen nur von der Tastatur.
 
 ## Zurück zum Portal
 
-Jedes Spiel hängt `mountHomeButton()` aus `@walker/core` ein und setzt die Lage in `style.css`
+Jedes Spiel hängt `mountHomeButton({ href: import.meta.env.BASE_URL })` aus `@walker/core` ein und setzt die Lage in `style.css`
 über `.walker-home`. Wann der Knopf sichtbar ist, entscheidet `main.ts` mit `show()`/`hide()`:
 
-- Tippspiele für Kleinkinder, die immer laufen: `mountHomeButton({ holdSeconds: 1 })`, immer
+- Tippspiele für Kleinkinder, die immer laufen: zusätzlich `holdSeconds: 1`, immer
   sichtbar. Beispiel: `guckguck`.
 - Spiele mit Pause-Bild, Feier oder Spielende: einfacher Tipp, nur dort sichtbar.
   Beispiele: `ballons`, `memory` und `farben` (neben dem ▶), `snake` und `renner` (Game over),
