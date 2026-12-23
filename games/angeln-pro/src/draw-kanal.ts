@@ -189,7 +189,7 @@ function scene(view: View, state: Kanal): void {
 }
 
 /** Ende der Skala: So viel hält kein Seil. */
-const SCALE_KG = 90
+const SCALE_KG = 80
 
 export const kanalArt: RoundArt<Kanal> = {
   idle,
