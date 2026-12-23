@@ -1,6 +1,9 @@
+import { type Order, TOLERANCE } from './geysir'
 import type { Breeze, Conditions, HafenBait, Moon } from './hafen'
-import type { LevelId, Loss } from './level'
-import type { Fish, Species } from './species'
+import type { Loss } from './level'
+import type { LevelId } from './levels'
+import type { NewsKey } from './round'
+import { type Fish, lengthOf, type Species } from './species'
 
 type LevelText = {
   name: string
@@ -60,6 +63,56 @@ export const LEVEL_TEXTS: Record<LevelId, LevelText> = {
       'In der Flucht: Finger weg.',
     ],
   },
+  eisloch: {
+    name: 'Eisloch',
+    goal: '2 Saiblinge',
+    teaser: 'Minus 14 Grad. Die Fische haben es wärmer als du.',
+    rules: [
+      'Tippen bohrt ein Loch. Das Lot verrät, wie viele Meter der Saibling weg ist, aber nicht wohin.',
+      'Mehrere Messungen kombinieren und direkt über ihm bohren.',
+      'Nie in den rissigen Rand eines Lochs bohren. Eis ist nachtragend.',
+    ],
+  },
+  kanal: {
+    name: 'Stadtkanal',
+    goal: '275 kg Schrott',
+    teaser: 'Magnetangeln. Hier beißt nur der Rost.',
+    rules: [
+      'Magnet auswerfen, dann tippen, wohin er schleift. Er nimmt alles mit, was auf dem Weg liegt.',
+      'Das Seil hält 70 kg. Vielleicht etwas mehr. Vielleicht.',
+      'Rechtzeitig hochziehen. Fünf Seile, dann ist Schluss.',
+    ],
+  },
+  kirtag: {
+    name: 'Kirtag',
+    goal: '3 Hauptpreise',
+    teaser: 'Entenangeln. Der Budenbesitzer ist sehr freundlich.',
+    rules: [
+      'Eine Ente trägt den Stern. Merk sie dir.',
+      'Dann wird gemischt. Nicht blinzeln.',
+      'Die richtige Ente angeln. Jeder Treffer macht ihn nervöser und das Becken schneller.',
+    ],
+  },
+  baer: {
+    name: 'Bärenfluss',
+    goal: '20 Lachse',
+    teaser: 'Der Fluss gehört dem Bären. Du bist nur geduldet.',
+    rules: [
+      'Springende Lachse antippen, der Kescher holt sie aus der Luft.',
+      'Rote laichen und bleiben im Fluss. Wer einen erwischt, wirft zwei Silberne hinterher.',
+      'Den Bären füttern, bevor er sich selbst bedient. Er bedient sich großzügig.',
+    ],
+  },
+  geysir: {
+    name: 'Geysir',
+    goal: '3 Gäste bekochen',
+    teaser: 'Fangen, garen, servieren. Alles an einer Angel.',
+    rules: [
+      'Tippen taucht die Forelle in die heiße Quelle, noch ein Tipp holt sie heraus.',
+      'Draußen gart sie innen weiter. Nach drei Sekunden an der Luft wird serviert.',
+      'Grollt es, sofort raus damit. Sonst fliegt sie.',
+    ],
+  },
 }
 
 export const LOSS_TEXTS: Record<Loss, readonly [title: string, hint: string]> = {
@@ -86,6 +139,55 @@ export const FAIL_LINES: Record<LevelId, string> = {
   schilfsee: 'Der Hecht steht wieder im Schilf und erzählt es allen.',
   hafen: 'Die Zander schlafen. Du solltest auch.',
   sturm: 'Der Marlin ist jetzt größer. In deiner Erzählung.',
+  eisloch: 'Der See hat jetzt mehr Löcher als deine Ausrede.',
+  kanal: 'Die Stadt dankt für das versenkte Seil.',
+  kirtag: 'Zu Hause wartet ein Plastikkamm auf dich. Ein ganzer Satz sogar.',
+  baer: 'Der Bär ist satt. Wenigstens einer.',
+  geysir: 'Die Gäste bestellen Pizza.',
+}
+
+export const OVER_TITLES: Record<LevelId, string> = {
+  bergsee: 'Keine Würfe mehr',
+  wildbach: 'Keine Würfe mehr',
+  schilfsee: 'Keine Würfe mehr',
+  hafen: 'Keine Würfe mehr',
+  sturm: 'Keine Würfe mehr',
+  eisloch: 'Bohrer stumpf',
+  kanal: 'Kein Seil mehr',
+  kirtag: 'Kleingeld weg',
+  baer: 'Der Lachszug ist vorbei',
+  geysir: 'Fische aus',
+}
+
+export const NEWS: Record<NewsKey, string> = {
+  'neues eis': 'Einer noch. Neuer Fisch, frisches Eis.',
+  'zu frueh': 'Zu früh. Er ist weg, das Eis auch.',
+  verpasst: 'Zu spät. Neuer Fisch, neues Eis.',
+  'eis bricht': 'Eingebrochen! Kostet zwei Bohrungen.',
+  'seil riss': 'Seil gerissen. Ladung weg.',
+  'nichts dran': 'Nichts dran. Sehr sauberes Seil.',
+  geborgen: 'Geborgen',
+  trostpreis: 'Trostpreis: ein Kamm.',
+  hauptpreis: 'Hauptpreis!',
+  laicher: 'Ein Laicher! Zwei Silberne zurück.',
+  'baer nimmt': 'Der Bär bedient sich.',
+  'baer satt': 'Er nickt dir zu.',
+  'baer hungrig': 'Der Bär schaut auf deinen Korb.',
+  'korb leer': 'Der Korb ist leer. Er merkt es.',
+  roh: 'Innen roh. Der Gast hustet höflich.',
+  verkocht: 'Verkocht. Es wird Suppe.',
+  serviert: 'Auf den Punkt.',
+  ausbruch: 'Und da fliegt sie.',
+}
+
+export const ORDER_TEXTS: Record<Order['id'], readonly [title: string, note: string]> = {
+  glasig: ['Glasig, bitte', 'Gast 1 hat einen Kochkurs besucht'],
+  durch: ['Durch, aber saftig', 'Gast 2 fotografiert alles'],
+  schwiegermutter: ['Richtig durch', 'Die Schwiegermutter'],
+}
+
+export function degreesText({ degrees }: Order): string {
+  return `${degrees - TOLERANCE} bis ${degrees + TOLERANCE} °C`
 }
 
 type FishText = { name: string; note: string }
@@ -105,6 +207,26 @@ export const FISH_TEXTS: Record<Species, FishText> = {
   stiefel: {
     name: 'Gummistiefel',
     note: 'Größe 43, links. Kämpfte tapfer und zählt trotzdem nicht.',
+  },
+  saibling: {
+    name: 'Seesaibling',
+    note: 'Lebt bei vier Grad und findet dich trotzdem frostig.',
+  },
+  schrott: {
+    name: 'Altmetall',
+    note: 'Ein Scooter war dabei. Die Miete läuft noch.',
+  },
+  ente: {
+    name: 'Goldene Ente',
+    note: 'Marktwert 40 Cent. Emotional unbezahlbar.',
+  },
+  lachs: {
+    name: 'Wildlachs',
+    note: 'Schwamm 1200 Kilometer flussauf. Fast hätte es geklappt.',
+  },
+  cutthroat: {
+    name: 'Cutthroat-Forelle',
+    note: 'So wurde am Yellowstone Lake wirklich gekocht. Heute ist es verboten, zum Glück für sie.',
   },
 }
 
@@ -126,13 +248,40 @@ export function conditionsText({ moon, breeze, water }: Conditions): string {
 }
 
 export function weightText({ species, weight }: Pick<Fish, 'species' | 'weight'>): string {
+  const digits = species === 'marlin' || species === 'schrott' ? 0 : 2
   return `${weight.toLocaleString('de-DE', {
-    minimumFractionDigits: species === 'marlin' ? 0 : 2,
-    maximumFractionDigits: species === 'marlin' ? 0 : 2,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
   })} kg`
 }
 
 export function timeText(seconds: number): string {
   const whole = Math.round(seconds)
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
+}
+
+const euro = (value: number) =>
+  value.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })
+
+type Fact = readonly [value: string, label: string]
+
+/** Die drei Angaben auf der Fangkarte. */
+export function factsOf(fish: Fish, seconds: number, extra: number): readonly [Fact, Fact, Fact] {
+  const weight: Fact = [weightText(fish), 'GEWICHT']
+  const length: Fact = [`${lengthOf(fish)} cm`, 'LÄNGE']
+  switch (fish.species) {
+    case 'saibling':
+      return [weight, length, [String(extra), 'LÖCHER']]
+    case 'schrott':
+      // Magnetangeln ohne Genehmigung. Es rechnet sich knapp nicht.
+      return [weight, [euro(fish.weight * 0.18), 'WERT'], [euro(50), 'STRAFE']]
+    case 'ente':
+      return [weight, ['9 cm', 'LÄNGE'], [euro(extra), 'EINSATZ']]
+    case 'lachs':
+      return [weight, length, [String(extra), 'VERFÜTTERT']]
+    case 'cutthroat':
+      return [weight, length, [`${extra} °C`, 'KERN']]
+    default:
+      return [weight, length, [seconds > 0 ? timeText(seconds) : 'keiner', 'DRILL']]
+  }
 }

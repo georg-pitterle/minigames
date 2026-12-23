@@ -1,8 +1,14 @@
-import { type Ctx, createCanvas, ellipse, shape, vertical } from './paint'
+import { drawJunk, drawMagnet } from './junk'
+import { type Ctx, ellipse, shape, vertical } from './paint'
 import type { Species } from './species'
+import { createSprites } from './sprites'
 
 /** Alle Fische schauen nach rechts und sind um den Nullpunkt rund 290 breit. */
-export const FISH_BOX = { w: 340, h: 220 }
+const FISH_BOX = { w: 340, h: 220 }
+
+/** Alles, was es als Bild gibt: jede Art und dazu der rote Lachs in der Laichzeit. */
+export type FishSprite = Species | 'laicher'
+type Scaly = Exclude<FishSprite, 'stiefel' | 'schrott' | 'ente'>
 
 type Knot = readonly [x: number, y: number]
 type Fin = { knots: readonly Knot[]; from: string; to: string; rays: Knot; spots?: string }
@@ -83,7 +89,7 @@ const tail = (x: number, reach: number, from: string, to: string): Fin => ({
   rays: [x + 14, 0],
 })
 
-const LOOKS: Record<Exclude<Species, 'stiefel'>, Look> = {
+const FAMILIAR: Record<'forelle' | 'aesche' | 'hecht' | 'zander' | 'marlin', Look> = {
   forelle: {
     back: [
       [138, 3],
@@ -600,6 +606,113 @@ const LOOKS: Record<Exclude<Species, 'stiefel'>, Look> = {
   },
 }
 
+const recolor = (look: Look, from: string, to: string, tailTo = to): Fin[] =>
+  look.fins.map((fin, i) => {
+    const { spots: _, ...plain } = fin
+    return { ...plain, from, to: i === 0 ? tailTo : to }
+  })
+
+const { forelle } = FAMILIAR
+
+/** Die Verwandten der Forelle: gleicher Bau, andere Farben und Muster. */
+const LOOKS: Record<Scaly, Look> = {
+  ...FAMILIAR,
+  saibling: {
+    ...forelle,
+    colors: [
+      [0, '#1f3436'],
+      [0.25, '#3f5a50'],
+      [0.45, '#8a7a4c'],
+      [0.6, '#d9763a'],
+      [0.85, '#e2502a'],
+      [1, '#f08a5a'],
+    ],
+    // Weiße Kanten an roten Flossen hat nur der Saibling.
+    fins: recolor(forelle, '#c4452a', '#fbeee2', '#3b4a44'),
+    eye: [110, -9, 6.4, '#e6cf86'],
+    pattern: (c, rand) => {
+      dots(c, rand, 70, '#f0dca6', [-104, 78, -32, 12], [1.2, 2.7], 0.9)
+    },
+  },
+  lachs: {
+    ...forelle,
+    colors: [
+      [0, '#27414f'],
+      [0.22, '#56788a'],
+      [0.42, '#b4c6cd'],
+      [0.62, '#e6edee'],
+      [1, '#ffffff'],
+    ],
+    fins: recolor(forelle, '#4c6270', '#a9bac2', '#6f8794'),
+    eye: [112, -7, 5.4, '#d8d9c6'],
+    pattern: (c, rand) => {
+      dots(c, rand, 44, '#18262e', [-90, 116, -36, -8], [1, 2.3])
+      c.globalAlpha = 0.4
+      c.fillStyle = '#ffffff'
+      c.fillRect(-110, -1, 220, 3)
+    },
+  },
+  laicher: {
+    ...forelle,
+    back: [
+      [142, 10],
+      [130, -12],
+      [98, -34],
+      [46, -58],
+      [-6, -46],
+      [-70, -22],
+      [-108, -11],
+    ],
+    colors: [
+      [0, '#8c1f1c'],
+      [0.4, '#c93a2a'],
+      [0.75, '#d9563a'],
+      [1, '#e9a07a'],
+    ],
+    fins: recolor(forelle, '#7a1f1c', '#c2503a', '#8a2a22'),
+    eye: [112, -8, 5.6, '#e8d47a'],
+    mouth: [
+      [144, 14],
+      [126, 4],
+      [104, 13],
+    ],
+    pattern: (c) => {
+      c.fillStyle = vertical(c, -34, 34, [0, '#39502f'], [1, '#7f8f58'])
+      ellipse(c, 126, 0, 44, 46)
+      c.fill()
+    },
+  },
+  cutthroat: {
+    ...forelle,
+    colors: [
+      [0, '#6b5a2a'],
+      [0.3, '#b08a3c'],
+      [0.6, '#dcb867'],
+      [1, '#f3e2b0'],
+    ],
+    fins: recolor(forelle, '#8f6a34', '#cf9a58'),
+    pattern: (c, rand) => {
+      for (let i = 0; i < 150; i += 1) {
+        // Zum Schwanz hin dichter gepunktet.
+        const x = -108 + rand() ** 1.8 * 210
+        const r = 1 + rand() * 1.3
+        c.globalAlpha = 0.6 + rand() * 0.35
+        c.fillStyle = '#2a2013'
+        ellipse(c, x, -34 + rand() * 48, r, r)
+        c.fill()
+      }
+      // Der rote Strich an der Kehle gibt ihr den Namen.
+      c.globalAlpha = 0.9
+      c.strokeStyle = '#d8391f'
+      c.lineWidth = 6
+      c.beginPath()
+      c.moveTo(128, 17)
+      c.quadraticCurveTo(108, 26, 84, 25)
+      c.stroke()
+    },
+  },
+}
+
 function drawFin(c: Ctx, fin: Fin, rand: () => number): void {
   const path = shape((p) => {
     const start = fin.knots[0] ?? [0, 0]
@@ -635,7 +748,7 @@ function drawFin(c: Ctx, fin: Fin, rand: () => number): void {
   c.restore()
 }
 
-function paintFish(c: Ctx, species: Exclude<Species, 'stiefel'>): void {
+function paintFish(c: Ctx, species: Scaly): void {
   let s = 4711
   const rand = () => {
     s = (s * 16807) % 2147483647
@@ -767,47 +880,104 @@ function paintBoot(c: Ctx): void {
   c.fill()
 }
 
-const SPRITE_SCALE = 2
-const sprites = new Map<Species, HTMLCanvasElement>()
-const silhouettes = new Map<string, HTMLCanvasElement>()
-
-function spriteOf(species: Species): HTMLCanvasElement {
-  const known = sprites.get(species)
-  if (known) return known
-  const w = FISH_BOX.w * SPRITE_SCALE
-  const h = FISH_BOX.h * SPRITE_SCALE
-  const { canvas, c } = createCanvas(w, h)
-  c.setTransform(SPRITE_SCALE, 0, 0, SPRITE_SCALE, w / 2, h / 2)
-  if (species === 'stiefel') paintBoot(c)
-  else paintFish(c, species)
-  sprites.set(species, canvas)
-  return canvas
+function paintDuck(c: Ctx): void {
+  const gold = (y0: number, y1: number) =>
+    vertical(c, y0, y1, [0, '#ffe98a'], [0.45, '#f7bf2c'], [1, '#b8701a'])
+  c.fillStyle = gold(-20, 74)
+  c.beginPath()
+  c.moveTo(-104, -14)
+  c.bezierCurveTo(-88, 6, -60, 2, -30, -4)
+  c.bezierCurveTo(0, -10, 40, -14, 66, 4)
+  c.bezierCurveTo(92, 26, 70, 72, 10, 74)
+  c.lineTo(-30, 74)
+  c.bezierCurveTo(-84, 70, -108, 26, -104, -14)
+  c.fill()
+  c.fillStyle = gold(-94, 10)
+  ellipse(c, 38, -40, 44, 44)
+  c.fill()
+  c.fillStyle = vertical(c, -44, -16, [0, '#ff9a3c'], [1, '#c9501c'])
+  c.beginPath()
+  c.moveTo(74, -48)
+  c.bezierCurveTo(98, -46, 116, -38, 118, -32)
+  c.bezierCurveTo(106, -22, 88, -18, 72, -24)
+  c.fill()
+  c.strokeStyle = 'rgba(80,30,10,0.55)'
+  c.lineWidth = 2
+  c.beginPath()
+  c.moveTo(78, -33)
+  c.quadraticCurveTo(98, -30, 116, -32)
+  c.stroke()
+  // Flügel und Glanz.
+  c.strokeStyle = 'rgba(150,84,14,0.55)'
+  c.lineWidth = 4
+  c.beginPath()
+  c.moveTo(-58, 20)
+  c.bezierCurveTo(-40, 52, 8, 50, 20, 18)
+  c.stroke()
+  c.fillStyle = 'rgba(255,255,255,0.65)'
+  ellipse(c, 22, -62, 15, 8, -0.6)
+  c.fill()
+  ellipse(c, -36, 12, 24, 5, 0.05)
+  c.fill()
+  for (const [color, dx, dy, r] of [
+    ['#1a1208', 0, 0, 7.5],
+    ['#ffffff', 2.4, -2.6, 2.5],
+  ] as const) {
+    c.fillStyle = color
+    ellipse(c, 56 + dx, -50 + dy, r, r)
+    c.fill()
+  }
 }
 
-function silhouetteOf(species: Species, color: string): HTMLCanvasElement {
-  const key = `${species}|${color}`
-  const known = silhouettes.get(key)
-  if (known) return known
-  const sprite = spriteOf(species)
-  const { canvas, c } = createCanvas(sprite.width, sprite.height)
-  c.drawImage(sprite, 0, 0)
-  c.globalCompositeOperation = 'source-in'
-  c.fillStyle = color
-  c.fillRect(0, 0, canvas.width, canvas.height)
-  silhouettes.set(key, canvas)
-  return canvas
+/** Ein guter Zug: Rad, Scooter und Topf an einem Magneten. */
+function paintScrap(c: Ctx): void {
+  for (const [kind, x, y, scale, angle] of [
+    ['wagen', -58, 26, 1.25, -0.3],
+    ['rad', 62, 24, 1.3, 0.35],
+    ['scooter', 6, 36, 1.35, -0.12],
+    ['topf', -22, 62, 0.8, 0.5],
+  ] as const) {
+    c.save()
+    c.translate(x, y)
+    c.rotate(angle)
+    drawJunk(c, kind, scale)
+    c.restore()
+  }
+  c.strokeStyle = '#c9b98a'
+  c.lineWidth = 4
+  c.beginPath()
+  c.moveTo(0, -110)
+  c.lineTo(0, -48)
+  c.stroke()
+  c.save()
+  c.translate(0, -24)
+  drawMagnet(c, 1.9)
+  c.restore()
 }
 
-/** Jeder Fisch wird einmal gemalt und danach nur kopiert. Mit `shadow` nur als Umriss in der Farbe. */
-export function drawFish(c: Ctx, species: Species, length: number, shadow?: string): void {
-  const image = shadow === undefined ? spriteOf(species) : silhouetteOf(species, shadow)
-  const w = (FISH_BOX.w * length) / 290
-  const h = (FISH_BOX.h * length) / 290
-  c.drawImage(image, -w / 2, -h / 2, w, h)
+const drawSprite = createSprites<FishSprite>(FISH_BOX, (c, key) => {
+  if (key === 'stiefel') paintBoot(c)
+  else if (key === 'schrott') paintScrap(c)
+  else if (key === 'ente') paintDuck(c)
+  else paintFish(c, key)
+})
+
+/** `length` ist die Länge im Bild. Mit `shadow` nur als Umriss in der Farbe. */
+export function drawFish(c: Ctx, sprite: FishSprite, length: number, shadow?: string): void {
+  drawSprite(c, sprite, length / 290, shadow)
+}
+
+const HOOK_AT: Record<Exclude<FishSprite, Scaly>, readonly [number, number]> = {
+  stiefel: [-19, -86],
+  schrott: [0, -110],
+  ente: [38, -84],
 }
 
 /** Maul im selben Maßstab wie `drawFish`, dort sitzt der Haken. */
-export function mouthOf(species: Species, length: number): { x: number; y: number } {
-  const [x, y] = species === 'stiefel' ? [-19, -86] : LOOKS[species].mouth[0]
+export function mouthOf(sprite: FishSprite, length: number): { x: number; y: number } {
+  const [x, y] =
+    sprite === 'stiefel' || sprite === 'schrott' || sprite === 'ente'
+      ? HOOK_AT[sprite]
+      : LOOKS[sprite].mouth[0]
   return { x: (x * length) / 290, y: (y * length) / 290 }
 }

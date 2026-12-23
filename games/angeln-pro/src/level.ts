@@ -9,8 +9,9 @@ import { type Sturm, sturm } from './sturm'
 import type { Hooked, Miss, Press, Spot, Water, WaterEvent } from './water'
 import { type Wildbach, wildbach } from './wildbach'
 
-export const LEVELS = ['bergsee', 'wildbach', 'schilfsee', 'hafen', 'sturm'] as const
-export type LevelId = (typeof LEVELS)[number]
+/** Gewässer mit dem Ablauf Wurf, Biss, Drill. Alle Level samt Runden stehen in `levels.ts`. */
+export const WATERS = ['bergsee', 'wildbach', 'schilfsee', 'hafen', 'sturm'] as const
+export type WaterId = (typeof WATERS)[number]
 
 export type LevelWater =
   | { id: 'bergsee'; state: Bergsee }
@@ -33,6 +34,7 @@ export type Phase =
   | { name: 'fang'; fish: Fish; seconds: number }
 
 export type LevelState = {
+  kind: 'wasser'
   water: LevelWater
   phase: Phase
   casts: number
@@ -43,7 +45,7 @@ export type LevelState = {
 
 export type Goal = { species: Species; count: number; minWeight: number; casts: number }
 
-export const GOALS: Record<LevelId, Goal> = {
+export const GOALS: Record<WaterId, Goal> = {
   bergsee: { species: 'forelle', count: 1, minWeight: 1.2, casts: 6 },
   wildbach: { species: 'aesche', count: 3, minWeight: 0, casts: 8 },
   schilfsee: { species: 'hecht', count: 1, minWeight: 6, casts: 4 },
@@ -55,8 +57,9 @@ export const FLIGHT_SECONDS = 0.8
 export const SCOOP_SECONDS = 1
 export const LOSS_SECONDS = 2.4
 
-export function startLevel(id: LevelId, rng: Rng): LevelState {
+export function startLevel(id: WaterId, rng: Rng): LevelState {
   return {
+    kind: 'wasser',
     water: startWater(id, rng),
     phase: { name: 'zielen' },
     casts: GOALS[id].casts,
@@ -65,7 +68,7 @@ export function startLevel(id: LevelId, rng: Rng): LevelState {
   }
 }
 
-function startWater(id: LevelId, rng: Rng): LevelWater {
+function startWater(id: WaterId, rng: Rng): LevelWater {
   switch (id) {
     case 'bergsee':
       return { id, state: bergsee.start(rng) }

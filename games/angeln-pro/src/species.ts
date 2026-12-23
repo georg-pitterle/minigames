@@ -1,6 +1,18 @@
 import { between, type Rng } from './random'
 
-export const SPECIES = ['forelle', 'aesche', 'hecht', 'zander', 'marlin', 'stiefel'] as const
+export const SPECIES = [
+  'forelle',
+  'aesche',
+  'hecht',
+  'zander',
+  'marlin',
+  'stiefel',
+  'saibling',
+  'schrott',
+  'ente',
+  'lachs',
+  'cutthroat',
+] as const
 export type Species = (typeof SPECIES)[number]
 
 export type Fish = { species: Species /** Kilogramm */; weight: number }
@@ -13,6 +25,12 @@ const LENGTH_FACTOR: Record<Species, number> = {
   zander: 48,
   marlin: 47,
   stiefel: 31,
+  saibling: 45,
+  // Drei Dinge ohne Schuppen; ihre Länge zeigt keine Karte.
+  schrott: 30,
+  ente: 20,
+  lachs: 46,
+  cutthroat: 45,
 }
 
 export function lengthOf({ species, weight }: Fish): number {

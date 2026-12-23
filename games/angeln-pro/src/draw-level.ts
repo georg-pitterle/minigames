@@ -2,40 +2,33 @@ import type { Point } from '@walker/core'
 import { drawAngler, type Pose } from './angler'
 import { type Bergsee, powerOf, RISE_SHOWN, yOfPower } from './bergsee'
 import { floatDepth } from './bite'
+import { drawRoundIdle } from './draw-round'
+import { cord, drawFloat, LENGTHS, mix, SHADOW, splash, type View } from './draw-tools'
 import { type Drill, swell } from './drill'
 import { drawFish, mouthOf } from './fish'
 import { type Frame, toScene } from './layout'
-import { FLIGHT_SECONDS, type LevelId, type LevelState, SCOOP_SECONDS } from './level'
-import { type Ctx, drawLayer, ellipse, glow, rings, shape, smooth, vertical } from './paint'
+import { FLIGHT_SECONDS, type LevelState, SCOOP_SECONDS, type WaterId } from './level'
+import type { LevelId } from './levels'
+import { drawLayer, ellipse, glow, rings, shape, smooth, vertical } from './paint'
+import { isRound } from './rounds'
 import { lighthouse } from './scene-hafen'
 import { WAVES } from './scene-sturm'
 import { bankAt } from './scene-wildbach'
 import { bubbling, reedEdge, type Schilfsee } from './schilfsee'
 import type { Species } from './species'
-import type { Stage } from './stage'
 import type { Spot } from './water'
 import { CAST_LINE, current, halfWidth, MAX_MENDS, place, type Wildbach } from './wildbach'
 
-export type View = { c: Ctx; frame: Frame; stage: Stage; id: LevelId; clock: number }
-
-/** Sichtbare Größe im Wasser, unabhängig vom genauen Gewicht. */
-const LENGTHS: Record<Species, number> = {
-  forelle: 74,
-  aesche: 62,
-  hecht: 118,
-  zander: 96,
-  marlin: 190,
-  stiefel: 58,
-}
-
-/** Fische unter Wasser sind nur Schatten. */
-const SHADOW = '#0a1a22'
-
-const mix = (a: number, b: number, t: number) => a + (b - a) * t
+/** Beim Angeln steht fest, dass es eines der Gewässer mit Wurf ist. */
+type WaterView = View & { id: WaterId }
 
 /** Hintergrund samt allem, was sich auch ohne Angler bewegt. */
 export function drawBackdrop(view: View): void {
   const { c, stage, id, clock } = view
+  if (isRound(id)) {
+    drawRoundIdle(view, id)
+    return
+  }
   drawLayer(c, stage.back)
   if (id === 'sturm') {
     flash(view)
@@ -52,8 +45,10 @@ export function drawBackdrop(view: View): void {
 
 const idleSwell = (clock: number) => Math.sin((clock / 5) * Math.PI * 2) * 0.6
 
-export function drawLevel(view: View, level: LevelState): void {
-  const { c, id, stage, clock, frame } = view
+export function drawLevel(anyView: View, level: LevelState): void {
+  const id = level.water.id
+  const view: WaterView = { ...anyView, id }
+  const { c, stage, clock, frame } = view
   const { phase, water } = level
   const drill = phase.name === 'drill' ? phase.drill : null
   const sea = drill ? swell(drill) : idleSwell(clock)
@@ -94,7 +89,7 @@ export function drawLevel(view: View, level: LevelState): void {
   }
 }
 
-const SCALES: Record<LevelId, number> = {
+const SCALES: Record<WaterId, number> = {
   bergsee: 1.12,
   wildbach: 0.96,
   schilfsee: 1.1,
@@ -102,7 +97,7 @@ const SCALES: Record<LevelId, number> = {
   sturm: 0.66,
 }
 
-function standAt(f: Frame, id: LevelId, sea: number, clock: number): Point {
+function standAt(f: Frame, id: WaterId, sea: number, clock: number): Point {
   const x = f.cx - 100
   switch (id) {
     case 'bergsee':
@@ -119,7 +114,7 @@ function standAt(f: Frame, id: LevelId, sea: number, clock: number): Point {
 }
 
 /** Wohin die Schnur zeigt: Köder, Schwimmer oder das Maul des Fischs. */
-function lineEnd(view: View, level: LevelState, sea: number): Point | null {
+function lineEnd(view: WaterView, level: LevelState, sea: number): Point | null {
   const { frame } = view
   const { phase, water } = level
   switch (phase.name) {
@@ -144,7 +139,7 @@ function lineEnd(view: View, level: LevelState, sea: number): Point | null {
   }
 }
 
-function fighterAt({ frame, id }: View, drill: Drill, from: Spot, sea: number): Point {
+function fighterAt({ frame, id }: WaterView, drill: Drill, from: Spot, sea: number): Point {
   const far = Math.min(1.25, drill.distance / drill.tuning.start)
   if (id === 'sturm') {
     const at = toScene(frame, { x: 0.12 + drill.side * 0.28 + far * 0.18, y: 0 })
@@ -157,7 +152,7 @@ function fighterAt({ frame, id }: View, drill: Drill, from: Spot, sea: number): 
   return toScene(frame, { x, y: Math.max(0.05, y) })
 }
 
-function poseOf({ clock, id, frame }: View, level: LevelState, line: Point | null): Pose {
+function poseOf({ clock, id, frame }: WaterView, level: LevelState, line: Point | null): Pose {
   const { phase, water } = level
   const breath = Math.sin(clock * 1.7) * 0.7
   const still = { x: frame.W * 2, y: frame.H * 3 }
@@ -209,16 +204,7 @@ function poseOf({ clock, id, frame }: View, level: LevelState, line: Point | nul
   }
 }
 
-function cord(c: Ctx, from: Point, to: Point, sag: number, alpha = 0.75): void {
-  c.strokeStyle = `rgba(255,255,255,${alpha})`
-  c.lineWidth = 0.9
-  c.beginPath()
-  c.moveTo(from.x, from.y)
-  c.quadraticCurveTo((from.x + to.x) / 2, (from.y + to.y) / 2 + sag, to.x, to.y)
-  c.stroke()
-}
-
-function drawLine(view: View, level: LevelState, tip: Point, line: Point | null): void {
+function drawLine(view: WaterView, level: LevelState, tip: Point, line: Point | null): void {
   const { c, id, clock } = view
   const { phase } = level
   if (phase.name === 'flug' && line) {
@@ -256,7 +242,7 @@ function drawLine(view: View, level: LevelState, tip: Point, line: Point | null)
     const depth = phase.name === 'biss' ? floatDepth(phase.bite) : 0
     const bob = Math.sin(clock * 2.4) * 0.8
     cord(c, tip, { x: line.x, y: line.y - 12 + depth * 10 }, 22 * (1 - depth))
-    drawFloat(view, { x: line.x, y: line.y + bob }, depth)
+    drawFloat(c, { x: line.x, y: line.y + bob }, depth, id === 'hafen')
     if (phase.name === 'biss' && phase.bite.time >= phase.bite.at) {
       const t = (phase.bite.time - phase.bite.at) * 2.2
       rings(c, line, [14 + t * 26, 26 + t * 34], '255,255,255', Math.max(0, 1.2 - t * 0.6))
@@ -270,32 +256,12 @@ function drawLine(view: View, level: LevelState, tip: Point, line: Point | null)
   }
 }
 
-function drawFloat({ c, id }: View, at: Point, depth: number): void {
-  const s = 1.1
-  if (id === 'hafen') glow(c, at.x, at.y - 9, 34 * (1 - depth * 0.7), '120,255,170', 0.8)
-  rings(c, at, [9, 18], '255,255,255', 0.7)
-  const show = 16 * (1 - depth) * s
-  if (show < 1) return
-  c.save()
-  c.beginPath()
-  c.rect(at.x - 10, at.y - 40, 20, 40)
-  c.clip()
-  const top = at.y - show
-  c.fillStyle = '#f4efe4'
-  c.fillRect(at.x - 1.8, top + 8, 3.6, 12)
-  c.fillStyle = id === 'hafen' ? '#8dffb0' : '#ff5436'
-  c.beginPath()
-  c.roundRect(at.x - 2.6, top, 5.2, 10, 2.4)
-  c.fill()
-  c.restore()
-}
-
 /* Fisch am Haken */
 
 const JUMP_SECONDS = 1.15
 
 /** Zu Beginn mancher Fluchten springt er: 0 bis 1, sonst `null`. */
-function jumpOf(drill: Drill, id: LevelId): number | null {
+function jumpOf(drill: Drill, id: WaterId): number | null {
   if (id === 'hafen' || !drill.running || drill.since > JUMP_SECONDS || drill.time < 0.4)
     return null
   return drill.since / JUMP_SECONDS
@@ -322,7 +288,7 @@ function jumpMouth(species: Species, line: Point, t: number): Point {
   return { x: pose.x + mouth.x * cos - mouth.y * sin, y: pose.y + mouth.x * sin + mouth.y * cos }
 }
 
-const FOAM: Record<LevelId, string> = {
+const FOAM: Record<WaterId, string> = {
   bergsee: '255,244,226',
   wildbach: '255,250,235',
   schilfsee: '255,222,178',
@@ -330,7 +296,7 @@ const FOAM: Record<LevelId, string> = {
   sturm: '242,248,244',
 }
 
-function drawFighter(view: View, drill: Drill, species: Species, line: Point | null): void {
+function drawFighter(view: WaterView, drill: Drill, species: Species, line: Point | null): void {
   if (!line) return
   const { c, id, clock } = view
   const foam = FOAM[id]
@@ -370,26 +336,13 @@ function drawFighter(view: View, drill: Drill, species: Species, line: Point | n
   if (drill.running) splash(c, line, (clock * 2.4) % 1, size * 0.35, foam)
 }
 
-/** Tropfen auf festen Bahnen: gleiche Stelle, gleiches Bild. */
-function splash(c: Ctx, at: Point, t: number, size: number, rgb: string): void {
-  c.save()
-  c.fillStyle = `rgb(${rgb})`
-  const count = 14 + Math.floor(size / 3)
-  for (let i = 0; i < count; i += 1) {
-    const u = ((i * 0.618) % 1) * 2 - 1
-    const v = 0.4 + ((i * 0.377) % 1) * 0.6
-    const x = at.x + u * size * 0.45 * (0.3 + t)
-    const y =
-      at.y - (Math.sin(Math.min(1, t) * Math.PI) * v * (1 - Math.abs(u) * 0.55) * size) / 1.7
-    c.globalAlpha = Math.max(0, 0.9 - t * 0.7)
-    const r = 0.7 + ((i * 0.713) % 1) * (0.8 + size * 0.014)
-    ellipse(c, x, y, r, r * 1.25)
-    c.fill()
-  }
-  c.restore()
-}
-
-function drawLift(view: View, species: Species, from: Point | null, stand: Point, t: number): void {
+function drawLift(
+  view: WaterView,
+  species: Species,
+  from: Point | null,
+  stand: Point,
+  t: number,
+): void {
   if (!from) return
   const { c, id } = view
   const goal = { x: stand.x + 118, y: stand.y - 128 * SCALES[id] }
@@ -599,7 +552,7 @@ function swayFront({ c, stage, frame, clock }: View): void {
 
 /* Boote: hintere Bordwand vor, vordere nach dem Angler. */
 
-function drawBoat({ c, id }: View, stand: Point, sea: number, front: boolean): void {
+function drawBoat({ c, id }: WaterView, stand: Point, sea: number, front: boolean): void {
   c.save()
   if (id === 'schilfsee') {
     c.translate(stand.x, stand.y)
@@ -772,7 +725,7 @@ function drawWaves({ c, stage, clock }: View, from: number, to: number, sea: num
   }
 }
 
-function rain({ c, frame, clock }: View): void {
+export function rain({ c, frame, clock }: View): void {
   c.save()
   c.strokeStyle = '#dfeaf0'
   for (const [alpha, width, length, speed, count] of [

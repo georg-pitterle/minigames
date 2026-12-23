@@ -1,4 +1,4 @@
-import { LEVELS, type LevelId } from './level'
+import { LEVELS, type LevelId } from './levels'
 import { SPECIES, type Species } from './species'
 
 export type Save = {
@@ -12,12 +12,31 @@ export type Save = {
 export const SAVE_KEY = 'walker:v1:angeln-pro'
 
 export function emptySave(): Save {
-  return { stars: { bergsee: 0, wildbach: 0, schilfsee: 0, hafen: 0, sturm: 0 }, records: {} }
+  return {
+    stars: {
+      bergsee: 0,
+      wildbach: 0,
+      schilfsee: 0,
+      hafen: 0,
+      sturm: 0,
+      eisloch: 0,
+      kanal: 0,
+      kirtag: 0,
+      baer: 0,
+      geysir: 0,
+    },
+    records: {},
+  }
+}
+
+/** So viele Level fehlen noch, bis dieses aufgeht. Eines davor darf man auslassen. */
+export function missingFor(save: Save, level: LevelId): number {
+  const before = LEVELS.slice(0, LEVELS.indexOf(level)).filter((id) => save.stars[id] === 0)
+  return save.stars[level] > 0 ? 0 : Math.max(0, before.length - 1)
 }
 
 export function isOpen(save: Save, level: LevelId): boolean {
-  const previous = LEVELS[LEVELS.indexOf(level) - 1]
-  return previous === undefined || save.stars[previous] > 0
+  return missingFor(save, level) === 0
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
