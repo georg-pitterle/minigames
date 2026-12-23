@@ -19,12 +19,12 @@ Dies ist das erste Spiel im Monorepo mit einer Laufzeit-Abhängigkeit. Siehe „
 
 ## Modi
 
-| Modus | Bild | Haus-Knopf |
-|---|---|---|
-| `menue` | Level-Kacheln und die Kachel „Freies Bauen" | sichtbar |
-| `bauen` | Raster mit Bahn, Teile-Leiste unten | sichtbar |
-| `laeuft` | dieselbe Bahn, Murmel rollt, Leiste gedämpft | verborgen |
-| `geschafft` | Bahn mit eingesammelten Gesichtern, großes ▶ | sichtbar |
+| Modus       | Bild                                         | Haus-Knopf |
+| ----------- | -------------------------------------------- | ---------- |
+| `menue`     | Level-Kacheln und die Kachel „Freies Bauen"  | sichtbar   |
+| `bauen`     | Raster mit Bahn, Teile-Leiste unten          | sichtbar   |
+| `laeuft`    | dieselbe Bahn, Murmel rollt, Leiste gedämpft | verborgen  |
+| `geschafft` | Bahn mit eingesammelten Gesichtern, großes ▶ | sichtbar   |
 
 Der Haus-Knopf wird ohne `holdSeconds` eingehängt, ein Tipp genügt — wie bei `farben` und `memory`.
 Während `laeuft` ist er verborgen, damit ein Fehltipp keinen laufenden Versuch abbricht; der Lauf
@@ -88,13 +88,13 @@ endet ohnehin nach spätestens 20 s.
 Jedes Teil belegt genau eine Zelle und hat vier Lagen (`turn` 0–3, je 90° im Uhrzeigersinn).
 Maße in Zelleinheiten, siehe „Physik".
 
-| Art | Form | Reibung | Restitution | Lagen |
-|---|---|---|---|---|
-| `rampe` | Balken 1,3 lang, 0,12 dick, 45° über die Zelldiagonale | 0,30 | 0,05 | vier Schrägen |
-| `brett` | Balken 1,0 lang, 0,12 dick, waagrecht | 0,30 | 0,05 | waagrecht / senkrecht (2 × 2 gleich) |
-| `trampolin` | wie `brett`, gebogen gezeichnet | 0,10 | **0,85** | wie `brett` |
-| `umlenker` | V aus zwei Balken, Öffnung 0,5 breit | 0,30 | 0,05 | Öffnung nach oben / rechts / unten / links |
-| `drehteller` | Kreuz aus zwei Balken, 1,2 lang, um die Zellmitte | 0,30 | 0,10 | Startwinkel 0°, 45°, 90°, 135° |
+| Art          | Form                                                   | Reibung | Restitution | Lagen                                      |
+| ------------ | ------------------------------------------------------ | ------- | ----------- | ------------------------------------------ |
+| `rampe`      | Balken 1,3 lang, 0,12 dick, 45° über die Zelldiagonale | 0,30    | 0,05        | vier Schrägen                              |
+| `brett`      | Balken 1,0 lang, 0,12 dick, waagrecht                  | 0,30    | 0,05        | waagrecht / senkrecht (2 × 2 gleich)       |
+| `trampolin`  | wie `brett`, gebogen gezeichnet                        | 0,10    | **0,85**    | wie `brett`                                |
+| `umlenker`   | V aus zwei Balken, Öffnung 0,5 breit                   | 0,30    | 0,05        | Öffnung nach oben / rechts / unten / links |
+| `drehteller` | Kreuz aus zwei Balken, 1,2 lang, um die Zellmitte      | 0,30    | 0,10        | Startwinkel 0°, 45°, 90°, 135°             |
 
 - Alle Teile sind statische Körper, außer `drehteller`: der ist kinematisch und dreht sich mit
   1,2 rad/s. Lage 0 und 2 drehen im Uhrzeigersinn, Lage 1 und 3 dagegen.
@@ -138,13 +138,13 @@ damit auf jedem Gerät gleich, und Tests brauchen keine Feldgröße.
 ```ts
 export type Snapshot = {
   readonly marble: { readonly x: number; readonly y: number; readonly angle: number } | null
-  readonly hits: readonly number[]   // Indizes in level.targets, in dieser Welt bereits getroffen
+  readonly hits: readonly number[] // Indizes in level.targets, in dieser Welt bereits getroffen
   readonly impacts: readonly number[] // Aufprallgeschwindigkeiten dieses Schritts
-  readonly restingFor: number        // Sekunden unter 0,05 m/s
-  readonly escaped: boolean          // unten aus dem Raster gefallen
+  readonly restingFor: number // Sekunden unter 0,05 m/s
+  readonly escaped: boolean // unten aus dem Raster gefallen
 }
 
-export type World = { readonly brand: unique symbol }   // undurchsichtig
+export type World = { readonly brand: unique symbol } // undurchsichtig
 
 export function buildWorld(level: Level, pieces: readonly Piece[]): World
 export function stepWorld(world: World, dt: number): Snapshot
@@ -240,30 +240,30 @@ in Zellen bleibt unberührt.
 
 Über `createAudio` aus dem Core:
 
-| Ereignis | Ton |
-|---|---|
-| Teil gesetzt | kurzer Klick, 440 Hz, 40 ms |
-| Teil entfernt | kurzer Klick, 220 Hz, 40 ms |
+| Ereignis            | Ton                                                                |
+| ------------------- | ------------------------------------------------------------------ |
+| Teil gesetzt        | kurzer Klick, 440 Hz, 40 ms                                        |
+| Teil entfernt       | kurzer Klick, 220 Hz, 40 ms                                        |
 | Aufprall der Murmel | Tonhöhe nach Aufprallwucht, 300–900 Hz, höchstens alle 60 ms einer |
-| Ziel eingesammelt | aufsteigender Zweiklang |
-| Geschafft | Fanfare aus vier Tönen |
+| Ziel eingesammelt   | aufsteigender Zweiklang                                            |
+| Geschafft           | Fanfare aus vier Tönen                                             |
 
 Die Aufprallwucht kommt aus dem Snapshot als `impacts`. `main.ts` macht daraus Töne; `logic.ts`
 sieht sie nicht an.
 
 ## Fehlerfälle
 
-| Fall | Verhalten |
-|---|---|
-| Fotos fehlen oder laden nicht | Ziele sind Sterne, Warnung in der Konsole wie bei den anderen Spielen |
-| Canvas sehr klein oder sehr flach | Zellgröße schrumpft; unter 18 px je Zelle bleibt sie stehen und das Raster wird abgeschnitten gezeichnet |
-| Feldgröße 0 | nichts bewegt sich, kein Tipp trifft etwas |
-| Murmel bleibt in einer Ecke hängen | `restingFor` erreicht 1 s, Lauf endet, Bahn bleibt stehen |
-| Murmel dreht endlos im Drehteller | 20-s-Grenze beendet den Lauf |
-| Tab im Hintergrund, großes `dt` | höchstens 8 Physikschritte je Frame; die Murmel läuft langsamer, nie anders |
-| Speicher (`localStorage`) nicht verfügbar | `createScoreStore` fällt auf flüchtig zurück, Haken fehlen |
-| Vorrat leer und Teil gewählt | Werkzeug wechselt auf Papierkorb |
-| `planck` lädt nicht | Seite zeigt das Startbild; ▶ tut nichts. Die Physik ist Teil des Bundles, dieser Fall tritt nur bei kaputtem Cache auf |
+| Fall                                      | Verhalten                                                                                                              |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Fotos fehlen oder laden nicht             | Ziele sind Sterne, Warnung in der Konsole wie bei den anderen Spielen                                                  |
+| Canvas sehr klein oder sehr flach         | Zellgröße schrumpft; unter 18 px je Zelle bleibt sie stehen und das Raster wird abgeschnitten gezeichnet               |
+| Feldgröße 0                               | nichts bewegt sich, kein Tipp trifft etwas                                                                             |
+| Murmel bleibt in einer Ecke hängen        | `restingFor` erreicht 1 s, Lauf endet, Bahn bleibt stehen                                                              |
+| Murmel dreht endlos im Drehteller         | 20-s-Grenze beendet den Lauf                                                                                           |
+| Tab im Hintergrund, großes `dt`           | höchstens 8 Physikschritte je Frame; die Murmel läuft langsamer, nie anders                                            |
+| Speicher (`localStorage`) nicht verfügbar | `createScoreStore` fällt auf flüchtig zurück, Haken fehlen                                                             |
+| Vorrat leer und Teil gewählt              | Werkzeug wechselt auf Papierkorb                                                                                       |
+| `planck` lädt nicht                       | Seite zeigt das Startbild; ▶ tut nichts. Die Physik ist Teil des Bundles, dieser Fall tritt nur bei kaputtem Cache auf |
 
 ## Tests
 
@@ -331,14 +331,14 @@ Nicht unit-getestet: Zeichnen, Bilder laden, Töne.
 
 ## Dateien
 
-| Datei | Aufgabe | rein |
-|---|---|---|
-| `games/murmelbahn/src/logic.ts` | Modus, Bauplan, Vorrat, Werkzeug, Tipp-Deutung | ja |
-| `games/murmelbahn/src/levels.ts` | Level-Daten samt `solution` | ja |
-| `games/murmelbahn/src/layout.ts` | Raster ↔ Pixel, Leisten- und Kachelflächen | ja |
-| `games/murmelbahn/src/world.ts` | einzige Stelle mit `planck`; `buildWorld`, `stepWorld`, `disposeWorld` | gekapselt |
-| `games/murmelbahn/src/draw.ts` | Zeichnen auf `Renderer` und `g.context` | ja |
-| `games/murmelbahn/src/main.ts` | Wurzel: `Math.random`, Physik-Takt, Ton, Speicher, Haus-Knopf | nein |
+| Datei                            | Aufgabe                                                                | rein      |
+| -------------------------------- | ---------------------------------------------------------------------- | --------- |
+| `games/murmelbahn/src/logic.ts`  | Modus, Bauplan, Vorrat, Werkzeug, Tipp-Deutung                         | ja        |
+| `games/murmelbahn/src/levels.ts` | Level-Daten samt `solution`                                            | ja        |
+| `games/murmelbahn/src/layout.ts` | Raster ↔ Pixel, Leisten- und Kachelflächen                             | ja        |
+| `games/murmelbahn/src/world.ts`  | einzige Stelle mit `planck`; `buildWorld`, `stepWorld`, `disposeWorld` | gekapselt |
+| `games/murmelbahn/src/draw.ts`   | Zeichnen auf `Renderer` und `g.context`                                | ja        |
+| `games/murmelbahn/src/main.ts`   | Wurzel: `Math.random`, Physik-Takt, Ton, Speicher, Haus-Knopf          | nein      |
 
 Dazu `game.json`, `icon.svg`, `index.html`, `style.css`, `package.json` nach `games/AGENTS.md`.
 

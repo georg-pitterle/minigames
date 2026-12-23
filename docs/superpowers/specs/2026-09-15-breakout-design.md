@@ -98,28 +98,28 @@ Fehlen die Fotos oder lädt keines, bekommt jede Reihe eine eigene Farbe aus ein
 
 Nur Oszillatoren aus `createAudio`, keine Sounddateien. `main.ts` vergleicht den Zustand vor und nach `step`:
 
-| Ereignis | Ton |
-|---|---|
-| Stein bricht | kurzer `triangle`-Beep, Tonhöhe aus C-Dur-Pentatonik, obere Reihen höher; höchstens drei pro Schritt |
-| `paddleHits` steigt | tiefer `sine`-Plopp, 220 Hz, 60 ms |
-| Ball wechselt nach `lost` | zwei fallende Töne, 392 Hz und 262 Hz |
-| Feier beginnt | Fanfare C5, E5, G5, C6 wie bei Ballons |
+| Ereignis                  | Ton                                                                                                  |
+| ------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Stein bricht              | kurzer `triangle`-Beep, Tonhöhe aus C-Dur-Pentatonik, obere Reihen höher; höchstens drei pro Schritt |
+| `paddleHits` steigt       | tiefer `sine`-Plopp, 220 Hz, 60 ms                                                                   |
+| Ball wechselt nach `lost` | zwei fallende Töne, 392 Hz und 262 Hz                                                                |
+| Feier beginnt             | Fanfare C5, E5, G5, C6 wie bei Ballons                                                               |
 
 ## Spiel: Aufteilung
 
-| Datei | Verantwortung |
-|---|---|
-| `games/breakout/package.json` | `@walker/game-breakout`, Abhängigkeit `@walker/core` |
-| `games/breakout/game.json` | `id: "breakout"`, `title: "Breakout"`, Beschreibung „Steine abräumen und ein Foto freilegen.", Tags `kind`, `touch` |
-| `games/breakout/icon.svg` | Paddle, Ball, Steinreihe mit Loch, `viewBox="0 0 120 120"`, `<title>` |
-| `games/breakout/index.html` | Canvas `#game`, `style.css`, `src/main.ts` |
-| `games/breakout/style.css` | Seite, Canvas, Lage von `.walker-home` links neben dem ▶ bei `top: 72%` |
-| `games/breakout/src/layout.ts` | rein: Feld-Geometrie — Steinfeld, Paddle-Maße, Ball-Radius, ▶-Lage, Ausrichtung |
-| `games/breakout/src/ball.ts` | rein: Ball bewegen mit Wänden, Steinen, Paddle und Teilschritten |
-| `games/breakout/src/logic.ts` | rein: Zustand, Runde, Paddle, Ball-Modi, Feier, Foto-Wahl, Tonhöhen |
-| `games/breakout/src/photo.ts` | rein: `faceFocus`, `coverCrop`, `averageColors` |
-| `games/breakout/src/draw.ts` | Hintergrund, Foto, Mosaik-Steine, Zerbrechen, Paddle, Ball, Balken, Funkeln, ▶ |
-| `games/breakout/src/main.ts` | Kompositionswurzel: Feldgröße, `Math.random`, Fotos laden, Mosaik-Farben, Töne, Haus-Knopf |
+| Datei                          | Verantwortung                                                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `games/breakout/package.json`  | `@walker/game-breakout`, Abhängigkeit `@walker/core`                                                                |
+| `games/breakout/game.json`     | `id: "breakout"`, `title: "Breakout"`, Beschreibung „Steine abräumen und ein Foto freilegen.", Tags `kind`, `touch` |
+| `games/breakout/icon.svg`      | Paddle, Ball, Steinreihe mit Loch, `viewBox="0 0 120 120"`, `<title>`                                               |
+| `games/breakout/index.html`    | Canvas `#game`, `style.css`, `src/main.ts`                                                                          |
+| `games/breakout/style.css`     | Seite, Canvas, Lage von `.walker-home` links neben dem ▶ bei `top: 72%`                                             |
+| `games/breakout/src/layout.ts` | rein: Feld-Geometrie — Steinfeld, Paddle-Maße, Ball-Radius, ▶-Lage, Ausrichtung                                     |
+| `games/breakout/src/ball.ts`   | rein: Ball bewegen mit Wänden, Steinen, Paddle und Teilschritten                                                    |
+| `games/breakout/src/logic.ts`  | rein: Zustand, Runde, Paddle, Ball-Modi, Feier, Foto-Wahl, Tonhöhen                                                 |
+| `games/breakout/src/photo.ts`  | rein: `faceFocus`, `coverCrop`, `averageColors`                                                                     |
+| `games/breakout/src/draw.ts`   | Hintergrund, Foto, Mosaik-Steine, Zerbrechen, Paddle, Ball, Balken, Funkeln, ▶                                      |
+| `games/breakout/src/main.ts`   | Kompositionswurzel: Feldgröße, `Math.random`, Fotos laden, Mosaik-Farben, Töne, Haus-Knopf                          |
 
 Kein Core-Umbau. `loadImage` ist im Core privat; Breakout lädt ganze Fotos mit einer eigenen kleinen Funktion in `main.ts`, statt die Core-API zu erweitern. Gesichter lädt Breakout nicht; es liest nur `faces.json` über `parseFaces` für den Fokus.
 
@@ -224,15 +224,15 @@ export function averageColors(
 
 ## Fehlerfälle
 
-| Fall | Verhalten |
-|---|---|
-| Smiley passt nicht zwischen Steinfeld und Paddle (sehr flaches Feld) | Durchmesser schrumpft auf den freien Raum, mindestens 40 px, darf dann Steine überdecken |
-| Fotos fehlen oder laden nicht | `photos` leer, Regenbogen-Steine über Verlauf, Warnung in der Konsole wie bei den anderen Spielen |
-| Fotos laden, während Runde 1 läuft | Foto wird nachgewählt, Steine färben sich um |
-| Canvas-Größe ändert sich | Layout neu, Ball und Paddle ins Feld geklemmt, Foto bleibt bis zur nächsten Runde |
-| Feldgröße 0 | nichts bewegt sich |
-| `faces.json` hat keinen Eintrag zum Foto | Ausschnitt auf die Bildmitte |
-| Ball steckt nach Resize in einem Stein | Stein bricht im nächsten Teilschritt, `vy` dreht |
+| Fall                                                                 | Verhalten                                                                                         |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Smiley passt nicht zwischen Steinfeld und Paddle (sehr flaches Feld) | Durchmesser schrumpft auf den freien Raum, mindestens 40 px, darf dann Steine überdecken          |
+| Fotos fehlen oder laden nicht                                        | `photos` leer, Regenbogen-Steine über Verlauf, Warnung in der Konsole wie bei den anderen Spielen |
+| Fotos laden, während Runde 1 läuft                                   | Foto wird nachgewählt, Steine färben sich um                                                      |
+| Canvas-Größe ändert sich                                             | Layout neu, Ball und Paddle ins Feld geklemmt, Foto bleibt bis zur nächsten Runde                 |
+| Feldgröße 0                                                          | nichts bewegt sich                                                                                |
+| `faces.json` hat keinen Eintrag zum Foto                             | Ausschnitt auf die Bildmitte                                                                      |
+| Ball steckt nach Resize in einem Stein                               | Stein bricht im nächsten Teilschritt, `vy` dreht                                                  |
 
 ## Tests
 

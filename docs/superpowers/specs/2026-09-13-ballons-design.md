@@ -100,15 +100,15 @@ export type InputState = {
 
 ## Spiel: Aufteilung
 
-| Datei | Verantwortung |
-|---|---|
-| `games/ballons/package.json` | `@walker/game-ballons`, Abhängigkeit `@walker/core` |
-| `games/ballons/game.json` | `id: "ballons"`, `title: "Ballons"`, Tags `kleinkind`, `touch` |
-| `games/ballons/index.html` | Canvas `#game`, `touch-action: none` |
-| `games/ballons/src/logic.ts` | rein: Runde, Spawnen, Bewegung, Treffer, Platz-Effekte, Feier, Konfetti |
-| `games/ballons/src/logic.test.ts` | Tests der Logik |
-| `games/ballons/src/draw.ts` | Himmel, Ballon, Platz-Effekt, Symbolreihe, Konfetti, ▶ |
-| `games/ballons/src/main.ts` | Kompositionswurzel: Feldgröße, `Math.random`, Gesichter laden, Töne |
+| Datei                             | Verantwortung                                                           |
+| --------------------------------- | ----------------------------------------------------------------------- |
+| `games/ballons/package.json`      | `@walker/game-ballons`, Abhängigkeit `@walker/core`                     |
+| `games/ballons/game.json`         | `id: "ballons"`, `title: "Ballons"`, Tags `kleinkind`, `touch`          |
+| `games/ballons/index.html`        | Canvas `#game`, `touch-action: none`                                    |
+| `games/ballons/src/logic.ts`      | rein: Runde, Spawnen, Bewegung, Treffer, Platz-Effekte, Feier, Konfetti |
+| `games/ballons/src/logic.test.ts` | Tests der Logik                                                         |
+| `games/ballons/src/draw.ts`       | Himmel, Ballon, Platz-Effekt, Symbolreihe, Konfetti, ▶                  |
+| `games/ballons/src/main.ts`       | Kompositionswurzel: Feldgröße, `Math.random`, Gesichter laden, Töne     |
 
 Beschreibung in `game.json`: „Luftballone platzen lassen. Für die Kleinsten."
 
@@ -175,12 +175,12 @@ Töne entscheidet `main.ts` durch Vergleich vor und nach `step`: steigt `popped`
 
 ## Fehlerfälle
 
-| Fall | Verhalten |
-|---|---|
-| Fotos fehlen oder laden nicht | `faceCount` ist 0, Ballone ohne Gesicht, Warnungen wie bei Snake |
-| Gesichter laden, während Ballone schon fliegen | Ballone ohne Gesicht bleiben ohne, neue bekommen eines |
-| Canvas-Größe ändert sich | Ballone behalten ihre Position; außerhalb liegende fliegen normal aus dem Bild |
-| Feldgröße 0 | kein Spawn, bestehende Ballone bewegen sich weiter |
+| Fall                                           | Verhalten                                                                      |
+| ---------------------------------------------- | ------------------------------------------------------------------------------ |
+| Fotos fehlen oder laden nicht                  | `faceCount` ist 0, Ballone ohne Gesicht, Warnungen wie bei Snake               |
+| Gesichter laden, während Ballone schon fliegen | Ballone ohne Gesicht bleiben ohne, neue bekommen eines                         |
+| Canvas-Größe ändert sich                       | Ballone behalten ihre Position; außerhalb liegende fliegen normal aus dem Bild |
+| Feldgröße 0                                    | kein Spawn, bestehende Ballone bewegen sich weiter                             |
 
 ## Tests
 

@@ -6,19 +6,19 @@ Bewusst ohne Spiel-Engine. Klingt eine Aufgabe nach Phaser oder PixiJS: erst fra
 
 ## Commands
 
-| Zweck | Befehl |
-|---|---|
-| Dev-Server | `npm run dev` |
-| Ein Spiel isoliert | `npm run dev -- --open /games/snake/` |
-| Build nach `dist/` | `npm run build` |
-| Alle Tests | `npm test` |
-| Ein Test | `npm test -- <pattern>` |
-| Lint + Format prüfen | `npm run check` |
-| Autofix | `npm run check:fix` |
-| Typen | `npm run typecheck` |
-| Vor jedem Commit | `npm run verify` |
-| Release nach games.gpit.dedyn.io | `./ship.ps1` (lokal, nicht eingecheckt) |
-| GitHub Pages (`/minigames/`) | Push auf `master`, siehe `.github/workflows/pages.yml` |
+| Zweck                            | Befehl                                                 |
+| -------------------------------- | ------------------------------------------------------ |
+| Dev-Server                       | `npm run dev`                                          |
+| Ein Spiel isoliert               | `npm run dev -- --open /games/snake/`                  |
+| Build nach `dist/`               | `npm run build`                                        |
+| Alle Tests                       | `npm test`                                             |
+| Ein Test                         | `npm test -- <pattern>`                                |
+| Lint + Format prüfen             | `npm run check`                                        |
+| Autofix                          | `npm run check:fix`                                    |
+| Typen                            | `npm run typecheck`                                    |
+| Vor jedem Commit                 | `npm run verify`                                       |
+| Release nach games.gpit.dedyn.io | `./ship.ps1` (lokal, nicht eingecheckt)                |
+| GitHub Pages (`/minigames/`)     | Push auf `master`, siehe `.github/workflows/pages.yml` |
 
 `npm run verify` muss grün sein, bevor committet wird.
 

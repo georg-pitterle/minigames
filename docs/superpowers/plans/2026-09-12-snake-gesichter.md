@@ -28,30 +28,32 @@
 
 ## File Structure
 
-| Datei | Verantwortung |
-|---|---|
-| `packages/core/src/renderer.ts` | `Renderer.context` herausgeben |
-| `packages/core/AGENTS.md` | Regel für `context` |
-| `games/AGENTS.md` | Hinweis auf `context` für Spieleautoren |
-| `games/snake/src/faces.ts` | `parseFaces`, `cropSquare`, `nextFaceIndex`, `urlsByFileName`, `loadFaces` |
-| `games/snake/src/faces.test.ts` | Tests der reinen Funktionen und der eingecheckten Liste |
-| `assets/faces.json` | Ausschnitt-Liste der sechs Gesichter |
-| `.gitignore` | nur `assets/personal_images/` ignorieren |
-| `AGENTS.md` | Regel zu privaten Fotos |
-| `games/snake/src/draw.ts` | `headAngle`, `bodyWidth`, `tongueOut`, `drawSnake`, `drawFood` |
-| `games/snake/src/draw.test.ts` | Tests der reinen Hilfsfunktionen |
-| `games/snake/src/main.ts` | Szenen-Uhr, Gesichtswahl, Aufruf von `draw.ts` |
+| Datei                           | Verantwortung                                                              |
+| ------------------------------- | -------------------------------------------------------------------------- |
+| `packages/core/src/renderer.ts` | `Renderer.context` herausgeben                                             |
+| `packages/core/AGENTS.md`       | Regel für `context`                                                        |
+| `games/AGENTS.md`               | Hinweis auf `context` für Spieleautoren                                    |
+| `games/snake/src/faces.ts`      | `parseFaces`, `cropSquare`, `nextFaceIndex`, `urlsByFileName`, `loadFaces` |
+| `games/snake/src/faces.test.ts` | Tests der reinen Funktionen und der eingecheckten Liste                    |
+| `assets/faces.json`             | Ausschnitt-Liste der sechs Gesichter                                       |
+| `.gitignore`                    | nur `assets/personal_images/` ignorieren                                   |
+| `AGENTS.md`                     | Regel zu privaten Fotos                                                    |
+| `games/snake/src/draw.ts`       | `headAngle`, `bodyWidth`, `tongueOut`, `drawSnake`, `drawFood`             |
+| `games/snake/src/draw.test.ts`  | Tests der reinen Hilfsfunktionen                                           |
+| `games/snake/src/main.ts`       | Szenen-Uhr, Gesichtswahl, Aufruf von `draw.ts`                             |
 
 ---
 
 ### Task 1: `Renderer.context`
 
 **Files:**
+
 - Modify: `packages/core/src/renderer.ts`
 - Modify: `packages/core/AGENTS.md`
 - Modify: `games/AGENTS.md`
 
 **Interfaces:**
+
 - Consumes: nichts
 - Produces: `Renderer` hat zusätzlich `readonly context: CanvasRenderingContext2D`, bereits auf CSS-Pixel skaliert.
 
@@ -134,10 +136,12 @@ git commit -m "feat(core): expose the raw canvas context on the renderer"
 ### Task 2: Reine Gesichts-Funktionen
 
 **Files:**
+
 - Create: `games/snake/src/faces.ts`
 - Create: `games/snake/src/faces.test.ts`
 
 **Interfaces:**
+
 - Consumes: nichts
 - Produces:
   - `type Face = { file: string; x: number; y: number; size: number }`
@@ -185,9 +189,7 @@ describe('parseFaces', () => {
   it('verwirft einen Eintrag ohne file und behält die übrigen', () => {
     const result = parseFaces([{ x: 0.5, y: 0.5, size: 0.5 }, face()])
     expect(result.faces).toEqual([face()])
-    expect(result.problems).toEqual([
-      'faces.json[0]: file fehlt oder ist kein nicht-leerer String',
-    ])
+    expect(result.problems).toEqual(['faces.json[0]: file fehlt oder ist kein nicht-leerer String'])
   })
 
   it('verwirft Koordinaten außerhalb von 0 bis 1', () => {
@@ -409,6 +411,7 @@ git commit -m "feat(snake): add face list parsing, cropping and selection"
 ### Task 3: Ausschnitt-Liste, Laden der Gesichter, Git-Regel
 
 **Files:**
+
 - Modify: `.gitignore`
 - Create: `assets/faces.json`
 - Modify: `games/snake/src/faces.ts`
@@ -416,6 +419,7 @@ git commit -m "feat(snake): add face list parsing, cropping and selection"
 - Modify: `AGENTS.md`
 
 **Interfaces:**
+
 - Consumes: `parseFaces`, `cropSquare`, `Crop` aus Task 2
 - Produces: `function loadFaces(list: unknown, urls: Readonly<Record<string, string>>): Promise<HTMLCanvasElement[]>` — löst nie mit einem Fehler auf; jedes Canvas ist 128 × 128 px mit kreisrund ausgeschnittenem Gesicht.
 
@@ -583,10 +587,12 @@ git commit -m "feat(snake): load face crops from the local photos"
 ### Task 4: Schlange und Futter zeichnen
 
 **Files:**
+
 - Create: `games/snake/src/draw.ts`
 - Create: `games/snake/src/draw.test.ts`
 
 **Interfaces:**
+
 - Consumes: `Renderer` aus `@walker/core` inklusive `context` (Task 1); `Direction`, `Vec` aus `./logic`
 - Produces:
   - `type Board = { offsetX: number; offsetY: number; cell: number }`
@@ -904,10 +910,12 @@ git commit -m "feat(snake): draw a realistic snake and face food"
 ### Task 5: Einbau in die Szene und Prüfung im Browser
 
 **Files:**
+
 - Modify: `games/snake/src/main.ts`
 - Modify: `assets/faces.json` (nur Nachjustieren der Werte)
 
 **Interfaces:**
+
 - Consumes: `loadFaces`, `nextFaceIndex`, `urlsByFileName` (Tasks 2–3); `drawSnake`, `drawFood`, `Board` (Task 4)
 - Produces: nichts, worauf anderer Code zugreift
 
@@ -1101,7 +1109,7 @@ Die Werte in der Datei bleiben relativ und mit höchstens drei Nachkommastellen.
 `browser_evaluate` mit:
 
 ```js
-async () => {
+;async () => {
   const { loadFaces } = await import('/games/snake/src/faces.ts')
   const list = await (await fetch('/assets/faces.json')).json()
   return (await loadFaces(list, {})).length

@@ -13,7 +13,7 @@ kommt an jeder Station ein neuer Skill dazu. 2D, gebaut auf `@walker/core` (kein
 ## Entschieden
 
 - **Zielgruppe: ein 4-Jähriger.** Nur Tippen, kein Text, kein Verlieren. Ein leichtes Timing ist
-  erlaubt, etwa tippen, *solange* der Schwimmer unten ist.
+  erlaubt, etwa tippen, _solange_ der Schwimmer unten ist.
 - **Reise mit Stationen.** Jede Station bringt genau einen neuen Skill.
 - **Wanderkarte beim Wiederöffnen.** Ein Weg mit allen Stationen, das Männchen steht an der
   zuletzt besuchten. Erreichte Stationen leuchten und lassen sich antippen, die nächste liegt
@@ -26,13 +26,13 @@ kommt an jeder Station ein neuer Skill dazu. 2D, gebaut auf `@walker/core` (kein
 
 - **Stationen:**
 
-  | Station | Skill | Tun |
-  |---|---|---|
-  | Steg am Teich | Angeln lernen | Auswerfen, warten, tippen |
-  | Bach mit Steinen | Kescher | Springende Fische im Flug antippen |
-  | Ruderboot am See | Fischschatten | Gezielt zu den großen Fischen werfen |
-  | Abend am Ufer | Laterne | Licht lockt leuchtende Fische an |
-  | Meer | Große Angel | Zweimal tippen, um den Riesenfisch einzuholen |
+  | Station          | Skill         | Tun                                           |
+  | ---------------- | ------------- | --------------------------------------------- |
+  | Steg am Teich    | Angeln lernen | Auswerfen, warten, tippen                     |
+  | Bach mit Steinen | Kescher       | Springende Fische im Flug antippen            |
+  | Ruderboot am See | Fischschatten | Gezielt zu den großen Fischen werfen          |
+  | Abend am Ufer    | Laterne       | Licht lockt leuchtende Fische an              |
+  | Meer             | Große Angel   | Zweimal tippen, um den Riesenfisch einzuholen |
 
 - **Grundablauf:** Tipp ins Wasser wirft dorthin aus. Fische kommen als Schatten, der Schwimmer
   zuckt und taucht ab. Ein Tipp holt den Fisch raus, er landet im Eimer. Ein verpasster Fisch

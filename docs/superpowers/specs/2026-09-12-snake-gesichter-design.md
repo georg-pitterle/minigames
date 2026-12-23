@@ -46,11 +46,11 @@ Regel, festgehalten in `packages/core/AGENTS.md`: Wer `context` benutzt, setzt `
 [{ "file": "georg_portrait.jpg", "x": 0.52, "y": 0.37, "size": 0.62 }]
 ```
 
-| Feld | Bedeutung |
-|---|---|
-| `file` | Dateiname in `assets/personal_images/` |
-| `x`, `y` | Mittelpunkt des Gesichts, relativ zu Bildbreite bzw. -höhe, 0–1 |
-| `size` | Kantenlänge des quadratischen Ausschnitts, relativ zur kürzeren Bildseite, größer 0 bis 1 |
+| Feld     | Bedeutung                                                                                 |
+| -------- | ----------------------------------------------------------------------------------------- |
+| `file`   | Dateiname in `assets/personal_images/`                                                    |
+| `x`, `y` | Mittelpunkt des Gesichts, relativ zu Bildbreite bzw. -höhe, 0–1                           |
+| `size`   | Kantenlänge des quadratischen Ausschnitts, relativ zur kürzeren Bildseite, größer 0 bis 1 |
 
 Relative Werte, damit die Fotos später verkleinert werden können, ohne die Liste zu ändern. Koordinaten beziehen sich auf das Bild, **wie der Browser es anzeigt**, also nach EXIF-Drehung.
 
@@ -70,12 +70,12 @@ Aktueller Bestand: sechs Gesichter aus vier Fotos.
 
 ### Fehlerfälle
 
-| Fall | Verhalten |
-|---|---|
-| Eintrag ungültig | Eintrag verworfen, `console.warn` mit Grund |
+| Fall                       | Verhalten                                    |
+| -------------------------- | -------------------------------------------- |
+| Eintrag ungültig           | Eintrag verworfen, `console.warn` mit Grund  |
 | Foto fehlt oder lädt nicht | Nur dieses Gesicht fällt weg, `console.warn` |
-| Noch kein Gesicht geladen | Futter ist ein roter Apfel |
-| Gar kein Gesicht verfügbar | Futter bleibt der rote Apfel |
+| Noch kein Gesicht geladen  | Futter ist ein roter Apfel                   |
+| Gar kein Gesicht verfügbar | Futter bleibt der rote Apfel                 |
 
 ### Futter zeichnen
 
@@ -85,14 +85,14 @@ Aktueller Bestand: sechs Gesichter aus vier Fotos.
 
 ## Aufteilung
 
-| Datei | Verantwortung |
-|---|---|
-| `packages/core/src/renderer.ts` | `context` herausgeben |
-| `games/snake/src/logic.ts` | unverändert |
-| `games/snake/src/faces.ts` | Liste prüfen, Ausschnitte berechnen, Gesichter laden, Gesicht wählen |
-| `games/snake/src/draw.ts` | Schlange und Futter zeichnen |
-| `games/snake/src/main.ts` | Kompositionswurzel: Szenen-Uhr, Gesichtswahl, Zufall hineinreichen |
-| `assets/faces.json` | Ausschnitt-Liste, eingecheckt |
+| Datei                           | Verantwortung                                                        |
+| ------------------------------- | -------------------------------------------------------------------- |
+| `packages/core/src/renderer.ts` | `context` herausgeben                                                |
+| `games/snake/src/logic.ts`      | unverändert                                                          |
+| `games/snake/src/faces.ts`      | Liste prüfen, Ausschnitte berechnen, Gesichter laden, Gesicht wählen |
+| `games/snake/src/draw.ts`       | Schlange und Futter zeichnen                                         |
+| `games/snake/src/main.ts`       | Kompositionswurzel: Szenen-Uhr, Gesichtswahl, Zufall hineinreichen   |
+| `assets/faces.json`             | Ausschnitt-Liste, eingecheckt                                        |
 
 ## Tests
 

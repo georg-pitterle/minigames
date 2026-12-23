@@ -6,9 +6,7 @@ export const SEA_FISH = ['thun', 'lachs'] as const
 export const SURPRISES = ['stiefel', 'ente', 'schatz'] as const
 
 export type FishKind =
-  | (typeof FISH)[number]
-  | (typeof NIGHT_FISH)[number]
-  | (typeof SEA_FISH)[number]
+  (typeof FISH)[number] | (typeof NIGHT_FISH)[number] | (typeof SEA_FISH)[number]
 export type FishPool = readonly [FishKind, ...FishKind[]]
 export type CatchKind = FishKind | (typeof SURPRISES)[number]
 
