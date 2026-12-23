@@ -10,13 +10,13 @@ prüfen das mit Bots: `skilled` gewinnt, `masher`, `sleeper` und wahlloses Tippe
 
 ## Level
 
-| Level | Ziel | Würfe | Können |
-|---|---|---|---|
-| Bergsee | Forelle über 1,2 kg | 6 | Ringe lesen, Richtung und Kraft stoppen, Seitenwind einrechnen |
-| Wildbach | 3 Äschen | 8 | Strömung lesen, höchstens zweimal nachhelfen, Steine meiden |
-| Schilfsee | Hecht über 6 kg | 4 | Dicke Blasen treffen, im Drill straff halten, sonst zieht er ins Schilf |
-| Alter Hafen | 2 Zander | 6 | Köder und Tiefe aus Mond, Wind und Wassertemperatur ableiten |
-| Sturm | Marlin | 1 | Langer Drill im Takt der Wellen |
+| Level       | Ziel                | Würfe | Können                                                                  |
+| ----------- | ------------------- | ----- | ----------------------------------------------------------------------- |
+| Bergsee     | Forelle über 1,2 kg | 6     | Ringe lesen, Richtung und Kraft stoppen, Seitenwind einrechnen          |
+| Wildbach    | 3 Äschen            | 8     | Strömung lesen, höchstens zweimal nachhelfen, Steine meiden             |
+| Schilfsee   | Hecht über 6 kg     | 4     | Dicke Blasen treffen, im Drill straff halten, sonst zieht er ins Schilf |
+| Alter Hafen | 2 Zander            | 6     | Köder und Tiefe aus Mond, Wind und Wassertemperatur ableiten            |
+| Sturm       | Marlin              | 1     | Langer Drill im Takt der Wellen                                         |
 
 Hafen-Regeln: Vollmond Gummifisch, Halbmond Tauwurm, Neumond Leberkäse. Unter 9 °C tief, unter 15 °C
 mittel, sonst flach; auflandiger Wind eine Stufe höher, ablandiger eine tiefer. Ein Fehlwurf sagt, was

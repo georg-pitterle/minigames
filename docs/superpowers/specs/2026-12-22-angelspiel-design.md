@@ -25,12 +25,12 @@ ohnehin. An seine Stelle trat das Lenken des Hakens.
 
 ## Modi
 
-| Modus | Bild | Haus-Knopf führt |
-|---|---|---|
-| `wahl` | vier Angler nebeneinander oder 2×2 | ins Portal |
-| `karte` | Weg mit fünf Stationen, der Angler steht an der zuletzt besuchten | zu `wahl` |
-| `station` | eine der fünf Stationen | zu `karte` |
-| `feier` | volle Fischkiste, danach von selbst weiter zu `karte` | zu `karte` |
+| Modus     | Bild                                                              | Haus-Knopf führt |
+| --------- | ----------------------------------------------------------------- | ---------------- |
+| `wahl`    | vier Angler nebeneinander oder 2×2                                | ins Portal       |
+| `karte`   | Weg mit fünf Stationen, der Angler steht an der zuletzt besuchten | zu `wahl`        |
+| `station` | eine der fünf Stationen                                           | zu `karte`       |
+| `feier`   | volle Fischkiste, danach von selbst weiter zu `karte`             | zu `karte`       |
 
 Der Haus-Knopf ist immer sichtbar, mit `holdSeconds: 1` und `onPress`.
 
@@ -134,19 +134,19 @@ export type PlayerSave = { catches: Record<StationId, number>; last: StationId }
 Jede Station ist ein eigenes Modul mit denselben reinen Funktionen (`start`, `tap`, `tick`). Eine
 neue Station ist damit eine neue Datei plus ein Eintrag.
 
-| Datei | Aufgabe |
-|---|---|
-| `logic.ts` | Modi, Fortschritt, Kiste, Feier; reicht Tipps an die Station weiter |
-| `steg.ts` (auch Meer), `bach.ts`, `boot.ts`, `abend.ts` | Ablauf je Station, rein, `rng` als Parameter |
-| `stations.ts` | verteilt Tipps und Zeit an die richtige Station |
-| `swimmers.ts` | frei schwimmende Fische für Ruderboot und Abend |
-| `save.ts` | Stand lesen, prüfen, schreiben; `Storage` kommt als Parameter |
-| `layout.ts` | Lage von Anglern, Stationen, Wasser und Kiste, hoch und quer |
-| `catches.ts` | Fischarten, Überraschungen und ihre Auswahl |
-| `paper.ts`, `figures.ts` | Papierformen mit Schatten und Zwischenspeicher; Angler, Fänge, Hand |
-| `draw-map.ts` | Wahl und Karte |
-| `draw-station.ts`, `draw-steg.ts`, `draw-bach.ts`, `draw-boot.ts`, `draw-abend.ts`, `props.ts` | Stationen, Fischkiste und Feier; geteilte Requisiten |
-| `main.ts` | Szene, Ton, Speichern, Haus-Knopf |
+| Datei                                                                                          | Aufgabe                                                             |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `logic.ts`                                                                                     | Modi, Fortschritt, Kiste, Feier; reicht Tipps an die Station weiter |
+| `steg.ts` (auch Meer), `bach.ts`, `boot.ts`, `abend.ts`                                        | Ablauf je Station, rein, `rng` als Parameter                        |
+| `stations.ts`                                                                                  | verteilt Tipps und Zeit an die richtige Station                     |
+| `swimmers.ts`                                                                                  | frei schwimmende Fische für Ruderboot und Abend                     |
+| `save.ts`                                                                                      | Stand lesen, prüfen, schreiben; `Storage` kommt als Parameter       |
+| `layout.ts`                                                                                    | Lage von Anglern, Stationen, Wasser und Kiste, hoch und quer        |
+| `catches.ts`                                                                                   | Fischarten, Überraschungen und ihre Auswahl                         |
+| `paper.ts`, `figures.ts`                                                                       | Papierformen mit Schatten und Zwischenspeicher; Angler, Fänge, Hand |
+| `draw-map.ts`                                                                                  | Wahl und Karte                                                      |
+| `draw-station.ts`, `draw-steg.ts`, `draw-bach.ts`, `draw-boot.ts`, `draw-abend.ts`, `props.ts` | Stationen, Fischkiste und Feier; geteilte Requisiten                |
+| `main.ts`                                                                                      | Szene, Ton, Speichern, Haus-Knopf                                   |
 
 Verworfen:
 
@@ -160,22 +160,22 @@ Drehen des Geräts.
 
 ## Ton
 
-| Ereignis | Ton |
-|---|---|
-| Auswerfen | kurzer Ton abwärts, Plopp |
-| Zucken | leiser Tick |
-| Biss | tiefes Blubb, damit das Kind auch hinhört |
-| Fang | aufsteigender Zweiklang |
-| Ente | Quietschen |
-| Feier | Fanfare aus vier Tönen |
+| Ereignis  | Ton                                       |
+| --------- | ----------------------------------------- |
+| Auswerfen | kurzer Ton abwärts, Plopp                 |
+| Zucken    | leiser Tick                               |
+| Biss      | tiefes Blubb, damit das Kind auch hinhört |
+| Fang      | aufsteigender Zweiklang                   |
+| Ente      | Quietschen                                |
+| Feier     | Fanfare aus vier Tönen                    |
 
 ## Fehlerfälle
 
-| Fall | Verhalten |
-|---|---|
-| Fotos fehlen | egal, das Spiel benutzt keine |
-| Mehrere Tipps in einem Frame | höchstens ein Fang je Fisch |
-| Feldgröße 0 | kein Tipp trifft etwas, nichts wird `NaN` |
+| Fall                                  | Verhalten                                    |
+| ------------------------------------- | -------------------------------------------- |
+| Fotos fehlen                          | egal, das Spiel benutzt keine                |
+| Mehrere Tipps in einem Frame          | höchstens ein Fang je Fisch                  |
+| Feldgröße 0                           | kein Tipp trifft etwas, nichts wird `NaN`    |
 | Langer Aussetzer (Tab im Hintergrund) | ein Schritt überspringt höchstens eine Phase |
 
 ## Tests

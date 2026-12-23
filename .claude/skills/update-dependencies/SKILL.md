@@ -1,4 +1,5 @@
 ---
+
 name: update-dependencies
 description: Use when updating npm dependencies or devDependencies in WalkerGames, when `npm outdated` lists updates, when asked to bump Vite, Vitest, Biome, TypeScript, sharp or planck, or when a GitHub Actions run warns about outdated action versions or a deprecated Node runtime.
 ---
@@ -39,14 +40,14 @@ bei Werkzeugen, deren Konfiguration ihre eigene Version enthält.
 
 ## Sonderfälle
 
-| Paket | Was zu beachten ist |
-|---|---|
-| `@biomejs/biome` | `biome.json` enthält die Version in `$schema`. Nach dem Update `npx biome migrate --write`, dann `npm run check:fix`. Reine Formatierungsänderungen kommen in einen eigenen Commit `chore: reformat with biome x.y`. |
+| Paket             | Was zu beachten ist                                                                                                                                                                                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@biomejs/biome`  | `biome.json` enthält die Version in `$schema`. Nach dem Update `npx biome migrate --write`, dann `npm run check:fix`. Reine Formatierungsänderungen kommen in einen eigenen Commit `chore: reformat with biome x.y`.                                                                 |
 | `vite` / `vitest` | Vitest bringt eine Peer-Abhängigkeit auf Vite mit. Majors gemeinsam heben, wenn npm sonst `ERESOLVE` meldet. Die eigenen Plugins in `tools/` hängen an der Plugin-API (`transformIndexHtml`, `generateBundle`, `emitFile`). Ihre Tests laufen in `verify`, der Build zeigt den Rest. |
-| `typescript` | Strikte Einstellungen in `tsconfig.json`. Neue Fehler im Typcheck beheben, keine Optionen lockern. |
-| `sharp` | Native Binärdateien. CI läuft auf Linux, lokal auf Windows. Nie `package-lock.json` oder `node_modules` löschen und neu erzeugen, sonst können die Linux-Pakete im Lockfile fehlen. Den Pages-Lauf nach dem Push prüfen. |
-| `planck` | Nur `games/murmelbahn`, nur `world.ts` importiert es. Die Tests decken nicht jedes Physikverhalten ab. Nach einem Minor- oder Major-Sprung den Nutzer bitten, ein Level der Murmelbahn zu spielen. |
-| `@walker/core` | Hat keine Abhängigkeiten und bekommt nie welche. |
+| `typescript`      | Strikte Einstellungen in `tsconfig.json`. Neue Fehler im Typcheck beheben, keine Optionen lockern.                                                                                                                                                                                   |
+| `sharp`           | Native Binärdateien. CI läuft auf Linux, lokal auf Windows. Nie `package-lock.json` oder `node_modules` löschen und neu erzeugen, sonst können die Linux-Pakete im Lockfile fehlen. Den Pages-Lauf nach dem Push prüfen.                                                             |
+| `planck`          | Nur `games/murmelbahn`, nur `world.ts` importiert es. Die Tests decken nicht jedes Physikverhalten ab. Nach einem Minor- oder Major-Sprung den Nutzer bitten, ein Level der Murmelbahn zu spielen.                                                                                   |
+| `@walker/core`    | Hat keine Abhängigkeiten und bekommt nie welche.                                                                                                                                                                                                                                     |
 
 ## Grenzen
 

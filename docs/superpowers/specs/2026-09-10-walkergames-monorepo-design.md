@@ -11,14 +11,14 @@ Explizites Nebenziel: Das Repo muss für einen Coding-Agenten stabil bearbeitbar
 
 ## Entscheidungen
 
-| Bereich | Wahl | Begründung |
-|---|---|---|
-| Sprache | TypeScript, `strict` | — |
-| Rendering | Canvas2D über eigenen Mini-Core | Arcade-Spiele brauchen keine Engine; Bundle <50 KB; volle Kontrolle |
-| Paketmanager | npm workspaces | — |
-| Build | Vite, Multi-Page | Ein Entry pro Spiel + Hub, ein `dist/` |
-| Tests | Vitest | Kein DOM nötig, weil Logik von Rendering getrennt ist |
-| Lint/Format | Biome | Ein Binary, ein Befehl, weniger Config-Drift als ESLint+Prettier |
+| Bereich      | Wahl                            | Begründung                                                          |
+| ------------ | ------------------------------- | ------------------------------------------------------------------- |
+| Sprache      | TypeScript, `strict`            | —                                                                   |
+| Rendering    | Canvas2D über eigenen Mini-Core | Arcade-Spiele brauchen keine Engine; Bundle <50 KB; volle Kontrolle |
+| Paketmanager | npm workspaces                  | —                                                                   |
+| Build        | Vite, Multi-Page                | Ein Entry pro Spiel + Hub, ein `dist/`                              |
+| Tests        | Vitest                          | Kein DOM nötig, weil Logik von Rendering getrennt ist               |
+| Lint/Format  | Biome                           | Ein Binary, ein Befehl, weniger Config-Drift als ESLint+Prettier    |
 
 Verworfen: **Phaser 3** (~1 MB Runtime, große API-Fläche, Overkill für Tetris) und **PixiJS** (WebGL-Sprite-Budget wird von Arcade-Spielen nie erreicht; zwei Systeme statt einem).
 
@@ -79,19 +79,19 @@ Spiele importieren niemals andere Spiele. Geteilt wird ausschließlich über `@w
 runGame({ canvas, scene: new TitleScene(), tickRate: 60 })
 
 interface Scene {
-  update(dt: number, input: InputState): Scene | void  // Rückgabe = Szenenwechsel
+  update(dt: number, input: InputState): Scene | void // Rückgabe = Szenenwechsel
   render(g: Renderer, alpha: number): void
 }
 ```
 
-| Modul | Verantwortung |
-|---|---|
-| `loop` | Fixer Timestep für deterministische Updates, variables Rendering mit Interpolation |
-| `scene` | Genau eine aktive Szene, kein Stack; Wechsel durch Rückgabewert aus `update` |
-| `input` | Tastatur + Touch → semantische Aktionen (`up`/`down`/`fire`); pro Frame eingefroren |
-| `renderer` | Dünne Canvas2D-Hülle: `clear`, `rect`, `sprite`, `text`. Kein nach außen sichtbarer Zustand |
-| `audio` | WebAudio, ein Oszillator pro `play`, kein Pool; `AudioContext` entsteht erst beim ersten Ton (Autoplay-Policy) |
-| `storage` | Highscores in localStorage, versioniertes Schema |
+| Modul      | Verantwortung                                                                                                  |
+| ---------- | -------------------------------------------------------------------------------------------------------------- |
+| `loop`     | Fixer Timestep für deterministische Updates, variables Rendering mit Interpolation                             |
+| `scene`    | Genau eine aktive Szene, kein Stack; Wechsel durch Rückgabewert aus `update`                                   |
+| `input`    | Tastatur + Touch → semantische Aktionen (`up`/`down`/`fire`); pro Frame eingefroren                            |
+| `renderer` | Dünne Canvas2D-Hülle: `clear`, `rect`, `sprite`, `text`. Kein nach außen sichtbarer Zustand                    |
+| `audio`    | WebAudio, ein Oszillator pro `play`, kein Pool; `AudioContext` entsteht erst beim ersten Ton (Autoplay-Policy) |
+| `storage`  | Highscores in localStorage, versioniertes Schema                                                               |
 
 `core` bleibt frei von Laufzeit-Abhängigkeiten.
 
@@ -107,17 +107,17 @@ Spiellogik erhält Zustand und einen injizierten `rng: () => number` und gibt ne
 
 ## Commands
 
-| Zweck | Befehl |
-|---|---|
-| Dev-Server | `npm run dev` |
-| Ein Spiel isoliert | `npm run dev -- --open /games/snake/` |
-| Build | `npm run build` |
-| Tests | `npm test` |
-| Ein Test | `npm test -- <pattern>` |
-| Lint + Format-Check | `npm run check` |
-| Autofix | `npm run check:fix` |
-| Typen | `npm run typecheck` |
-| Vor Commit | `npm run verify` (typecheck + check + test) |
+| Zweck               | Befehl                                      |
+| ------------------- | ------------------------------------------- |
+| Dev-Server          | `npm run dev`                               |
+| Ein Spiel isoliert  | `npm run dev -- --open /games/snake/`       |
+| Build               | `npm run build`                             |
+| Tests               | `npm test`                                  |
+| Ein Test            | `npm test -- <pattern>`                     |
+| Lint + Format-Check | `npm run check`                             |
+| Autofix             | `npm run check:fix`                         |
+| Typen               | `npm run typecheck`                         |
+| Vor Commit          | `npm run verify` (typecheck + check + test) |
 
 ## AGENTS.md
 

@@ -38,37 +38,39 @@ Bewusst getroffen; bei Widerspruch gilt dieser Plan.
 
 ## File Structure
 
-| Datei | Verantwortung |
-|---|---|
-| `package.json` | Root: Workspace-Globs, Scripts, devDeps. Privat, kein Publish |
-| `tsconfig.json` | Compileroptionen für das ganze Repo |
-| `biome.json` | Lint + Format |
-| `vitest.config.ts` | Testlauf, getrennt von `vite.config.ts` |
-| `vite.config.ts` | Multi-Page-Inputs, Manifest-Plugin |
-| `.gitignore`, `.gitattributes` | Ignorierte Pfade, LF-Zeilenenden |
-| `tools/games-manifest.ts` | `game.json` einlesen, Typ `GameManifest` |
-| `tools/walker-games-plugin.ts` | Vite-Plugin, liefert `virtual:walker-games` |
-| `packages/core/src/loop.ts` | Fixer Timestep: `advance`, `runLoop` |
-| `packages/core/src/input.ts` | `Action`, `ActionTracker`, Tastatur, Touch |
-| `packages/core/src/renderer.ts` | Canvas2D-Hülle |
-| `packages/core/src/scene.ts` | `Scene`, `stepScene`, `runGame` |
-| `packages/core/src/storage.ts` | Highscores, versioniertes Schema |
-| `packages/core/src/audio.ts` | WebAudio-Beeps |
-| `packages/core/src/index.ts` | Öffentliche API des Cores |
-| `games/snake/src/logic.ts` | Reiner Snake-Zustand |
-| `games/snake/src/main.ts` | `SnakeScene`, Start |
-| `games/snake/game.json` | Manifest für Hub und Build |
-| `index.html`, `hub/src/main.ts` | Startseite mit Spieleliste |
-| `AGENTS.md` ×3 | Agenten-Regeln: Wurzel, `packages/core`, `games` |
+| Datei                           | Verantwortung                                                 |
+| ------------------------------- | ------------------------------------------------------------- |
+| `package.json`                  | Root: Workspace-Globs, Scripts, devDeps. Privat, kein Publish |
+| `tsconfig.json`                 | Compileroptionen für das ganze Repo                           |
+| `biome.json`                    | Lint + Format                                                 |
+| `vitest.config.ts`              | Testlauf, getrennt von `vite.config.ts`                       |
+| `vite.config.ts`                | Multi-Page-Inputs, Manifest-Plugin                            |
+| `.gitignore`, `.gitattributes`  | Ignorierte Pfade, LF-Zeilenenden                              |
+| `tools/games-manifest.ts`       | `game.json` einlesen, Typ `GameManifest`                      |
+| `tools/walker-games-plugin.ts`  | Vite-Plugin, liefert `virtual:walker-games`                   |
+| `packages/core/src/loop.ts`     | Fixer Timestep: `advance`, `runLoop`                          |
+| `packages/core/src/input.ts`    | `Action`, `ActionTracker`, Tastatur, Touch                    |
+| `packages/core/src/renderer.ts` | Canvas2D-Hülle                                                |
+| `packages/core/src/scene.ts`    | `Scene`, `stepScene`, `runGame`                               |
+| `packages/core/src/storage.ts`  | Highscores, versioniertes Schema                              |
+| `packages/core/src/audio.ts`    | WebAudio-Beeps                                                |
+| `packages/core/src/index.ts`    | Öffentliche API des Cores                                     |
+| `games/snake/src/logic.ts`      | Reiner Snake-Zustand                                          |
+| `games/snake/src/main.ts`       | `SnakeScene`, Start                                           |
+| `games/snake/game.json`         | Manifest für Hub und Build                                    |
+| `index.html`, `hub/src/main.ts` | Startseite mit Spieleliste                                    |
+| `AGENTS.md` ×3                  | Agenten-Regeln: Wurzel, `packages/core`, `games`              |
 
 ---
 
 ### Task 1: Workspace-Gerüst und Toolchain
 
 **Files:**
+
 - Create: `package.json`, `tsconfig.json`, `biome.json`, `vitest.config.ts`, `.gitignore`, `.gitattributes`
 
 **Interfaces:**
+
 - Consumes: nichts
 - Produces: die Scripts `dev`, `build`, `preview`, `test`, `test:watch`, `typecheck`, `check`, `check:fix`, `verify`. Alle folgenden Tasks rufen `npm run verify` auf.
 
@@ -206,9 +208,11 @@ git commit -m "chore: set up npm workspaces with vite, vitest and biome"
 ### Task 2: Core-Paket und Game-Loop
 
 **Files:**
+
 - Create: `packages/core/package.json`, `packages/core/src/loop.ts`, `packages/core/src/loop.test.ts`, `packages/core/src/index.ts`
 
 **Interfaces:**
+
 - Consumes: die Scripts aus Task 1
 - Produces:
   - Paket `@walker/core`, Einstieg `./src/index.ts`
@@ -537,10 +541,12 @@ git commit -m "feat(core): add fixed-timestep game loop"
 ### Task 3: Input
 
 **Files:**
+
 - Create: `packages/core/src/input.ts`, `packages/core/src/input.test.ts`
 - Modify: `packages/core/src/index.ts`
 
 **Interfaces:**
+
 - Consumes: nichts aus Task 2
 - Produces:
   - `type Action = 'up' | 'down' | 'left' | 'right' | 'fire' | 'pause'`
@@ -748,7 +754,9 @@ export type InputSource = {
   dispose(): void
 }
 
-export function createInput(options: { keyboard?: EventTarget; touch?: EventTarget } = {}): InputSource {
+export function createInput(
+  options: { keyboard?: EventTarget; touch?: EventTarget } = {},
+): InputSource {
   const tracker = new ActionTracker()
   const cleanups: Array<() => void> = []
   const { keyboard, touch } = options
@@ -842,10 +850,12 @@ git commit -m "feat(core): add keyboard and touch input with per-frame snapshots
 ### Task 4: Renderer, Szenen und `runGame`
 
 **Files:**
+
 - Create: `packages/core/src/renderer.ts`, `packages/core/src/scene.ts`, `packages/core/src/scene.test.ts`
 - Modify: `packages/core/src/index.ts`
 
 **Interfaces:**
+
 - Consumes: `runLoop`, `LoopHandle` (Task 2); `createInput`, `InputState` (Task 3)
 - Produces:
   - `type TextOptions = { color?: string; size?: number; align?: CanvasTextAlign; baseline?: CanvasTextBaseline; font?: string }`
@@ -1083,10 +1093,12 @@ git commit -m "feat(core): add canvas renderer, scene contract and runGame"
 ### Task 5: Highscore-Speicher
 
 **Files:**
+
 - Create: `packages/core/src/storage.ts`, `packages/core/src/storage.test.ts`
 - Modify: `packages/core/src/index.ts`
 
 **Interfaces:**
+
 - Consumes: nichts
 - Produces:
   - `type ScoreStore = { best(gameId: string): number; submit(gameId: string, score: number): number }`
@@ -1301,10 +1313,12 @@ git commit -m "feat(core): add versioned high score store"
 ### Task 6: Audio
 
 **Files:**
+
 - Create: `packages/core/src/audio.ts`
 - Modify: `packages/core/src/index.ts`
 
 **Interfaces:**
+
 - Consumes: nichts
 - Produces:
   - `type Beep = { freq: number; durationMs: number; type?: OscillatorType; gain?: number }`
@@ -1398,9 +1412,11 @@ git commit -m "feat(core): add lazy WebAudio beeps"
 ### Task 7: Snake-Logik
 
 **Files:**
+
 - Create: `games/snake/package.json`, `games/snake/src/logic.ts`, `games/snake/src/logic.test.ts`
 
 **Interfaces:**
+
 - Consumes: nichts aus `@walker/core` — dieses Modul ist reiner Zustand
 - Produces:
   - `type Vec = { x: number; y: number }`
@@ -1712,9 +1728,11 @@ git commit -m "feat(snake): add pure game logic"
 ### Task 8: Manifest-Plugin, Vite-Konfiguration und Hub
 
 **Files:**
+
 - Create: `tools/games-manifest.ts`, `tools/games-manifest.test.ts`, `tools/walker-games-plugin.ts`, `tools/__fixtures__/ok/games/demo/game.json`, `tools/__fixtures__/ok/games/zebra/game.json`, `tools/__fixtures__/ok/games/broken/.gitkeep`, `tools/__fixtures__/bad/games/mismatch/game.json`, `vite.config.ts`, `index.html`, `hub/src/main.ts`, `hub/src/style.css`, `hub/src/virtual.d.ts`
 
 **Interfaces:**
+
 - Consumes: nichts
 - Produces:
   - `type GameManifest = { id: string; title: string; description: string; tags: string[] }`
@@ -1978,7 +1996,9 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 16px/1.5 system-ui, sans-serif;
+  font:
+    16px / 1.5 system-ui,
+    sans-serif;
 }
 
 main {
@@ -2088,9 +2108,11 @@ git commit -m "feat(hub): discover games from game.json and list them"
 ### Task 9: Snake spielbar machen
 
 **Files:**
+
 - Create: `games/snake/game.json`, `games/snake/index.html`, `games/snake/src/main.ts`
 
 **Interfaces:**
+
 - Consumes: `runGame`, `Scene`, `Renderer`, `InputState`, `createScoreStore`, `createAudio` aus `@walker/core`; `createGame`, `tick`, `turn`, `SnakeState` aus `./logic`; das `GameManifest`-Schema aus Task 8
 - Produces: den Entry-Point `games/snake/index.html`; `game.json` mit `id: "snake"`
 
@@ -2263,7 +2285,7 @@ Dev-Server im Hintergrund starten (`npm run dev`), dann mit den Playwright-Tools
 3. `browser_evaluate` mit
    `() => { const c = document.querySelector('canvas'); return { w: c.width, h: c.height } }`
    — beide Werte größer als 0, das Canvas ist also auf Geräteauflösung skaliert.
-4. `browser_take_screenshot` — Spielfeld, rotes Futter, grüne Schlange, Zeile "Score 0   Best 0".
+4. `browser_take_screenshot` — Spielfeld, rotes Futter, grüne Schlange, Zeile "Score 0 Best 0".
 5. `browser_press_key` `ArrowDown`, kurz warten, erneut Screenshot — die Schlange ist gewachsen
    oder hat die Richtung gewechselt, das Bild unterscheidet sich vom vorigen.
 
@@ -2293,9 +2315,11 @@ git commit -m "feat(snake): add playable scene, manifest and entry point"
 ### Task 10: AGENTS.md-Dateien
 
 **Files:**
+
 - Create: `AGENTS.md`, `packages/core/AGENTS.md`, `games/AGENTS.md`
 
 **Interfaces:**
+
 - Consumes: die tatsächlichen Befehle, Pfade und Exporte aus den Tasks 1–9
 - Produces: nichts, worauf Code zugreift
 

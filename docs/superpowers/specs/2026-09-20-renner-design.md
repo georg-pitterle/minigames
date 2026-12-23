@@ -89,15 +89,22 @@ export type ObstacleKind = 'stein' | 'strunk'
 export type PickupKind = 'stern' | 'herz'
 
 export type Field = { width: number; height: number }
-export type Obstacle = { id, x, width, height, kind: ObstacleKind }
-export type Pickup = { id, x, y, radius, kind: PickupKind }
+export type Obstacle = { id; x; width; height; kind: ObstacleKind }
+export type Pickup = { id; x; y; radius; kind: PickupKind }
 
 export type RunState = {
-  phase, phaseTime, progress, stars, lives, invuln,
-  spawnIn, pickupIn, nextId,
-  runner: { y, vy, grounded },
-  obstacles: readonly Obstacle[],
-  pickups: readonly Pickup[],
+  phase
+  phaseTime
+  progress
+  stars
+  lives
+  invuln
+  spawnIn
+  pickupIn
+  nextId
+  runner: { y; vy; grounded }
+  obstacles: readonly Obstacle[]
+  pickups: readonly Pickup[]
 }
 ```
 

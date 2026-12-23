@@ -38,25 +38,25 @@ Werte aus der Spec, wörtlich:
 
 ## File Structure
 
-| Datei | Verantwortung |
-|---|---|
-| `tools/games-manifest.ts` | prüft zusätzlich `icon.svg` |
-| `tools/games-manifest.test.ts` | Test für fehlendes Icon |
-| `tools/__fixtures__/ok/games/{demo,zebra}/icon.svg` | gültige Fixtures bekommen Icons |
-| `tools/__fixtures__/no-icon/games/demo/game.json` | neues Fixture ohne Icon |
-| `games/{ballons,guckguck,snake}/icon.svg` | gezeichnete Spiel-Icons |
-| `hub/src/icons.ts` | reine Zuordnung Glob-Schlüssel → Spiel-ID |
-| `hub/src/icons.test.ts` | Tests dazu |
-| `vitest.config.ts` | `hub` in die Test-Includes |
-| `index.html` | Portal-Markup |
-| `hub/src/main.ts` | Kacheln bauen |
-| `hub/src/style.css` | Portal-Aussehen |
-| `packages/core/src/home.ts` | `mountHomeButton` |
-| `packages/core/src/home.css` | Aussehen des Haus-Knopfs |
-| `packages/core/src/index.ts` | Export |
-| `games/*/src/main.ts` | Knopf einhängen und steuern |
-| `games/*/style.css` | Lage des Knopfs |
-| `AGENTS.md`, `games/AGENTS.md`, `packages/core/AGENTS.md` | Doku |
+| Datei                                                     | Verantwortung                             |
+| --------------------------------------------------------- | ----------------------------------------- |
+| `tools/games-manifest.ts`                                 | prüft zusätzlich `icon.svg`               |
+| `tools/games-manifest.test.ts`                            | Test für fehlendes Icon                   |
+| `tools/__fixtures__/ok/games/{demo,zebra}/icon.svg`       | gültige Fixtures bekommen Icons           |
+| `tools/__fixtures__/no-icon/games/demo/game.json`         | neues Fixture ohne Icon                   |
+| `games/{ballons,guckguck,snake}/icon.svg`                 | gezeichnete Spiel-Icons                   |
+| `hub/src/icons.ts`                                        | reine Zuordnung Glob-Schlüssel → Spiel-ID |
+| `hub/src/icons.test.ts`                                   | Tests dazu                                |
+| `vitest.config.ts`                                        | `hub` in die Test-Includes                |
+| `index.html`                                              | Portal-Markup                             |
+| `hub/src/main.ts`                                         | Kacheln bauen                             |
+| `hub/src/style.css`                                       | Portal-Aussehen                           |
+| `packages/core/src/home.ts`                               | `mountHomeButton`                         |
+| `packages/core/src/home.css`                              | Aussehen des Haus-Knopfs                  |
+| `packages/core/src/index.ts`                              | Export                                    |
+| `games/*/src/main.ts`                                     | Knopf einhängen und steuern               |
+| `games/*/style.css`                                       | Lage des Knopfs                           |
+| `AGENTS.md`, `games/AGENTS.md`, `packages/core/AGENTS.md` | Doku                                      |
 
 Stand vor Task 1: `npm test` meldet 13 Testdateien, 142 Tests.
 
@@ -65,6 +65,7 @@ Stand vor Task 1: `npm test` meldet 13 Testdateien, 142 Tests.
 ### Task 1: `icon.svg` pro Spiel, vom Build erzwungen
 
 **Files:**
+
 - Modify: `tools/games-manifest.ts`
 - Modify: `tools/games-manifest.test.ts`
 - Create: `tools/__fixtures__/ok/games/demo/icon.svg`
@@ -76,6 +77,7 @@ Stand vor Task 1: `npm test` meldet 13 Testdateien, 142 Tests.
 - Modify: `games/AGENTS.md`
 
 **Interfaces:**
+
 - Consumes: nichts
 - Produces: Jeder Spielordner `games/<id>/` enthält `icon.svg`. `readGames(root)` wirft `Error` mit Text `<pfad-zum-ordner>: icon.svg fehlt`, wenn die Datei fehlt. Signatur und `GameManifest` bleiben unverändert.
 
@@ -103,9 +105,9 @@ const noIconRoot = fileURLToPath(new URL('./__fixtures__/no-icon/', import.meta.
 und im `describe`-Block als letzten Test:
 
 ```ts
-  it('lehnt ein Spiel ohne icon.svg ab', () => {
-    expect(() => readGames(noIconRoot)).toThrow(/demo: icon\.svg fehlt/)
-  })
+it('lehnt ein Spiel ohne icon.svg ab', () => {
+  expect(() => readGames(noIconRoot)).toThrow(/demo: icon\.svg fehlt/)
+})
 ```
 
 - [ ] **Step 3: Test laufen lassen, er muss scheitern**
@@ -262,6 +264,7 @@ Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>"
 ### Task 2: Helles Portal mit Icon-Kacheln
 
 **Files:**
+
 - Create: `hub/src/icons.ts`
 - Create: `hub/src/icons.test.ts`
 - Modify: `vitest.config.ts:6`
@@ -271,6 +274,7 @@ Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>"
 - Modify: `AGENTS.md` (Strukturzeile zum Hub)
 
 **Interfaces:**
+
 - Consumes: `games/<id>/icon.svg` aus Task 1; `games` aus `virtual:walker-games` (`GameManifest[]`: `id`, `title`, `description`, `tags`).
 - Produces: `iconUrlsById(modules: Record<string, string>): Map<string, string>` in `hub/src/icons.ts`. Nur vom Hub genutzt.
 
@@ -705,12 +709,14 @@ Wurde in Step 11 ein Icon korrigiert, dieses `games/<id>/icon.svg` mit in densel
 ### Task 3: Haus-Knopf im Core
 
 **Files:**
+
 - Create: `packages/core/src/home.ts`
 - Create: `packages/core/src/home.css`
 - Modify: `packages/core/src/index.ts`
 - Modify: `packages/core/AGENTS.md`
 
 **Interfaces:**
+
 - Consumes: nichts
 - Produces (aus `@walker/core`):
   - `type HomeButtonOptions = { href?: string; holdSeconds?: number }`
@@ -975,12 +981,14 @@ Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>"
 ### Task 4: Haus-Knopf in den drei Spielen
 
 **Files:**
+
 - Modify: `games/guckguck/src/main.ts`, `games/guckguck/style.css`
 - Modify: `games/ballons/src/main.ts`, `games/ballons/style.css`
 - Modify: `games/snake/src/main.ts`, `games/snake/style.css`
 - Modify: `games/AGENTS.md`
 
 **Interfaces:**
+
 - Consumes: `mountHomeButton(options?: { href?: string; holdSeconds?: number }): { show(): void; hide(): void; dispose(): void }` und CSS-Klasse `.walker-home` aus `@walker/core` (Task 3); `CELEBRATION_LOCK` aus `games/ballons/src/logic.ts`.
 - Produces: nichts für andere Tasks.
 
@@ -1020,15 +1028,15 @@ mountHomeButton({ holdSeconds: HOME_HOLD_SECONDS })
 Im Konstruktor als erste Zeile nach `this.#canvas = canvas`:
 
 ```ts
-    this.#home.hide()
+this.#home.hide()
 ```
 
 In `update` direkt nach `this.#state = after`:
 
 ```ts
-    // Der Haus-Knopf erscheint zusammen mit dem ▶, also erst nach der Sperrzeit der Feier.
-    if (after.phase === 'celebrating' && after.phaseTime >= CELEBRATION_LOCK) this.#home.show()
-    else this.#home.hide()
+// Der Haus-Knopf erscheint zusammen mit dem ▶, also erst nach der Sperrzeit der Feier.
+if (after.phase === 'celebrating' && after.phaseTime >= CELEBRATION_LOCK) this.#home.show()
+else this.#home.hide()
 ```
 
 `games/ballons/style.css` anhängen:
@@ -1053,7 +1061,7 @@ In `update` direkt nach `this.#state = after`:
 Im Konstruktor als erste Zeile:
 
 ```ts
-    this.#home.hide()
+this.#home.hide()
 ```
 
 In `update` den Block ab `if (this.#state.over) {` bis zum Methodenende ersetzen:
@@ -1141,6 +1149,7 @@ Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>"
 ### Task 5: Prüfung im Browser
 
 **Files:**
+
 - Modify nur bei Befund: die betroffenen Dateien aus Task 1–4.
 
 Screenshots können private Gesichter zeigen: nur über Playwright-MCP (landet in ignoriertem `.playwright-mcp/`), nie ins Repo kopieren.
@@ -1161,7 +1170,7 @@ Erwartet: helles Portal, Titel, zwei Kacheln pro Reihe, Icons scharf, keine hori
 Mit `browser_run_code_unsafe`:
 
 ```js
-async (page) => {
+;async (page) => {
   const box = await page.locator('.walker-home').boundingBox()
   const x = box.x + box.width / 2
   const y = box.y + box.height / 2
@@ -1192,12 +1201,12 @@ Die Schlange läuft ohne Eingabe gegen die Wand. `browser_wait_for` 5 Sekunden, 
 Mit `browser_run_code_unsafe` bis zur Feier klicken:
 
 ```js
-async (page) => {
+;async (page) => {
   const canvas = await page.locator('#game').boundingBox()
   for (let i = 0; i < 600; i += 1) {
     if (await page.locator('.walker-home').isVisible()) return 'sichtbar'
-    const x = canvas.x + ((i * 37) % 10) / 10 * canvas.width + canvas.width / 20
-    const y = canvas.y + ((i * 53) % 12) / 12 * canvas.height + canvas.height / 24
+    const x = canvas.x + (((i * 37) % 10) / 10) * canvas.width + canvas.width / 20
+    const y = canvas.y + (((i * 53) % 12) / 12) * canvas.height + canvas.height / 24
     await page.mouse.click(x, y)
     await page.waitForTimeout(50)
   }
