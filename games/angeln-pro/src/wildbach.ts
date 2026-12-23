@@ -31,6 +31,9 @@ export const ROCKS: readonly Rock[] = [
 export const CAST_LINE = 0.15
 export const MAX_MENDS = 2
 const REACH = 0.1
+/** So lange schwimmt die Äsche zum Köder, danach bleibt so viel Zeit für den Anhieb. */
+export const APPROACH_SECONDS = 0.9
+export const STRIKE_SECONDS = 1.3
 
 export function halfWidth(y: number): number {
   return 0.42 + 0.36 * y
@@ -127,8 +130,8 @@ export const wildbach: Water<Wildbach> = {
     })
     if (!taker) return { state: drifted }
     if (state.mends > MAX_MENDS) return empty('unnatuerlich')
-    // Eine Äsche fackelt nicht: kurz einsaugen, sofort ausspucken.
-    const bite = { ...createBite(rng, 0, 0.7), at: 0.12 }
+    // Erst schwimmt sie sichtbar heran, sonst käme der Biss aus dem Nichts. Probezupfer gibt es keine.
+    const bite = { ...createBite(rng, 0, STRIKE_SECONDS), at: APPROACH_SECONDS }
     return {
       state: drifted,
       event: { type: 'biss', hooked: { fish: taker.fish, at, bite, drill: null } },

@@ -6,8 +6,9 @@ import { drawRoundIdle } from './draw-round'
 import { cord, drawFloat, LENGTHS, mix, SHADOW, splash, type View } from './draw-tools'
 import { type Drill, swell } from './drill'
 import { drawFish, mouthOf } from './fish'
+import { text } from './hud'
 import { type Frame, toScene } from './layout'
-import { FLIGHT_SECONDS, type LevelState, SCOOP_SECONDS, type WaterId } from './level'
+import { FLIGHT_SECONDS, type LevelState, type Phase, SCOOP_SECONDS, type WaterId } from './level'
 import type { LevelId } from './levels'
 import { drawLayer, ellipse, glow, rings, shape, smooth, vertical } from './paint'
 import { isRound } from './rounds'
@@ -60,7 +61,7 @@ export function drawLevel(anyView: View, level: LevelState): void {
   } else drawBackdrop(view)
 
   if (water.id === 'bergsee') drawRisers(view, water.state)
-  if (water.id === 'wildbach') drawStream(view, water.state, phase.name === 'zielen')
+  if (water.id === 'wildbach') drawStream(view, water.state, phase)
   if (water.id === 'schilfsee' && !drill) drawBubbles(view, water.state)
 
   const line = lineEnd(view, level, sea)
@@ -246,6 +247,16 @@ function drawLine(view: WaterView, level: LevelState, tip: Point, line: Point | 
     if (phase.name === 'biss' && phase.bite.time >= phase.bite.at) {
       const t = (phase.bite.time - phase.bite.at) * 2.2
       rings(c, line, [14 + t * 26, 26 + t * 34], '255,255,255', Math.max(0, 1.2 - t * 0.6))
+      // Im Bach schaut man auf den Köder, nicht auf den Hinweis unten.
+      if (id === 'wildbach') {
+        text(c, 'Jetzt!', line.x, line.y - 26, {
+          size: 24,
+          weight: 700,
+          align: 'center',
+          color: '#ffdca0',
+          shadow: true,
+        })
+      }
     }
     return
   }
@@ -443,13 +454,18 @@ function path(view: View, trail: readonly Spot[], color: string, dash: number[])
   c.restore()
 }
 
-function drawStream(view: View, state: Wildbach, aiming: boolean): void {
+function drawStream(view: View, state: Wildbach, phase: Phase): void {
   const { c, frame, clock } = view
+  const bite = phase.name === 'biss' ? phase : null
   for (const [i, f] of state.fish.entries()) {
-    const at = toScene(frame, place(f))
+    const home = toScene(frame, place(f))
+    const taking = bite?.hooked.fish === f.fish
+    const near = bite && taking ? smooth(0, 1, bite.bite.time / bite.bite.at) : 0
+    const lure = bite ? toScene(frame, bite.hooked.at) : home
+    const at = { x: mix(home.x, lure.x, near), y: mix(home.y, lure.y + 16, near) }
     const size = (44 + f.fish.weight * 18) * (0.6 + f.y * 0.55)
     c.save()
-    c.globalAlpha = 0.5
+    c.globalAlpha = taking ? 0.85 : 0.5
     c.translate(at.x + Math.sin(clock * 0.9 + i) * 2, at.y)
     // Steht gegen die Strömung, von oben gesehen schmal.
     c.rotate(-Math.PI / 2 + Math.sin(clock * 3.2 + i * 2) * 0.09)
@@ -461,7 +477,7 @@ function drawStream(view: View, state: Wildbach, aiming: boolean): void {
   }
   path(view, state.last, 'rgba(255,240,200,0.45)', [2, 7])
   path(view, state.trail, 'rgba(255,255,255,0.75)', [4, 6])
-  if (!aiming) return
+  if (phase.name !== 'zielen') return
   const y = CAST_LINE + 0.02
   const from = toScene(frame, { x: -halfWidth(y) * 0.94, y })
   const to = toScene(frame, { x: halfWidth(y) * 0.94, y })

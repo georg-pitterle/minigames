@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bergsee, drift, powerOf, yOfPower } from './bergsee'
+import { strike } from './bite'
 import { DEPTHS, HAFEN_BAITS, hafen, rightBait, rightDepth } from './hafen'
 import { bubbling, reedEdge, schilfsee } from './schilfsee'
 import { seeded } from './testing'
@@ -67,6 +68,20 @@ function floatDown(start: Wildbach, plan: Plan): { state: Wildbach; event?: Wate
 }
 
 describe('Wildbach', () => {
+  it('kündigt den Biss an und lässt danach genug Zeit für den Anhieb', () => {
+    const start = wildbach.start(seeded(1))
+    const fish = start.fish[0]
+    if (!fish) throw new Error('kein Fisch')
+    const over = { ...start, float: { q: fish.q, y: fish.y, push: 0 } }
+    const { event } = wildbach.tick(over, DT, seeded(1))
+    if (event?.type !== 'biss') throw new Error('kein Biss')
+    const { bite } = event.hooked
+    expect(bite.at).toBeGreaterThanOrEqual(0.8)
+    expect(bite.window).toBeGreaterThanOrEqual(1.2)
+    // Wer beim Heranschwimmen schon tippt, verscheucht sie nicht.
+    expect(strike({ ...bite, time: bite.at / 2 })).toBe('nichts')
+    expect(strike({ ...bite, time: bite.at + 1 })).toBe('treffer')
+  })
   it('lässt nur oberhalb der Linie werfen', () => {
     const start = wildbach.start(seeded(1))
     expect(wildbach.aim(start, at(0, 0.5))).toMatchObject({ state: { tooLow: 1 } })
