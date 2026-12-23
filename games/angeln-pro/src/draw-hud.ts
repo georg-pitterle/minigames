@@ -1,29 +1,35 @@
 import { metersOf, powerOf } from './bergsee'
-import { mendsLeft, type View } from './draw-level'
+import { mendsLeft } from './draw-level'
+import type { View } from './draw-tools'
 import { GOOD_FROM, GOOD_TO, SLACK_AT, swell } from './drill'
 import { DEPTHS, HAFEN_BAITS, type Hafen, type HafenBait } from './hafen'
 import { bar, gauge, panel, paragraph, text, wrap } from './hud'
 import { HOME_SPACE, hafenButtons, isWide, type Size } from './layout'
-import { GOALS, LEVELS, type LevelState, type Phase } from './level'
+import { GOALS, type LevelState, type Phase } from './level'
+import { LEVELS, type LevelId } from './levels'
 import { type Ctx, ellipse, vertical } from './paint'
 import type { Species } from './species'
 import { BAIT_TEXTS, conditionsText, LEVEL_TEXTS, LOSS_TEXTS } from './texts'
 
 /** Zeigerwert der Schnur: Ganz rechts reißt sie. */
 const TENSION_MAX = 1.12
-const LINE_KG: Record<Species, number> = {
+const LINE_KG: Partial<Record<Species, number>> = {
   forelle: 3,
-  aesche: 2,
   hecht: 11,
   zander: 7,
   marlin: 52,
-  stiefel: 2,
 }
 
-export function drawHud({ c, id, clock }: View, level: LevelState, size: Size): void {
-  const { phase, water } = level
+/** Kopfzeile jedes Levels: Name, Ziel und rechts die Versuche als Punkte. */
+export function drawHeader(
+  c: Ctx,
+  id: LevelId,
+  score: string,
+  tries: { left: number; total: number; label: readonly [one: string, many: string] } | null,
+  size: Size,
+  goal: string = LEVEL_TEXTS[id].goal,
+): void {
   const words = LEVEL_TEXTS[id]
-  const goal = GOALS[id]
   c.fillStyle = vertical(c, 0, 130, [0, 'rgba(4,8,14,0.6)'], [1, 'rgba(4,8,14,0)'])
   c.fillRect(0, 0, size.width, 130)
   text(c, `${LEVELS.indexOf(id) + 1}  ${words.name.toUpperCase()}`, HOME_SPACE, 38, {
@@ -32,21 +38,35 @@ export function drawHud({ c, id, clock }: View, level: LevelState, size: Size): 
     spacing: 1.6,
     shadow: true,
   })
-  const score = goal.count > 1 ? `  ${level.scored}/${goal.count}` : ''
-  text(c, words.goal + score, HOME_SPACE, 59, { size: 14.5, alpha: 0.9, shadow: true })
-  for (let i = 0; i < goal.casts; i += 1) {
-    c.fillStyle = `rgba(255,255,255,${i < level.casts ? 0.95 : 0.26})`
-    ellipse(c, size.width - 20 - i * 13, 33, 4, 4)
+  text(c, goal + score, HOME_SPACE, 59, { size: 14.5, alpha: 0.9, shadow: true })
+  if (!tries) return
+  // Auf schmalen Handys rücken viele Punkte enger zusammen.
+  const step = Math.min(13, (size.width - HOME_SPACE - 160) / tries.total)
+  for (let i = 0; i < tries.total; i += 1) {
+    c.fillStyle = `rgba(255,255,255,${i < tries.left ? 0.95 : 0.26})`
+    ellipse(c, size.width - 20 - i * step, 33, Math.min(4, step * 0.4), Math.min(4, step * 0.4))
     c.fill()
   }
-  if (goal.casts > 1) {
-    text(c, level.casts === 1 ? 'letzter Wurf' : 'Würfe', size.width - 15, 55, {
+  if (tries.total > 1) {
+    text(c, tries.left === 1 ? tries.label[0] : tries.label[1], size.width - 15, 55, {
       size: 11,
       align: 'right',
       alpha: 0.75,
       shadow: true,
     })
   }
+}
+
+export function drawHud({ c, clock }: View, level: LevelState, size: Size): void {
+  const { phase, water } = level
+  const goal = GOALS[water.id]
+  drawHeader(
+    c,
+    water.id,
+    goal.count > 1 ? `  ${level.scored}/${goal.count}` : '',
+    { left: level.casts, total: goal.casts, label: ['letzter Wurf', 'Würfe'] },
+    size,
+  )
 
   const right = size.width - 70
   if (water.id === 'bergsee' && (phase.name === 'zielen' || phase.name === 'flug')) {
@@ -113,14 +133,19 @@ function hintOf({ phase, water, used }: LevelState): string | null {
 }
 
 function drawHint(c: Ctx, value: string, size: Size, hafen: boolean): void {
+  // Im Hafen liegen unten die Köder: Die Bedingungen stehen darüber, quer oben neben dem Mond.
+  const y = !hafen ? size.height - 48 : isWide(size) ? 20 : size.height - 122
+  pill(c, value, y, size)
+}
+
+/** Kurzer Satz in einem runden Feld, waagrecht in der Mitte. */
+export function pill(c: Ctx, value: string, y: number, size: Size, color = '#ffffff'): void {
   c.save()
   c.font = '500 14px system-ui, sans-serif'
   const width = Math.min(size.width - 24, c.measureText(value).width + 44)
   c.restore()
-  // Im Hafen liegen unten die Köder: Die Bedingungen stehen darüber, quer oben neben dem Mond.
-  const y = !hafen ? size.height - 48 : isWide(size) ? 20 : size.height - 122
-  panel(c, { x: (size.width - width) / 2, y, width, height: 34 }, 0.55, 17)
-  text(c, value, size.width / 2, y + 22, { size: 14, weight: 500, align: 'center' })
+  panel(c, { x: (size.width - width) / 2, y, width, height: 34 }, 0.6, 17)
+  text(c, value, size.width / 2, y + 22, { size: 14, weight: 500, align: 'center', color })
 }
 
 function drawWind(c: Ctx, x: number, y: number, wind: number): void {
@@ -165,7 +190,7 @@ function drawDrill(
       [at(1), 1, '#ef5b4c'],
     ],
     'SCHNUR',
-    `${(tension * LINE_KG[hooked.fish.species]).toFixed(hooked.fish.species === 'marlin' ? 0 : 1).replace('.', ',')} kg`,
+    `${(tension * (LINE_KG[hooked.fish.species] ?? 3)).toFixed(hooked.fish.species === 'marlin' ? 0 : 1).replace('.', ',')} kg`,
   )
   if (danger) {
     c.save()

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  actionButton,
   type Button,
   cardButtons,
   frameOf,
   hafenButtons,
   menuButtons,
+  pageButtons,
   pressAt,
   toScene,
   toSpot,
@@ -26,7 +28,13 @@ const overlaps = (a: Button, b: Button) =>
 
 describe.each(SIZES)('Bild $width × $height', (size) => {
   it('hält Knöpfe im Bild, tippbar groß und getrennt', () => {
-    for (const set of [menuButtons(size), hafenButtons(size), cardButtons(size, ['a', 'b'])]) {
+    for (const set of [
+      menuButtons(size),
+      hafenButtons(size),
+      cardButtons(size, ['a', 'b']),
+      [actionButton(size, 'heben')],
+      pageButtons(size),
+    ]) {
       for (const [i, b] of set.entries()) {
         expect(b.x).toBeGreaterThanOrEqual(0)
         expect(b.y).toBeGreaterThanOrEqual(0)

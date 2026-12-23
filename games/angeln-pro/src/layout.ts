@@ -1,6 +1,7 @@
 import type { Point } from '@walker/core'
 import { DEPTHS, HAFEN_BAITS } from './hafen'
-import type { GameState } from './logic'
+import { type GameState, PAGES } from './logic'
+import type { RoundPlay } from './rounds'
 import type { Press, Spot } from './water'
 
 export type Size = { width: number; height: number }
@@ -120,6 +121,27 @@ export function hafenButtons(size: Size): Button[] {
   return [...baits, ...depths]
 }
 
+/** Der eine Knopf mancher Runden, unten in der Mitte. */
+export function actionButton({ width, height }: Size, id: string): Button {
+  const wide = Math.min(240, width - 40)
+  return { id, x: (width - wide) / 2, y: height - 16 - 50, width: wide, height: 50 }
+}
+
+function roundButtons(round: RoundPlay, size: Size): Button[] {
+  if (round.id === 'kanal' && round.state.step.name === 'ziehen')
+    return [actionButton(size, 'heben')]
+  if (round.id === 'baer') return [actionButton(size, 'fuettern')]
+  return []
+}
+
+/** Blättern im Fangbuch, rechts oben neben der Überschrift. */
+export function pageButtons({ width }: Size): Button[] {
+  return [
+    { id: 'zurueck', x: width - 16 - 104, y: 20, width: 48, height: 48 },
+    { id: 'vor', x: width - 16 - 48, y: 20, width: 48, height: 48 },
+  ]
+}
+
 export function buttonsOf(state: GameState, size: Size): Button[] {
   switch (state.mode) {
     case 'wahl':
@@ -131,11 +153,13 @@ export function buttonsOf(state: GameState, size: Size): Button[] {
     case 'aus':
       return cardButtons(size, ['wahl', 'nochmal'])
     case 'level':
-      return state.level?.water.id === 'hafen' && state.level.phase.name === 'zielen'
+      if (!state.level) return []
+      if (state.level.kind === 'runde') return roundButtons(state.level.round, size)
+      return state.level.water.id === 'hafen' && state.level.phase.name === 'zielen'
         ? hafenButtons(size)
         : []
     case 'fangbuch':
-      return []
+      return PAGES > 1 ? pageButtons(size) : []
   }
 }
 
@@ -147,12 +171,16 @@ export function pressAt(state: GameState, point: Point, size: Size): Press | nul
   )
   if (hit) return { button: hit.id, at: null }
   const at = toSpot(frameOf(size), point)
+  // In einer Runde kann das Ziel auch über dem Horizont liegen, etwa ein springender Lachs.
+  if (state.level?.kind === 'runde') return { button: null, at }
   // Tipps in den Himmel kurbeln und schlagen an, werfen aber nicht.
   return { button: null, at: at.y < -0.04 ? null : { x: at.x, y: Math.max(0, at.y) } }
 }
 
 /** Leertaste oder Enter: der Hauptknopf, sonst ein Tipp ohne Ort. */
 export function pressByKey(state: GameState, size: Size): Press {
-  const main = buttonsOf(state, size).find((b) => ['los', 'weiter', 'nochmal'].includes(b.id))
+  const main = buttonsOf(state, size).find((b) =>
+    ['los', 'weiter', 'nochmal', 'heben', 'fuettern'].includes(b.id),
+  )
   return { button: main?.id ?? null, at: null }
 }

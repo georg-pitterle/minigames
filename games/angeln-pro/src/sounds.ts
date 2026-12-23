@@ -1,6 +1,7 @@
 import { dipCount } from './bite'
 import type { LevelState } from './level'
 import type { GameState } from './logic'
+import type { CueName } from './round'
 
 export type Note = {
   at: number
@@ -51,6 +52,47 @@ const BOOT = [
   note(0.36, 110, 380, 'sawtooth', 0.04),
 ]
 
+const GROWL = [0, 0.09, 0.18, 0.27, 0.36].map((at, i) =>
+  note(at, 92 - (i % 2) * 16, 110, 'sawtooth', 0.045),
+)
+const HISS = [0, 0.04, 0.08, 0.13, 0.19].map((at, i) =>
+  note(at, 2100 - i * 260, 40, 'square', 0.012),
+)
+
+/** Töne der eigenständigen Runden. */
+const CUES: Record<CueName, readonly Note[]> = {
+  tippen: TAP,
+  bohren: [0, 0.12, 0.24, 0.36, 0.48, 0.6].map((at, i) =>
+    note(at, 150 + (i % 2) * 40, 90, 'sawtooth', 0.03),
+  ),
+  echo: [
+    note(0, 1180, 90),
+    note(0.22, 1180, 140, 'sine', 0.03),
+    note(0.44, 1180, 200, 'sine', 0.015),
+  ],
+  bruch: [
+    note(0, 1500, 30, 'square', 0.05),
+    note(0.08, 900, 40, 'square', 0.05),
+    ...SPLASH.map((n) => ({ ...n, at: n.at + 0.3 })),
+  ],
+  zupfen: NIBBLE,
+  biss: BITE,
+  haken: HOOK,
+  platsch: SPLASH,
+  klonk: [note(0, 210, 60, 'square', 0.05), note(0.02, 540, 180, 'triangle', 0.05)],
+  riss: SNAP,
+  heben: [0, 0.07, 0.14, 0.21, 0.28].map((at, i) => note(at, 300 + i * 40, 26, 'square', 0.022)),
+  tausch: [note(0, 520, 35, 'sine', 0.025)],
+  gut: CATCH,
+  schlecht: LOSS,
+  netz: [note(0, 660, 50, 'triangle'), note(0.05, 880, 90, 'triangle')],
+  daneben: [note(0, 240, 70), note(0.05, 170, 90)],
+  baer: GROWL,
+  zisch: HISS,
+  grollen: [0, 0.16, 0.32, 0.48].map((at) => note(at, 62, 170, 'triangle', 0.11)),
+  ausbruch: [...HISS, note(0, 130, 500, 'sawtooth', 0.05), note(0.2, 95, 700, 'sawtooth', 0.05)],
+}
+
 export function soundsFor(before: GameState, after: GameState): readonly Note[] {
   if (before.mode !== after.mode) {
     if (after.mode === 'karte') {
@@ -60,10 +102,13 @@ export function soundsFor(before: GameState, after: GameState): readonly Note[] 
     if (after.mode === 'aus') return LOSS
     return after.mode === 'level' ? START : TAP
   }
-  if (before.selected !== after.selected) return TAP
-  return before.level && after.level && after.mode === 'level'
-    ? levelSounds(before.level, after.level)
-    : []
+  if (before.selected !== after.selected || before.page !== after.page) return TAP
+  const [a, b] = [before.level, after.level]
+  if (!a || !b || after.mode !== 'level') return []
+  if (a.kind === 'wasser' && b.kind === 'wasser') return levelSounds(a, b)
+  if (a.kind !== 'runde' || b.kind !== 'runde') return []
+  const { cue } = b.round.state
+  return cue.n > a.round.state.cue.n ? CUES[cue.name] : []
 }
 
 function levelSounds(before: LevelState, after: LevelState): readonly Note[] {

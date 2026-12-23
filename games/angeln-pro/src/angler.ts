@@ -1,5 +1,5 @@
 import type { Point } from '@walker/core'
-import type { LevelId } from './level'
+import type { LevelId } from './levels'
 import { type Ctx, ellipse, shape, vertical } from './paint'
 
 /** Haltung in einem Bild. Alle Winkel im Bogenmaß, 0 zeigt nach rechts, negativ nach oben. */
@@ -14,19 +14,24 @@ export type Pose = {
   /** Umdrehungen der Kurbel. */
   reel: number
   breath: number
+  /** Statt der Rute ein Kescher, dessen Ring hier sitzt. */
+  net?: Point
 }
 
 type Look = {
   jacket: readonly [string, string]
   legs: string
   rim: string
-  hat: 'hut' | 'kappe' | 'muetze' | 'suedwester'
-  gear: 'rucksack' | 'kescher' | 'nichts'
+  hat: 'hut' | 'kappe' | 'muetze' | 'suedwester' | 'pelzmuetze' | 'kochmuetze'
+  gear: 'rucksack' | 'kescher' | 'weste' | 'nichts'
   stance: 'stand' | 'sitzend' | 'breit'
   coat: boolean
 }
 
-const LOOKS: Record<LevelId, Look> = {
+/** Am Kirtag steht man selbst vor der Bude. */
+export type AnglerId = Exclude<LevelId, 'kirtag'>
+
+const LOOKS: Record<AnglerId, Look> = {
   bergsee: {
     jacket: ['#33424c', '#16202a'],
     legs: '#141c24',
@@ -70,6 +75,42 @@ const LOOKS: Record<LevelId, Look> = {
     hat: 'suedwester',
     gear: 'nichts',
     stance: 'breit',
+    coat: true,
+  },
+  eisloch: {
+    jacket: ['#a23b32', '#521c20'],
+    legs: '#26303c',
+    rim: '#b9f5d8',
+    hat: 'pelzmuetze',
+    gear: 'nichts',
+    stance: 'sitzend',
+    coat: false,
+  },
+  kanal: {
+    jacket: ['#ee7f2c', '#a34a17'],
+    legs: '#2b3440',
+    rim: '#ffe9c2',
+    hat: 'kappe',
+    gear: 'weste',
+    stance: 'stand',
+    coat: false,
+  },
+  baer: {
+    jacket: ['#4d6b8a', '#24384e'],
+    legs: '#3a3f35',
+    rim: '#fff3d2',
+    hat: 'hut',
+    gear: 'kescher',
+    stance: 'breit',
+    coat: false,
+  },
+  geysir: {
+    jacket: ['#f1ece0', '#a79c94'],
+    legs: '#2f3440',
+    rim: '#ffd9b0',
+    hat: 'kochmuetze',
+    gear: 'nichts',
+    stance: 'stand',
     coat: true,
   },
 }
@@ -225,6 +266,11 @@ function gear(c: Ctx, look: Look): void {
     c.lineTo(10, -120)
     c.stroke()
   }
+  if (look.gear === 'weste') {
+    c.fillStyle = 'rgba(245,250,240,0.85)'
+    c.fillRect(-30, -112, 59, 6)
+    c.fillRect(-29, -96, 57, 6)
+  }
   if (look.gear === 'kescher') {
     c.strokeStyle = '#8a6a42'
     c.lineWidth = 2.6
@@ -298,6 +344,49 @@ function head(c: Ctx, look: Look): void {
       c.fillStyle = 'rgba(0,0,0,0.25)'
       c.fillRect(-14, -184, 27, 2)
       return
+    case 'pelzmuetze':
+      lit(
+        c,
+        shape((p) => {
+          p.moveTo(-15, -182)
+          p.bezierCurveTo(-16, -206, 16, -206, 15, -182)
+          p.lineTo(17, -166)
+          p.quadraticCurveTo(13, -160, 9, -166)
+          p.lineTo(8, -176)
+          p.lineTo(-8, -176)
+          p.lineTo(-9, -166)
+          p.quadraticCurveTo(-13, -160, -17, -166)
+          p.closePath()
+        }),
+        vertical(c, -206, -162, [0, '#7a5a3e'], [1, '#3e2a1e']),
+        look.rim,
+        1.8,
+      )
+      c.strokeStyle = '#c7a37a'
+      c.lineWidth = 6
+      c.beginPath()
+      c.moveTo(-15, -184)
+      c.quadraticCurveTo(0, -189, 15, -184)
+      c.stroke()
+      return
+    case 'kochmuetze':
+      lit(
+        c,
+        shape((p) => {
+          p.moveTo(-13, -180)
+          p.lineTo(-14, -200)
+          p.bezierCurveTo(-30, -206, -24, -226, -10, -220)
+          p.bezierCurveTo(-6, -232, 8, -232, 11, -220)
+          p.bezierCurveTo(26, -226, 28, -206, 14, -200)
+          p.lineTo(13, -180)
+          p.quadraticCurveTo(0, -176, -13, -180)
+          p.closePath()
+        }),
+        vertical(c, -228, -178, [0, '#ffffff'], [1, '#c3b9b4']),
+        look.rim,
+        1.8,
+      )
+      return
     case 'suedwester':
       lit(
         c,
@@ -322,7 +411,7 @@ const ROD_LENGTH = 205
  * Angler von hinten, Nullpunkt zwischen den Füßen, rund 200 hoch. Gibt die Rutenspitze in
  * denselben Koordinaten zurück wie `at`; `pose.pull` ist ebenfalls eine Stelle in der Szene.
  */
-export function drawAngler(c: Ctx, id: LevelId, at: Point, scale: number, pose: Pose): Point {
+export function drawAngler(c: Ctx, id: AnglerId, at: Point, scale: number, pose: Pose): Point {
   const look = LOOKS[id]
   const drop = look.stance === 'sitzend' ? 22 : 0
   const pull = { x: (pose.pull.x - at.x) / scale, y: (pose.pull.y - at.y) / scale }
@@ -345,7 +434,11 @@ export function drawAngler(c: Ctx, id: LevelId, at: Point, scale: number, pose: 
   const bow = { x: grip.x + dir.x * ROD_LENGTH * 0.62, y: grip.y + dir.y * ROD_LENGTH * 0.62 }
   const away = Math.hypot(pull.x - bow.x, pull.y - bow.y) || 1
   const k = pose.bend * ROD_LENGTH * 0.44
-  const tip = {
+  const hoop = pose.net && {
+    x: (pose.net.x - at.x) / scale,
+    y: (pose.net.y - at.y) / scale,
+  }
+  const tip = hoop ?? {
     x: grip.x + dir.x * ROD_LENGTH * (1 - 0.32 * pose.bend) + ((pull.x - bow.x) / away) * k,
     y: grip.y + dir.y * ROD_LENGTH * (1 - 0.32 * pose.bend) + ((pull.y - bow.y) / away) * k,
   }
@@ -366,13 +459,16 @@ export function drawAngler(c: Ctx, id: LevelId, at: Point, scale: number, pose: 
   gear(c, look)
   head(c, look)
   c.restore()
-  drawRod(c, grip, dir, bow, tip, look.rim)
-  c.fillStyle = '#0d1218'
-  ellipse(c, reel.x, reel.y, 7, 7)
-  c.fill()
-  c.strokeStyle = look.rim
-  c.lineWidth = 1.2
-  c.stroke()
+  if (hoop) drawNet(c, turn(20, -96), hoop)
+  else {
+    drawRod(c, grip, dir, bow, tip, look.rim)
+    c.fillStyle = '#0d1218'
+    ellipse(c, reel.x, reel.y, 7, 7)
+    c.fill()
+    c.strokeStyle = look.rim
+    c.lineWidth = 1.2
+    c.stroke()
+  }
   arm(c, turn(26, -144), grip, 1, look)
   c.restore()
   return { x: at.x + tip.x * scale, y: at.y + tip.y * scale }
@@ -409,4 +505,53 @@ function drawRod(c: Ctx, grip: Point, dir: Point, bow: Point, tip: Point, rim: s
       c.stroke()
     }
   }
+}
+
+/** Kescher mit ausziehbarem Stiel, `to` ist die Mitte des Rings. */
+function drawNet(c: Ctx, from: Point, to: Point): void {
+  const angle = Math.atan2(to.y - from.y, to.x - from.x)
+  const far = Math.hypot(to.x - from.x, to.y - from.y)
+  c.save()
+  c.translate(from.x, from.y)
+  c.rotate(angle)
+  c.lineCap = 'round'
+  for (const [color, width, end] of [
+    ['#2c1d12', 5.4, 1],
+    ['#a97a48', 3.4, 1],
+    ['#d9dfe0', 3, 0.6],
+  ] as const) {
+    c.strokeStyle = color
+    c.lineWidth = width
+    c.beginPath()
+    c.moveTo(end < 1 ? far * 0.45 : -16, 0)
+    c.lineTo(far - 24, 0)
+    c.stroke()
+  }
+  c.translate(far, 0)
+  const bag = shape((p) => {
+    p.moveTo(-25, 0)
+    p.bezierCurveTo(-22, 40, 22, 40, 25, 0)
+    p.ellipse(0, 0, 25, 17, 0, 0, Math.PI, true)
+  })
+  c.rotate(-angle)
+  c.fillStyle = 'rgba(235,240,230,0.16)'
+  c.fill(bag)
+  c.save()
+  c.clip(bag)
+  c.strokeStyle = 'rgba(240,244,236,0.55)'
+  c.lineWidth = 0.8
+  for (let i = -60; i <= 60; i += 7) {
+    c.beginPath()
+    c.moveTo(i, -20)
+    c.lineTo(i + 34, 42)
+    c.moveTo(i, -20)
+    c.lineTo(i - 34, 42)
+    c.stroke()
+  }
+  c.restore()
+  c.strokeStyle = '#e4e9e6'
+  c.lineWidth = 3
+  ellipse(c, 0, 0, 25, 17)
+  c.stroke()
+  c.restore()
 }

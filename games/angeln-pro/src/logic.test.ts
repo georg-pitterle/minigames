@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { createBite, floatDepth, strike } from './bite'
 import { skilled } from './bots'
-import { GOALS, LEVELS, type LevelId, type LevelState, type Phase, startLevel } from './level'
-import { CARD_LOCK, createGame, type GameState, goBack, press, tick } from './logic'
-import { emptySave, isOpen, readSave, SAVE_KEY, type Save, writeSave } from './save'
+import { GOALS, type LevelState, type Phase, startLevel, WATERS, type WaterId } from './level'
+import { LEVELS } from './levels'
+import { CARD_LOCK, createGame, type GameState, goBack, PAGES, press, tick } from './logic'
+import { cook } from './round-bots'
+import { emptySave, isOpen, missingFor, readSave, SAVE_KEY, type Save, writeSave } from './save'
 import { lengthOf } from './species'
 import { seeded } from './testing'
 
@@ -19,7 +21,7 @@ const withStars = (stars: Partial<Save['stars']>): Save => ({
   ...emptySave(),
   stars: { ...emptySave().stars, ...stars },
 })
-function inLevel(id: LevelId, phase?: Phase, change?: Partial<LevelState>): GameState {
+function inLevel(id: WaterId, phase?: Phase, change?: Partial<LevelState>): GameState {
   const level = { ...startLevel(id, seeded(1)), ...change }
   return {
     ...createGame(withStars({ bergsee: 1, wildbach: 1, schilfsee: 1, hafen: 1 })),
@@ -28,6 +30,7 @@ function inLevel(id: LevelId, phase?: Phase, change?: Partial<LevelState>): Game
     level: phase ? { ...level, phase } : level,
   }
 }
+const phaseOf = ({ level }: GameState) => (level?.kind === 'wasser' ? level.phase : undefined)
 const caught = (weight: number): Phase => ({
   name: 'kescher',
   time: 0,
@@ -54,12 +57,21 @@ describe('Anhieb', () => {
 })
 
 describe('Levelwahl', () => {
-  it('öffnet ein Level erst nach dem vorigen', () => {
-    const locked = press(createGame(emptySave()), button('vor'), seeded(1))
-    expect(locked.selected).toBe('wildbach')
+  it('hält immer zwei Level offen, damit man eines auslassen kann', () => {
+    const open = (save: Save) => LEVELS.filter((id) => isOpen(save, id))
+    expect(open(emptySave())).toEqual(['bergsee', 'wildbach'])
+    expect(open(withStars({ wildbach: 1 }))).toEqual(['bergsee', 'wildbach', 'schilfsee'])
+    expect(missingFor(emptySave(), 'hafen')).toBe(2)
+    // Wer nach der alten Regel fünf Level geschafft hat, verliert nichts.
+    const old = withStars({ bergsee: 1, wildbach: 1, schilfsee: 1, hafen: 1, sturm: 1 })
+    expect(open(old)).toEqual(LEVELS.slice(0, 7))
+  })
+  it('lässt gesperrte Level nicht starten', () => {
+    let locked = createGame(emptySave())
+    for (let i = 0; i < 2; i += 1) locked = press(locked, button('vor'), seeded(1))
+    expect(locked.selected).toBe('schilfsee')
     expect(press(locked, button('los'), seeded(1))).toBe(locked)
     expect(createGame(withStars({ bergsee: 2 })).selected).toBe('wildbach')
-    expect(isOpen(withStars({ bergsee: 1 }), 'schilfsee')).toBe(false)
   })
   it('führt über die Einweisung ins Level und mit Zurück zur Wahl, dann hinaus', () => {
     const intro = press(createGame(emptySave()), button('los'), seeded(1))
@@ -105,7 +117,7 @@ describe('Fang', () => {
 describe('Verlieren', () => {
   const pech: Phase = { name: 'pech', time: 0, reason: 'riss' }
   it('kostet einen Wurf und beendet das Level ohne Reserve', () => {
-    expect(run(inLevel('hafen', pech, { casts: 3 }), 3).level?.phase.name).toBe('zielen')
+    expect(phaseOf(run(inLevel('hafen', pech, { casts: 3 }), 3))?.name).toBe('zielen')
     // Zwei Zander gesucht, ein Wurf übrig: nicht mehr zu schaffen.
     const over = run(inLevel('hafen', pech, { casts: 1 }), 4)
     expect(over.mode).toBe('aus')
@@ -118,7 +130,7 @@ describe('Verlieren', () => {
     let s = press(inLevel('sturm'), { button: null, at: null }, seeded(1))
     s = run(s, 20)
     expect(s.mode).toBe('level')
-    expect(['wasser', 'biss']).toContain(s.level?.phase.name)
+    expect(['wasser', 'biss']).toContain(phaseOf(s)?.name)
   })
 })
 
@@ -129,7 +141,7 @@ describe('Ganzer Durchlauf', () => {
     let since = 0
     for (let i = 0; i < 60 * 200 && s.mode === 'level'; i += 1) {
       since += DT
-      const phase = s.level?.phase
+      const phase = phaseOf(s)
       const act =
         phase?.name === 'biss'
           ? phase.bite.time >= phase.bite.at
@@ -146,7 +158,7 @@ describe('Ganzer Durchlauf', () => {
   it('ist mit wahllosem Tippen selten zu gewinnen', () => {
     let won = 0
     for (let seed = 1; seed <= 20; seed += 1) {
-      for (const id of LEVELS) {
+      for (const id of WATERS) {
         const rng = seeded(seed)
         let s = inLevel(id)
         for (let i = 0; i < 60 * 90 && s.mode === 'level'; i += 1) {
@@ -160,6 +172,42 @@ describe('Ganzer Durchlauf', () => {
       }
     }
     expect(won).toBeLessThanOrEqual(5)
+  })
+})
+
+describe('Runde im Spielablauf', () => {
+  it('bringt vom Start bis zur Karte Sterne, Rekord und Kennzahl', () => {
+    const rng = seeded(3)
+    const player = cook()
+    const save = withStars({
+      bergsee: 1,
+      wildbach: 1,
+      schilfsee: 1,
+      hafen: 1,
+      sturm: 1,
+      eisloch: 1,
+      kanal: 1,
+      kirtag: 1,
+      baer: 1,
+    })
+    let s = press(press(createGame(save), button('los'), rng), button('los'), rng)
+    expect(s).toMatchObject({ mode: 'level', selected: 'geysir' })
+    for (let i = 0; i < 60 * 200 && s.mode === 'level'; i += 1) {
+      const level = s.level
+      if (level?.kind !== 'runde' || level.round.id !== 'geysir') break
+      const act = player(level.round.state, DT)
+      if (act) s = press(s, act, rng)
+      s = tick(s, DT, rng)
+    }
+    expect(s).toMatchObject({ mode: 'karte', caught: { stars: 3, record: true } })
+    expect(s.save.stars.geysir).toBe(3)
+    expect(s.save.records.cutthroat?.count).toBe(1)
+  })
+  it('blättert im Fangbuch durch alle Arten, aber nicht darüber hinaus', () => {
+    let s = press(createGame(emptySave()), button('fangbuch'), seeded(1))
+    expect(s).toMatchObject({ mode: 'fangbuch', page: 0 })
+    for (let i = 0; i < 5; i += 1) s = press(s, button('vor'), seeded(1))
+    expect(s.page).toBe(PAGES - 1)
   })
 })
 

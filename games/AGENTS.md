@@ -73,6 +73,8 @@ Jedes Spiel hängt `mountHomeButton({ href: import.meta.env.BASE_URL })` aus `@w
 - Neue Station in `angeln`: ein Modul wie `boot.ts` (`start`, `tap`, `tick`), ein Eintrag in `STATIONS`
   (`save.ts`; alte Stände ohne sie zählen dort als 0) und in `stations.ts`, das Bild in einer eigenen
   `draw-*.ts` mit Verweis in `draw-station.ts`, dazu Platz auf der Karte (`layout.ts`, `draw-map.ts`).
-- Neues Level in `angeln-pro`: ein Modul nach dem Vertrag `Water` (`water.ts`), Einträge in `level.ts` und
-  `save.ts`, eine `scene-*.ts` mit Verweis in `stage.ts`, Texte in `texts.ts`. Ein Bot-Test muss zeigen, dass
+- Neues Level in `angeln-pro`: Mit Wurf, Biss und Drill ein Modul nach dem Vertrag `Water` (`water.ts`) und
+  ein Eintrag in `level.ts`. Mit eigenem Ablauf ein Modul nach `Round` (`round.ts`), ein Eintrag in
+  `rounds.ts` und ein `draw-*.ts` mit Verweis in `draw-round.ts`. Immer dazu `save.ts`, eine `scene-*.ts` mit
+  Verweis in `stage.ts` und Texte in `texts.ts`. Ein Bot-Test muss zeigen, dass
   stumpfes Tippen es nicht löst. Regeln in `docs/superpowers/specs/2026-12-23-angeln-pro-design.md`.

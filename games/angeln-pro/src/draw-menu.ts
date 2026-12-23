@@ -1,12 +1,12 @@
 import { drawFish } from './fish'
 import { arrowButton, button, panel, paragraph, stars, text, wrap } from './hud'
 import { buttonsOf, cardOf, HOME_SPACE, isWide, type Rect, type Size } from './layout'
-import { LEVELS } from './level'
-import type { Catch, GameState } from './logic'
+import { LEVELS } from './levels'
+import { type Catch, type GameState, PAGE_SIZE, PAGES } from './logic'
 import { type Ctx, ellipse, glow, smooth, vertical } from './paint'
-import { isOpen } from './save'
-import { lengthOf, SPECIES } from './species'
-import { FAIL_LINES, FISH_TEXTS, LEVEL_TEXTS, timeText, weightText } from './texts'
+import { missingFor } from './save'
+import { SPECIES } from './species'
+import { FAIL_LINES, FISH_TEXTS, factsOf, LEVEL_TEXTS, OVER_TITLES, weightText } from './texts'
 
 const boxOf = (state: GameState, size: Size, id: string): Rect | undefined =>
   buttonsOf(state, size).find((b) => b.id === id)
@@ -21,7 +21,8 @@ export function drawMenu(c: Ctx, state: GameState, size: Size): void {
   const { width, height } = size
   const words = LEVEL_TEXTS[state.selected]
   const index = LEVELS.indexOf(state.selected)
-  const open = isOpen(state.save, state.selected)
+  const missing = missingFor(state.save, state.selected)
+  const open = missing === 0
   if (!open) veil(c, size, 0.55)
   c.fillStyle = vertical(c, 0, 120, [0, 'rgba(4,8,14,0.6)'], [1, 'rgba(4,8,14,0)'])
   c.fillRect(0, 0, width, 120)
@@ -52,9 +53,8 @@ export function drawMenu(c: Ctx, state: GameState, size: Size): void {
   text(c, words.teaser, x, base - 78, { size: 14, align: 'center', alpha: 0.85 })
   if (open) stars(c, x, base - 48, 10, state.save.stars[state.selected])
   else {
-    const before = LEVELS[index - 1]
-    const name = before ? LEVEL_TEXTS[before].name : ''
-    text(c, `Erst Level ${index} schaffen: ${name}`, x, base - 42, {
+    const more = missing === 1 ? 'noch ein Level' : `noch ${missing} Levels`
+    text(c, `Davor ${more} schaffen`, x, base - 42, {
       size: 14,
       align: 'center',
       color: '#ffcf8f',
@@ -62,7 +62,13 @@ export function drawMenu(c: Ctx, state: GameState, size: Size): void {
   }
   for (const [i] of LEVELS.entries()) {
     c.fillStyle = `rgba(255,255,255,${i === index ? 1 : 0.35})`
-    ellipse(c, x + (i - 2) * 16, height - 10, i === index ? 4 : 3, i === index ? 4 : 3)
+    ellipse(
+      c,
+      x + (i - (LEVELS.length - 1) / 2) * 14,
+      height - 10,
+      i === index ? 4 : 3,
+      i === index ? 4 : 3,
+    )
     c.fill()
   }
 
@@ -166,11 +172,7 @@ export function drawCatch(c: Ctx, state: GameState, caught: Catch, size: Size): 
   })
   if (caught.stars !== null) stars(c, x, note.y - 52, 13, caught.stars)
 
-  const facts: [string, string][] = [
-    [weightText(fish), 'GEWICHT'],
-    [`${lengthOf(fish)} cm`, 'LÄNGE'],
-    [seconds > 0 ? timeText(seconds) : 'keiner', 'DRILL'],
-  ]
+  const facts = factsOf(fish, seconds, caught.extra)
   const top = note.y - (caught.stars !== null ? 84 : 52) - 66
   const each = (right.width - 16) / 3
   for (const [i, [value, label]] of facts.entries()) {
@@ -187,21 +189,18 @@ export function drawCatch(c: Ctx, state: GameState, caught: Catch, size: Size): 
   const next = boxOf(state, size, 'weiter')
   if (next) {
     const over = caught.stars !== null
-    button(
-      c,
-      next,
-      over ? 'Weiter' : state.level && state.level.casts > 0 ? 'Nächster Wurf' : 'Weiter',
-      true,
-    )
+    button(c, next, over ? 'Weiter' : castsLeft(state) > 0 ? 'Nächster Wurf' : 'Weiter', true)
   }
   c.restore()
 }
+
+const castsLeft = ({ level }: GameState) => (level?.kind === 'wasser' ? level.casts : 0)
 
 function verdict(state: GameState, { fish }: Catch): string {
   if (fish.species === 'stiefel') return 'Zählt nicht. Leider'
   if (state.selected === 'bergsee' || state.selected === 'schilfsee')
     return 'Schön, aber zu leicht fürs Ziel'
-  return `${state.level?.scored ?? 0} geschafft`
+  return `${state.level?.kind === 'wasser' ? state.level.scored : 0} geschafft`
 }
 
 export function drawOver(c: Ctx, state: GameState, size: Size): void {
@@ -213,7 +212,7 @@ export function drawOver(c: Ctx, state: GameState, size: Size): void {
   const x = wide ? card.x + card.width * 0.25 : size.width / 2
   const width = wide ? card.width * 0.44 : card.width - 24
   const y = wide ? card.y + card.height / 2 - 40 : card.y + card.height - 210
-  text(c, 'Keine Würfe mehr', x, y, { size: 26, weight: 700, align: 'center' })
+  text(c, OVER_TITLES[state.selected], x, y, { size: 26, weight: 700, align: 'center' })
   paragraph(c, FAIL_LINES[state.selected], x, y + 38, width, {
     size: 17,
     align: 'center',
@@ -226,15 +225,20 @@ export function drawOver(c: Ctx, state: GameState, size: Size): void {
 export function drawBook(c: Ctx, state: GameState, size: Size): void {
   veil(c, size, 0.72)
   text(c, 'Fangbuch', HOME_SPACE, 52, { size: 24, weight: 700 })
+  const back = boxOf(state, size, 'zurueck')
+  const next = boxOf(state, size, 'vor')
+  if (back) arrowButton(c, back, -1, state.page > 0)
+  if (next) arrowButton(c, next, 1, state.page < PAGES - 1)
   const wide = isWide(size)
   const columns = wide ? 3 : 2
-  const rows = SPECIES.length / columns
+  const rows = PAGE_SIZE / columns
+  const shown = SPECIES.slice(state.page * PAGE_SIZE, (state.page + 1) * PAGE_SIZE)
   const gap = 10
   const width = Math.min(size.width - 24, wide ? 960 : 640)
   const each = (width - gap * (columns - 1)) / columns
   const top = 88
   const tall = Math.min(260, (size.height - top - 14 - gap * (rows - 1)) / rows)
-  for (const [i, species] of SPECIES.entries()) {
+  for (const [i, species] of shown.entries()) {
     const box = {
       x: (size.width - width) / 2 + (i % columns) * (each + gap),
       y: top + Math.floor(i / columns) * (tall + gap),

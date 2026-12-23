@@ -7,8 +7,10 @@ import {
   type Scene,
 } from '@walker/core'
 import { drawHud } from './draw-hud'
-import { drawBackdrop, drawLevel, type View } from './draw-level'
+import { drawBackdrop, drawLevel } from './draw-level'
 import { drawBook, drawCatch, drawIntro, drawMenu, drawOver } from './draw-menu'
+import { drawRound, drawRoundHud } from './draw-round'
+import type { View } from './draw-tools'
 import { frameOf, pressAt, pressByKey, type Size } from './layout'
 import { createGame, type GameState, goBack, press, tick } from './logic'
 import { readSave, writeSave } from './save'
@@ -53,7 +55,7 @@ class AnglerScene implements Scene {
     if (input.wasPressed('fire')) {
       this.#change(press(this.#state, pressByKey(this.#state, size), Math.random))
     }
-    if (this.#state.mode === 'wahl') {
+    if (this.#state.mode === 'wahl' || this.#state.mode === 'fangbuch') {
       for (const [action, button] of [
         ['left', 'zurueck'],
         ['right', 'vor'],
@@ -94,7 +96,8 @@ class AnglerScene implements Scene {
     const frame = frameOf(size)
     // Mehr als zwei Gerätepixel je Punkt sieht man nicht, kosten aber Malzeit und Speicher.
     const px = Math.min(2, c.getTransform().a) * frame.scale
-    const moon = level?.water.id === 'hafen' ? level.water.state.conditions.moon : 'voll'
+    const water = level?.kind === 'wasser' ? level.water : null
+    const moon = water?.id === 'hafen' ? water.state.conditions.moon : 'voll'
     const view: View = {
       c,
       frame,
@@ -105,7 +108,8 @@ class AnglerScene implements Scene {
 
     c.save()
     c.scale(frame.scale, frame.scale)
-    if (level) drawLevel(view, level)
+    if (level?.kind === 'runde') drawRound(view, level.round)
+    else if (level) drawLevel(view, level)
     else drawBackdrop(view)
     c.restore()
 
@@ -115,6 +119,7 @@ class AnglerScene implements Scene {
     else if (mode === 'einweisung') drawIntro(c, state, size)
     else if (mode === 'karte' && caught) drawCatch(c, state, caught, size)
     else if (mode === 'aus') drawOver(c, state, size)
+    else if (level?.kind === 'runde') drawRoundHud(view, level.round, size)
     else if (level) drawHud(view, level, size)
     c.restore()
   }

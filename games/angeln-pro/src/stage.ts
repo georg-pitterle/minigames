@@ -1,9 +1,14 @@
 import type { Moon } from './hafen'
 import type { Frame } from './layout'
-import type { LevelId } from './level'
+import type { LevelId } from './levels'
 import { type Art, type Layer, mist, paintLayer } from './paint'
+import { paintBaer, paintBaerFront } from './scene-baer'
 import { paintBergsee, paintBergseeFront } from './scene-bergsee'
+import { paintAurora, paintEisloch, paintEislochFront } from './scene-eisloch'
+import { paintGeysir } from './scene-geysir'
 import { paintHafen, paintHafenFront } from './scene-hafen'
+import { paintKanal, paintKanalFront } from './scene-kanal'
+import { paintKirtag } from './scene-kirtag'
 import { paintSchilfsee, paintSchilfseeFront } from './scene-schilfsee'
 import { paintSturm, paintWave, WAVE_MARGIN, WAVES, waveTop } from './scene-sturm'
 import { paintWildbach } from './scene-wildbach'
@@ -63,6 +68,27 @@ function paintStage(id: LevelId, moon: Moon, frame: Frame, px: number): Stage {
         back: layer(31, (art) => paintHafen(art, moon)),
         front: layer(9, paintHafenFront, low),
       }
+    case 'eisloch':
+      return {
+        ...none,
+        back: layer(71, paintEisloch),
+        front: layer(73, paintEislochFront, low),
+        // Breiter als das Bild, weil es seitlich zieht.
+        mist: layer(72, (art) => paintAurora({ ...art, W: W + 40 }), {
+          x: 0,
+          y: 0,
+          w: W + 40,
+          h: hz,
+        }),
+      }
+    case 'kanal':
+      return { ...none, back: layer(81, paintKanal), front: layer(82, paintKanalFront, low) }
+    case 'kirtag':
+      return { ...none, back: layer(91, paintKirtag) }
+    case 'baer':
+      return { ...none, back: layer(101, paintBaer), front: layer(102, paintBaerFront, low) }
+    case 'geysir':
+      return { ...none, back: layer(111, paintGeysir) }
     case 'sturm':
       return {
         ...none,
