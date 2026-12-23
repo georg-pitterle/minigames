@@ -13,7 +13,8 @@ type Step =
   | { name: 'biss'; at: Spot; bite: Bite }
   | { name: 'heben'; at: Spot; time: number }
   | { name: 'bruch'; at: Spot; time: number }
-  | { name: 'ende'; time: number }
+  /** `reveal`: Der Fisch blieb unentdeckt, also zeigt das Eis zum Schluss, wo er war. */
+  | { name: 'ende'; time: number; reveal: boolean }
 
 export type Eisloch = RoundBase & {
   step: Step
@@ -34,6 +35,9 @@ export const DRILL_SECONDS = 0.9
 export const LIFT_SECONDS = 1.3
 export const BREAK_SECONDS = 1.9
 const END_SECONDS = 0.5
+export const REVEAL_SECONDS = 4.5
+/** Vorher überspringt kein Tipp die Auflösung, er galt noch dem Bohren. */
+const REVEAL_LOCK = 0.8
 
 /** Das Eis ist 20 Meter breit und 30 tief. */
 export const METERS = { x: 10, y: 30 }
@@ -54,9 +58,11 @@ const hide = (rng: Rng) => ({
 /** Nach Fang oder Fehlbiss: anderer Fisch, frisches Eis, alle Messungen wertlos. */
 function freshIce(state: Eisloch, rng: Rng): Eisloch {
   if (state.scored >= WANTED || state.left < WANTED - state.scored)
-    return { ...state, step: { name: 'ende', time: 0 } }
+    return { ...state, step: { name: 'ende', time: 0, reveal: false } }
   return { ...state, step: { name: 'suchen' }, holes: [], target: hide(rng) }
 }
+
+const GIVE_UP: Step = { name: 'ende', time: 0, reveal: true }
 
 function measure(state: Eisloch, at: Spot, rng: Rng): Eisloch {
   const meters = metersBetween(at, state.target.at)
@@ -72,10 +78,7 @@ function measure(state: Eisloch, at: Spot, rng: Rng): Eisloch {
       'echo',
     )
   }
-  return cue(
-    { ...next, step: next.left > 0 ? { name: 'suchen' } : { name: 'ende', time: 0 } },
-    'echo',
-  )
+  return cue({ ...next, step: next.left > 0 ? { name: 'suchen' } : GIVE_UP }, 'echo')
 }
 
 export const eisloch: Round<Eisloch> = {
@@ -96,6 +99,8 @@ export const eisloch: Round<Eisloch> = {
       if (result === 'zu frueh') return cue(tell(freshIce(state, rng), 'zu frueh'), 'schlecht')
       return cue({ ...state, step: { name: 'heben', at: step.at, time: 0 } }, 'haken')
     }
+    if (step.name === 'ende' && step.reveal && step.time > REVEAL_LOCK)
+      return { ...state, step: { ...step, time: REVEAL_SECONDS } }
     if (step.name !== 'suchen' || !spot || spot.y < -0.02) return state
     const at = onIce(spot)
     if (state.holes.some((hole) => metersBetween(hole.at, at) < SPACING_METERS)) {
@@ -126,7 +131,7 @@ export const eisloch: Round<Eisloch> = {
         return time < DRILL_SECONDS ? wait : measure(state, step.at, rng)
       case 'bruch':
         if (time < BREAK_SECONDS) return wait
-        return { ...state, step: state.left > 0 ? { name: 'suchen' } : { name: 'ende', time: 0 } }
+        return { ...state, step: state.left > 0 ? { name: 'suchen' } : GIVE_UP }
       case 'heben': {
         if (time < LIFT_SECONDS) return wait
         const { fish } = state.target
@@ -140,7 +145,8 @@ export const eisloch: Round<Eisloch> = {
   },
 
   outcome({ step, scored, best, left }) {
-    if (step.name !== 'ende' || step.time < END_SECONDS) return null
+    if (step.name !== 'ende' || step.time < (step.reveal ? REVEAL_SECONDS : END_SECONDS))
+      return null
     if (scored < WANTED || !best) return 'verloren'
     const used = HOLES - left
     return { fish: best, stars: used <= 6 ? 3 : used <= 7 ? 2 : 1, extra: used }

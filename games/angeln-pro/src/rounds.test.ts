@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { type Baer, BEAR, baer, HUNGER_WARNING, leapAt, RAID_LOSS } from './baer'
-import { eisloch, metersBetween, SPACING_METERS } from './eisloch'
+import { eisloch, metersBetween, REVEAL_SECONDS, SPACING_METERS } from './eisloch'
 import { type Geysir, geysir, heat, orderOf, REST_SECONDS } from './geysir'
 import { kanal, SAFE_LOAD, SNAP_SECONDS, weightOf } from './kanal'
 import { duckAt, kirtag } from './kirtag'
@@ -89,6 +89,27 @@ describe('Eisloch', () => {
     s = eisloch.press(s, tap(first.at.x + 0.05, first.at.y), seeded(1))
     expect(s.step.name).toBe('bruch')
     expect(s.left).toBeLessThan(left)
+  })
+})
+
+describe('Eisloch, Auflösung', () => {
+  const at = { x: 0.8, y: 0.7 }
+  const last = () => {
+    const start = eisloch.start(seeded(2))
+    const lost = { ...start, left: 1, target: { ...start.target, at: { x: -0.8, y: 0.1 } } }
+    return run(eisloch, eisloch.press(lost, tap(at.x, at.y), seeded(1)), 1.2)
+  }
+  it('zeigt den unentdeckten Fisch, bevor die Runde verloren ist', () => {
+    const s = last()
+    expect(s.step).toMatchObject({ name: 'ende', reveal: true })
+    expect(eisloch.outcome(run(eisloch, s, 2))).toBeNull()
+    expect(eisloch.outcome(run(eisloch, s, REVEAL_SECONDS))).toBe('verloren')
+  })
+  it('lässt sich wegtippen, aber nicht aus Versehen sofort', () => {
+    const s = last()
+    expect(eisloch.outcome(eisloch.press(s, tap(0, 0.3), seeded(1)))).toBeNull()
+    const later = run(eisloch, s, 1)
+    expect(eisloch.outcome(eisloch.press(later, tap(0, 0.3), seeded(1)))).toBe('verloren')
   })
 })
 

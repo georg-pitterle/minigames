@@ -99,7 +99,10 @@ function scene(view: View, state: Eisloch): void {
   for (const [i, hole] of holes.entries()) drawDanger(view, hole.at, i * 7)
   // Das Lot zeigt kurz, wie weit die Messung reicht. Merken muss man es sich selbst.
   const last = holes.at(-1)
-  if (last && state.ping < PING_SECONDS) {
+  const hidden = toScene(frame, state.target.at)
+  const reveal = step.name === 'ende' && step.reveal
+  if (reveal) drawBearings(view, state, step.time)
+  else if (last && state.ping < PING_SECONDS) {
     const p = toScene(frame, last.at)
     const { rx, ry } = onIce(frame, last.meters)
     const grow = smooth(0, 0.7, state.ping)
@@ -150,6 +153,8 @@ function scene(view: View, state: Eisloch): void {
   if (step.name === 'heben' && spot) drawCatchOut(view, spot, stand, lift, state)
   for (const hole of holes) {
     const p = toScene(frame, hole.at)
+    // Neben dem aufgedeckten Fisch ist kein Platz für zwei Beschriftungen.
+    if (reveal && Math.abs(p.x - hidden.x) < 82 && Math.abs(p.y - hidden.y) < 44) continue
     text(c, `${hole.meters} m`, p.x, p.y - 13, {
       size: 15,
       weight: 700,
@@ -157,6 +162,49 @@ function scene(view: View, state: Eisloch): void {
       shadow: true,
     })
   }
+  if (reveal) drawHidden(view, state, step.time)
+}
+
+/** Alle Messungen auf einmal: Wo sich die Ringe kreuzen, war der Fisch. */
+function drawBearings({ c, frame }: View, { holes }: Eisloch, time: number): void {
+  c.save()
+  c.beginPath()
+  c.rect(0, frame.hz + 8, frame.W, frame.H)
+  c.clip()
+  c.lineWidth = 1.8
+  c.strokeStyle = '#a4ffd8'
+  for (const [i, hole] of holes.entries()) {
+    const p = toScene(frame, hole.at)
+    const { rx, ry } = onIce(frame, hole.meters)
+    const grow = smooth(0, 0.6, time - i * 0.09)
+    c.globalAlpha = 0.6 * grow
+    ellipse(c, p.x, p.y, rx * grow, ry * grow)
+    c.stroke()
+  }
+  c.restore()
+}
+
+/** Der Saibling, der die ganze Zeit da war. */
+function drawHidden({ c, frame, clock }: View, { target }: Eisloch, time: number): void {
+  const show = smooth(0.9, 1.5, time)
+  if (show <= 0) return
+  const p = toScene(frame, target.at)
+  glow(c, p.x, p.y, 74, '255,214,140', show * 0.8)
+  c.save()
+  c.globalAlpha = show
+  c.translate(p.x + Math.sin(clock * 1.4) * 3, p.y)
+  c.rotate(Math.sin(clock * 2.2) * 0.07)
+  drawFish(c, 'saibling', LENGTHS.saibling * (0.75 + target.fish.weight * 0.1))
+  c.restore()
+  const x = Math.max(58, Math.min(frame.W - 58, p.x))
+  text(c, 'Hier war er', x, p.y - 28, {
+    size: 18,
+    weight: 700,
+    align: 'center',
+    color: '#ffdca0',
+    alpha: show,
+    shadow: true,
+  })
 }
 
 function drawAuger({ c }: View, at: Point, time: number): void {
@@ -250,6 +298,8 @@ function drawCatchOut({ c }: View, from: Point, stand: Point, t: number, state: 
 }
 
 function hintOf({ step, holes, scored }: Eisloch): string | null {
+  if (step.name === 'ende' && step.reveal && holes.length > 0)
+    return `Dein bestes Loch: ${Math.min(...holes.map((h) => h.meters))} m daneben`
   if (step.name === 'biss')
     return step.bite.time >= step.bite.at ? 'Jetzt!' : 'Er ist da. Warten, bis er untergeht'
   if (step.name !== 'suchen') return null
