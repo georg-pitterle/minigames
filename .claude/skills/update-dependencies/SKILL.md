@@ -14,7 +14,9 @@ bei Werkzeugen, deren Konfiguration ihre eigene Version enthält.
 
 1. **Branch anlegen:** `git switch master`, `git pull`, dann `git switch -c chore/deps-JJJJ-MM-TT`.
 2. **Bestand aufnehmen:**
-   - `npm outdated --workspaces --include-workspace-root` für npm.
+   - `npm outdated` für die Root-Pakete und `npm outdated --workspaces` für die Spiele. Beide
+     laufen lassen: Die Variante mit `--include-workspace-root` lässt die Root-Pakete aus.
+   - Die neuesten Action-Versionen: `gh api repos/actions/<name>/releases/latest --jq .tag_name`.
    - `.github/workflows/*.yml` für Action-Versionen. Die Warnungen des letzten Laufs zeigt
      `gh run view <id>`, etwa zu einer veralteten Node-Laufzeit einer Action.
 3. **Minor und Patch zuerst**, alle zusammen: `npm update --workspaces --include-workspace-root`.
@@ -42,7 +44,7 @@ bei Werkzeugen, deren Konfiguration ihre eigene Version enthält.
 
 | Paket             | Was zu beachten ist                                                                                                                                                                                                                                                                  |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `@biomejs/biome`  | `biome.json` enthält die Version in `$schema`. Nach dem Update `npx biome migrate --write`, dann `npm run check:fix`. Reine Formatierungsänderungen kommen in einen eigenen Commit `chore: reformat with biome x.y`.                                                                 |
+| `@biomejs/biome`  | `biome.json` enthält die Version in `$schema`. Nach dem Update `npx biome migrate --write`, dann `npm run check:fix`. Reine Formatierungsänderungen kommen in einen eigenen Commit `chore: reformat with biome x.y`. Seit 2.6 formatiert Biome auch Markdown.                        |
 | `vite` / `vitest` | Vitest bringt eine Peer-Abhängigkeit auf Vite mit. Majors gemeinsam heben, wenn npm sonst `ERESOLVE` meldet. Die eigenen Plugins in `tools/` hängen an der Plugin-API (`transformIndexHtml`, `generateBundle`, `emitFile`). Ihre Tests laufen in `verify`, der Build zeigt den Rest. |
 | `typescript`      | Strikte Einstellungen in `tsconfig.json`. Neue Fehler im Typcheck beheben, keine Optionen lockern.                                                                                                                                                                                   |
 | `sharp`           | Native Binärdateien. CI läuft auf Linux, lokal auf Windows. Nie `package-lock.json` oder `node_modules` löschen und neu erzeugen, sonst können die Linux-Pakete im Lockfile fehlen. Den Pages-Lauf nach dem Push prüfen.                                                             |
