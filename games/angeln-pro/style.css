@@ -1,0 +1,36 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #0a1118;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Oben links, daneben steht der Levelname (`HOME_SPACE` in layout.ts). Dunkel statt weiß, damit der
+   Knopf in den Nachtszenen nicht heller strahlt als der Mond. `body` davor, weil home.css später lädt. */
+body .walker-home {
+  top: calc(12px + env(safe-area-inset-top));
+  left: calc(12px + env(safe-area-inset-left));
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(8, 14, 22, 0.55);
+  box-shadow: none;
+  color: #ffffff;
+}
+
+body .walker-home__icon {
+  inset: -1px;
+}
+
+body .walker-home__house {
+  stroke-width: 3;
+}

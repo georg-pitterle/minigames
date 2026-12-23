@@ -50,6 +50,7 @@ Jedes Spiel hängt `mountHomeButton({ href: import.meta.env.BASE_URL })` aus `@w
   Spielerwahl, dann ins Portal).
 - Spiele mit Pause-Bild, Feier oder Spielende: einfacher Tipp, nur dort sichtbar.
   Beispiele: `ballons`, `memory` und `farben` (neben dem ▶), `snake` und `renner` (Game over),
+  `angeln-pro` (immer sichtbar, führt über `onPress` erst zur Levelwahl),
   `breakout` (Zwischenbildschirm, auf dem nur ▶ und Haus reagieren), `murmelbahn` (sichtbar außer im Lauf;
   im Level führt er über `onPress` zur Levelübersicht, erst dort ins Portal).
 
@@ -72,3 +73,6 @@ Jedes Spiel hängt `mountHomeButton({ href: import.meta.env.BASE_URL })` aus `@w
 - Neue Station in `angeln`: ein Modul wie `boot.ts` (`start`, `tap`, `tick`), ein Eintrag in `STATIONS`
   (`save.ts`; alte Stände ohne sie zählen dort als 0) und in `stations.ts`, das Bild in einer eigenen
   `draw-*.ts` mit Verweis in `draw-station.ts`, dazu Platz auf der Karte (`layout.ts`, `draw-map.ts`).
+- Neues Level in `angeln-pro`: ein Modul nach dem Vertrag `Water` (`water.ts`), Einträge in `level.ts` und
+  `save.ts`, eine `scene-*.ts` mit Verweis in `stage.ts`, Texte in `texts.ts`. Ein Bot-Test muss zeigen, dass
+  stumpfes Tippen es nicht löst. Regeln in `docs/superpowers/specs/2026-12-23-angeln-pro-design.md`.
