@@ -4,13 +4,13 @@ import { gap, type Spot } from './water'
 
 /** Ungefähres Gewicht in Kilogramm. Wer die Umrisse kennt, kann rechnen. */
 export const JUNK = {
-  topf: 3,
-  schild: 9,
-  rad: 15,
-  scooter: 23,
-  wagen: 29,
-  deckel: 40,
-  tresor: 55,
+  topf: 2,
+  schild: 5,
+  rad: 14,
+  scooter: 13,
+  wagen: 21,
+  deckel: 45,
+  tresor: 50,
 } as const
 export type JunkKind = keyof typeof JUNK
 export type Junk = { kind: JunkKind; at: Spot; weight: number; tilt: number }
@@ -35,8 +35,8 @@ export type Kanal = RoundBase & {
 }
 
 export const PULLS = 5
-export const GOAL_KG = 275
-export const SAFE_LOAD = 70
+export const GOAL_KG = 210
+export const SAFE_LOAD = 60
 export const PICKUP = 0.1
 export const THROW_SECONDS = 0.7
 export const HOIST_SECONDS = 1.3
@@ -79,7 +79,7 @@ function scatter(rng: Rng): Junk[] {
       at = { x: between(rng, -0.86, 0.9), y: between(rng, 0.1, 0.84) }
       room *= 0.995
     } while (hidden(at) || junk.some((j) => gap(j.at, at) < room))
-    const weight = Math.round(JUNK[kind] * between(rng, 0.88, 1.12))
+    const weight = Math.round(JUNK[kind] * between(rng, 0.92, 1.08))
     junk.push({ kind, at, weight, tilt: between(rng, -0.6, 0.6) })
   }
   return junk

@@ -75,11 +75,11 @@ export const LEVEL_TEXTS: Record<LevelId, LevelText> = {
   },
   kanal: {
     name: 'Stadtkanal',
-    goal: '275 kg Schrott',
+    goal: '210 kg Schrott',
     teaser: 'Magnetangeln. Hier beißt nur der Rost.',
     rules: [
       'Magnet auswerfen, dann tippen, wohin er schleift. Er nimmt alles mit, was auf dem Weg liegt.',
-      'Das Seil hält 70 kg. Vielleicht etwas mehr. Vielleicht.',
+      'Das Seil hält 60 kg. Vielleicht etwas mehr. Vielleicht.',
       'Rechtzeitig hochziehen. Fünf Seile, dann ist Schluss.',
     ],
   },

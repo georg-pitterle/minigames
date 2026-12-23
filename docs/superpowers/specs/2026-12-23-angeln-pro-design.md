@@ -28,7 +28,7 @@ Level 6 bis 10 haben je einen eigenen Ablauf, kein Wurf und Drill mehr:
 | Level      | Ziel           | Grenze     | Können                                                                          |
 | ---------- | -------------- | ---------- | ------------------------------------------------------------------------------- |
 | Eisloch    | 2 Saiblinge    | 9 Löcher   | Aus Entfernungen ohne Richtung den Fisch einkreisen; zu enge Löcher brechen     |
-| Stadtkanal | 275 kg Schrott | 5 Seile    | Schleifweg planen, damit das Seil voll wird, aber nicht über 70 kg kommt        |
+| Stadtkanal | 210 kg Schrott | 5 Seile    | Schleifweg planen, damit das Seil voll wird, aber nicht über 60 kg kommt        |
 | Kirtag     | 3 Hauptpreise  | 5 Versuche | Die markierte Ente beim Mischen im Auge behalten, zuletzt mit Stromausfall      |
 | Bärenfluss | 20 Lachse      | 75 s       | Springende Lachse keschern, rote Laicher schonen, den Bären rechtzeitig füttern |
 | Geysir     | 3 Gäste        | 5 Fische   | Kerntemperatur treffen, Nachgaren einrechnen, vor dem Ausbruch herausziehen     |
