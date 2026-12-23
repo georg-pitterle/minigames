@@ -121,6 +121,10 @@ function hintOf({ phase, water, used }: LevelState): string | null {
     case 'wasser':
       return water.id === 'sturm' ? 'Etwas Großes folgt dem Köder' : null
     case 'biss':
+      if (water.id === 'wildbach')
+        return phase.bite.time >= phase.bite.at
+          ? 'Jetzt tippen!'
+          : 'Eine Äsche kommt. Gleich tippen'
       // Nur beim ersten Mal erklären, danach reicht der Schwimmer.
       return used > 1
         ? null

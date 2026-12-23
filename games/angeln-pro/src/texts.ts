@@ -20,7 +20,7 @@ export const LEVEL_TEXTS: Record<LevelId, LevelText> = {
     rules: [
       'Ringe verraten die Fische. Große Ringe, große Fische.',
       'Erster Tipp: Richtung. Zweiter Tipp: Kraft. Der Wind schiebt mit.',
-      'Anschlagen, wenn der Schwimmer untergeht. Zupfen zählt nicht.',
+      'Tippen, wenn der Schwimmer untergeht. Zupfen zählt nicht.',
     ],
   },
   wildbach: {
@@ -30,7 +30,7 @@ export const LEVEL_TEXTS: Record<LevelId, LevelText> = {
     rules: [
       'Oberhalb der Linie einwerfen, die Strömung trägt den Köder.',
       'Links oder rechts neben den Köder tippen schiebt ihn. Mehr als zweimal merkt die Äsche.',
-      'Steine meiden. Beim Biss sofort anschlagen.',
+      'Steine meiden. Kommt eine Äsche und der Schwimmer geht unter: sofort tippen.',
     ],
   },
   schilfsee: {
@@ -130,7 +130,7 @@ export const LOSS_TEXTS: Record<Loss, readonly [title: string, hint: string]> = 
   schilf: ['Im Schilf verschwunden', 'In der Flucht mehr Zug halten.'],
   leer: ['Rolle leer', 'Er hat jetzt sehr viel Schnur. Du nicht.'],
   'zu frueh': ['Zu früh', 'Das war nur gezupft. Warte, bis der Schwimmer untergeht.'],
-  verpasst: ['Zu spät', 'Er hatte schon aufgegessen.'],
+  verpasst: ['Zu spät', 'Tippen, sobald der Schwimmer untergeht. Er hatte schon aufgegessen.'],
 }
 
 export const FAIL_LINES: Record<LevelId, string> = {
