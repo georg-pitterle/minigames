@@ -7,6 +7,7 @@ const noInput: InputState = {
   isDown: () => false,
   wasPressed: () => false,
   taps: [],
+  drag: null,
 }
 
 function makeScene(next?: Scene): Scene & { updates: number } {

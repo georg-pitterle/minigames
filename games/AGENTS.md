@@ -30,9 +30,12 @@ Nach dem Anlegen den Dev-Server neu starten — die Entry-Liste entsteht beim Co
 Aktionen sind `up`, `down`, `left`, `right`, `fire`, `pause` — belegt mit Pfeiltasten, WASD,
 Leertaste/Enter und Escape/P. Sie kommen nur von der Tastatur.
 
-- Am Handy gibt es nur `input.taps`: Positionen in CSS-Pixeln relativ zum Canvas, ein Frame
+- Am Handy gibt es `input.taps`: Positionen in CSS-Pixeln relativ zum Canvas, ein Frame
   lang, aus `pointerdown` — funktioniert mit Finger und Maus. Jedes Spiel muss allein mit Tipps
   spielbar sein. Keine Wischgesten.
+- Ziehen über `input.drag` (gehaltene Position oder `null`) ist nur in Spielen mit dem Tag `erwachsene`
+  erlaubt, und nur zusätzlich zum Tippen. Beispiel: `outnumbered/src/main.ts`; dort lenkt nur ein Zug, der
+  in der Schlacht begann, nicht der Finger, der noch auf einer Karte liegt.
 - Richtungen aus Tipps: relativ zur Spielfigur und ihrer Fahrtrichtung. Beispiel:
   `directionToward` in `snake/src/logic.ts` — 135 Grad je Querrichtung, vorn und hinten je 45.
 - Die Seite bewegt sich nicht beim Tippen; das erledigt `runGame`. Details in
@@ -51,6 +54,7 @@ Jedes Spiel hängt `mountHomeButton({ href: import.meta.env.BASE_URL })` aus `@w
 - Spiele mit Pause-Bild, Feier oder Spielende: einfacher Tipp, nur dort sichtbar.
   Beispiele: `ballons`, `memory` und `farben` (neben dem ▶), `snake` und `renner` (Game over),
   `angeln-pro` (immer sichtbar, führt über `onPress` erst zur Levelwahl),
+  `outnumbered` (immer sichtbar, in der Schlacht erst Pause, dann Portal),
   `breakout` (Zwischenbildschirm, auf dem nur ▶ und Haus reagieren), `murmelbahn` (sichtbar außer im Lauf;
   im Level führt er über `onPress` zur Levelübersicht, erst dort ins Portal).
 
@@ -78,3 +82,5 @@ Jedes Spiel hängt `mountHomeButton({ href: import.meta.env.BASE_URL })` aus `@w
   `rounds.ts` und ein `draw-*.ts` mit Verweis in `draw-round.ts`. Immer dazu `save.ts`, eine `scene-*.ts` mit
   Verweis in `stage.ts` und Texte in `texts.ts`. Ein Bot-Test muss zeigen, dass
   stumpfes Tippen es nicht löst. Regeln in `docs/superpowers/specs/2026-12-23-angeln-pro-design.md`.
+- Balance in `outnumbered`: Zahlen stehen in `waves.ts`, Karten in `cards.ts`. Nach jeder Änderung muss
+  `balance.test.ts` grün sein: Der abwägende Bot gewinnt oft, wer in einer Spur stehen bleibt, nie oder selten.

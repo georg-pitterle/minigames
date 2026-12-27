@@ -31,7 +31,7 @@ export type GameOptions = {
 export function runGame(options: GameOptions): LoopHandle {
   const { canvas, scene, tickRate = 60 } = options
   const { renderer, dispose: disposeRenderer } = createRenderer(canvas)
-  const input = createInput({ keyboard: window, touch: canvas })
+  const input = createInput({ keyboard: window, touch: canvas, pointer: window })
 
   let current = scene
 

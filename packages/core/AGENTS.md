@@ -51,7 +51,10 @@ ins eigene Startbild statt ins Portal. `show()` und
 - `taps` enthält jede Berührung und jeden Klick seit dem letzten `snapshot()` als Position in
   CSS-Pixeln relativ zum `touch`-Ziel. Quelle ist `pointerdown`: Der Tipp zählt sofort, jeder
   Finger einzeln, ein Mausklick ebenso. Gilt genau einen Frame, wie Taps.
-- Touch und Maus liefern **nur** `taps`, nie Aktionen. Wischgesten gibt es nicht: Sie waren am
+- `drag` ist die Position des zuletzt aufgesetzten Fingers oder der gedrückten Maustaste, solange gehalten
+  wird, sonst `null`. Folgt auch über den Rand des Canvas hinaus; dafür bekommt `createInput` das Fenster
+  als `pointer`. Nur für Erwachsenenspiele gedacht, siehe `games/AGENTS.md`.
+- Touch und Maus liefern **nur** `taps` und `drag`, nie Aktionen. Wischgesten gibt es nicht: Sie waren am
   Handy nicht intuitiv und kollidierten mit dem Scrollen des Browsers. Ein Spiel mit Richtungen
   leitet sie aus der Tipp-Position ab, siehe `directionToward` in `games/snake/src/logic.ts`.
 - Aktionen (`isDown`, `wasPressed`) kommen nur von der Tastatur.

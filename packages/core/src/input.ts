@@ -10,6 +10,11 @@ export type InputState = {
    * Gilt genau einen Frame.
    */
   readonly taps: readonly Point[]
+  /**
+   * Wo der zuletzt aufgesetzte Finger oder die gedrückte Maustaste gerade ist, sonst `null`.
+   * Gilt, solange gehalten wird, und folgt auch über den Rand des Ziels hinaus.
+   */
+  readonly drag: Point | null
 }
 
 const KEY_MAP: Record<string, Action> = {
@@ -44,6 +49,7 @@ export class ActionTracker {
   #held = new Set<Action>()
   #taps = new Set<Action>()
   #points: Point[] = []
+  #drag: Point | null = null
   #previous: ReadonlySet<Action> = new Set()
 
   press(action: Action): void {
@@ -64,6 +70,11 @@ export class ActionTracker {
     this.#points.push({ x: position.x, y: position.y })
   }
 
+  /** Gehaltene Zeigerposition, gilt bis zum nächsten Aufruf. `null` heißt losgelassen. */
+  drag(position: Point | null): void {
+    this.#drag = position && { x: position.x, y: position.y }
+  }
+
   /** Friert den Zustand für einen Update-Schritt ein. */
   snapshot(): InputState {
     const down: ReadonlySet<Action> = new Set([...this.#held, ...this.#taps])
@@ -77,6 +88,7 @@ export class ActionTracker {
       isDown: (action) => down.has(action),
       wasPressed: (action) => down.has(action) && !previous.has(action),
       taps,
+      drag: this.#drag,
     }
   }
 }
@@ -87,11 +99,12 @@ export type InputSource = {
 }
 
 export function createInput(
-  options: { keyboard?: EventTarget; touch?: EventTarget } = {},
+  options: { keyboard?: EventTarget; touch?: EventTarget; pointer?: EventTarget } = {},
 ): InputSource {
   const tracker = new ActionTracker()
   const cleanups: Array<() => void> = []
-  const { keyboard, touch } = options
+  // `pointer` empfängt Bewegung und Ende eines Zugs, im Browser das Fenster.
+  const { keyboard, touch, pointer = touch } = options
 
   if (keyboard) {
     const onKeyDown = (event: Event) => {
@@ -117,7 +130,7 @@ export function createInput(
     })
   }
 
-  if (touch) {
+  if (touch && pointer) {
     // Eine Berührung auf dem Spielfeld darf die Seite nie bewegen: kein Scrollen, kein Gummiband,
     // kein Zoomen, kein Pull-to-Refresh. touch-action: none allein reicht nicht in jedem Browser.
     // Pointer-Ereignisse kommen trotzdem an, preventDefault unterdrückt nur Maus-Nachbildung und Gesten.
@@ -132,20 +145,41 @@ export function createInput(
         ? target.getBoundingClientRect()
         : { left: 0, top: 0 }
     }
+    // Es zählt nur der zuletzt aufgesetzte Finger, sonst spränge die Position zwischen zweien.
+    let dragging: number | null = null
     // pointerdown statt touchend: Der Tipp zählt sofort bei Berührung, jeder Finger einzeln,
     // und ein Mausklick erzeugt dasselbe Ereignis.
     const onPointerDown = (event: Event) => {
-      const { clientX, clientY } = event as PointerEvent
-      tracker.point(toLocalPoint(clientX, clientY, origin()))
+      const { clientX, clientY, pointerId } = event as PointerEvent
+      const position = toLocalPoint(clientX, clientY, origin())
+      tracker.point(position)
+      tracker.drag(position)
+      dragging = pointerId
+    }
+    const onPointerMove = (event: Event) => {
+      const { clientX, clientY, pointerId } = event as PointerEvent
+      if (pointerId === dragging) tracker.drag(toLocalPoint(clientX, clientY, origin()))
+    }
+    const onPointerEnd = (event: Event) => {
+      if ((event as PointerEvent).pointerId !== dragging) return
+      dragging = null
+      tracker.drag(null)
     }
 
     touch.addEventListener('touchstart', blockGesture, { passive: false })
     touch.addEventListener('touchmove', blockGesture, { passive: false })
     touch.addEventListener('pointerdown', onPointerDown)
+    // Am Fenster statt am Ziel: Ein Zug darf den Rand verlassen und muss auch dort enden.
+    pointer.addEventListener('pointermove', onPointerMove)
+    pointer.addEventListener('pointerup', onPointerEnd)
+    pointer.addEventListener('pointercancel', onPointerEnd)
     cleanups.push(() => {
       touch.removeEventListener('touchstart', blockGesture)
       touch.removeEventListener('touchmove', blockGesture)
       touch.removeEventListener('pointerdown', onPointerDown)
+      pointer.removeEventListener('pointermove', onPointerMove)
+      pointer.removeEventListener('pointerup', onPointerEnd)
+      pointer.removeEventListener('pointercancel', onPointerEnd)
     })
   }
 
