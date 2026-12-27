@@ -74,9 +74,9 @@ function touchEvent(type: string, x: number, y: number): Event {
   return event
 }
 
-function pointerEvent(x: number, y: number): Event {
-  const event = new Event('pointerdown', { cancelable: true })
-  Object.assign(event, { clientX: x, clientY: y })
+function pointerEvent(x: number, y: number, type = 'pointerdown', pointerId = 1): Event {
+  const event = new Event(type, { cancelable: true })
+  Object.assign(event, { clientX: x, clientY: y, pointerId })
   return event
 }
 
@@ -174,6 +174,46 @@ describe('createInput', () => {
     touch.dispatchEvent(pointerEvent(30, 40))
 
     expect(input.snapshot().taps).toEqual([{ x: 20, y: 20 }])
+
+    input.dispose()
+  })
+
+  it('meldet die gehaltene Position in drag, bis der Finger sich hebt', () => {
+    const touch = new EventTarget()
+    const pointer = new EventTarget()
+    const input = createInput({ touch, pointer })
+    expect(input.snapshot().drag).toBeNull()
+
+    touch.dispatchEvent(pointerEvent(30, 40))
+    expect(input.snapshot().drag).toEqual({ x: 30, y: 40 })
+    expect(input.snapshot().drag).toEqual({ x: 30, y: 40 })
+
+    pointer.dispatchEvent(pointerEvent(90, 50, 'pointermove'))
+    const moved = input.snapshot()
+    expect(moved.drag).toEqual({ x: 90, y: 50 })
+    expect(moved.taps).toEqual([])
+
+    pointer.dispatchEvent(pointerEvent(90, 50, 'pointerup'))
+    expect(input.snapshot().drag).toBeNull()
+
+    input.dispose()
+  })
+
+  it('ignoriert Bewegung ohne Druck und folgt nur dem letzten Finger', () => {
+    const touch = new EventTarget()
+    const input = createInput({ touch })
+
+    touch.dispatchEvent(pointerEvent(5, 5, 'pointermove'))
+    expect(input.snapshot().drag).toBeNull()
+
+    touch.dispatchEvent(pointerEvent(10, 10, 'pointerdown', 1))
+    touch.dispatchEvent(pointerEvent(80, 80, 'pointerdown', 2))
+    touch.dispatchEvent(pointerEvent(12, 12, 'pointermove', 1))
+    touch.dispatchEvent(pointerEvent(12, 12, 'pointerup', 1))
+    expect(input.snapshot().drag).toEqual({ x: 80, y: 80 })
+
+    touch.dispatchEvent(pointerEvent(80, 80, 'pointercancel', 2))
+    expect(input.snapshot().drag).toBeNull()
 
     input.dispose()
   })

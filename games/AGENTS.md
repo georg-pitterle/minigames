@@ -30,9 +30,12 @@ Nach dem Anlegen den Dev-Server neu starten — die Entry-Liste entsteht beim Co
 Aktionen sind `up`, `down`, `left`, `right`, `fire`, `pause` — belegt mit Pfeiltasten, WASD,
 Leertaste/Enter und Escape/P. Sie kommen nur von der Tastatur.
 
-- Am Handy gibt es nur `input.taps`: Positionen in CSS-Pixeln relativ zum Canvas, ein Frame
+- Am Handy gibt es `input.taps`: Positionen in CSS-Pixeln relativ zum Canvas, ein Frame
   lang, aus `pointerdown` — funktioniert mit Finger und Maus. Jedes Spiel muss allein mit Tipps
   spielbar sein. Keine Wischgesten.
+- Ziehen über `input.drag` (gehaltene Position oder `null`) ist nur in Spielen mit dem Tag `erwachsene`
+  erlaubt, und nur zusätzlich zum Tippen. Beispiel: `outnumbered/src/main.ts`; dort lenkt nur ein Zug, der
+  in der Schlacht begann, nicht der Finger, der noch auf einer Karte liegt.
 - Richtungen aus Tipps: relativ zur Spielfigur und ihrer Fahrtrichtung. Beispiel:
   `directionToward` in `snake/src/logic.ts` — 135 Grad je Querrichtung, vorn und hinten je 45.
 - Die Seite bewegt sich nicht beim Tippen; das erledigt `runGame`. Details in

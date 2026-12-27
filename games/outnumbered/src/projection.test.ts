@@ -19,6 +19,15 @@ describe('project', () => {
     }
   })
 
+  it('bleibt endlich, wenn der Finger das Bild verlässt', () => {
+    for (const y of [-900, -PHONE.height, 2000]) {
+      const { x, z } = unproject({ x: 195, y }, PHONE)
+      expect(x).toBeCloseTo(WIDTH / 2)
+      expect(z).toBeGreaterThanOrEqual(0)
+      expect(z).toBeLessThanOrEqual(FAR)
+    }
+  })
+
   it('zeigt am Trupp die ganze Feldbreite', () => {
     for (const size of SIZES) {
       expect(project(0, SQUAD_Z, size).x).toBeGreaterThanOrEqual(0)

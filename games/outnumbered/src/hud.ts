@@ -80,7 +80,7 @@ export function drawStart(c: Context, size: Size): void {
   )
   c.fillStyle = '#ffffff'
   for (const text of [
-    'Tippen: Der Trupp läuft hin. Geschossen wird von selbst.',
+    'Ziehen oder tippen: Der Trupp folgt. Geschossen wird von selbst.',
     'Links: Rekruten. Rote Tafeln freischießen oder ausweichen.',
     'Rechts: Tor zerlegen, Fässer kassieren.',
     'Mitte: die Flut aufhalten. Wer seitlich durchbricht, kostet doppelt.',

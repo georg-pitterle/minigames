@@ -46,7 +46,8 @@ export function project(x: number, z: number, size: Size): Spot {
 }
 
 export function unproject(point: Point, size: Size): { x: number; z: number } {
-  const s = (point.y / size.height + 1) / 2
+  // Ein Zug darf das Bild verlassen, die Tiefe bleibt trotzdem im Feld.
+  const s = (clamp(point.y, 0, size.height) / size.height + 1) / 2
   const z = (1 / s - 1) * FAR
   return { x: unwarp(MIDDLE_X + (point.x - size.width / 2) / (unitOf(size) * s), z), z }
 }

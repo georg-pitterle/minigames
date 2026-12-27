@@ -31,6 +31,8 @@ class BattleScene implements Scene {
   #best = this.#scores.best(GAME_ID)
   #clock = 0
   #paused = false
+  /** Nur ein in der Schlacht begonnener Zug lenkt, nicht der Finger, der noch auf einer Karte liegt. */
+  #dragging = false
   #focus = 1
 
   constructor(canvas: HTMLCanvasElement) {
@@ -57,6 +59,8 @@ class BattleScene implements Scene {
     const tap = input.taps.at(-1)
     const fire = input.wasPressed('fire')
 
+    if (!input.drag || this.#paused || this.#state.phase !== 'schlacht') this.#dragging = false
+
     if (this.#paused) {
       if (tap || fire || input.wasPressed('pause')) this.#paused = false
       return
@@ -69,7 +73,9 @@ class BattleScene implements Scene {
     this.#clock += dt
     let target: number | null = null
     if (this.#state.phase === 'schlacht') {
-      if (tap) target = unproject(tap, size).x
+      if (tap && input.drag) this.#dragging = true
+      const point = this.#dragging ? input.drag : tap
+      if (point) target = unproject(point, size).x
     } else if (this.#state.phase === 'karten') {
       this.#pickCard(input, size)
     } else if (tap || fire) {
