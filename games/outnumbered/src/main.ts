@@ -17,7 +17,7 @@ import { type Size, unproject } from './projection'
 import { SOUNDS } from './sounds'
 import { createSprites } from './sprites'
 
-const GAME_ID = 'uebermacht'
+const GAME_ID = 'outnumbered'
 
 class BattleScene implements Scene {
   #canvas: HTMLCanvasElement

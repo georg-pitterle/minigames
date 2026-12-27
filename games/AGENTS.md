@@ -51,7 +51,7 @@ Jedes Spiel hängt `mountHomeButton({ href: import.meta.env.BASE_URL })` aus `@w
 - Spiele mit Pause-Bild, Feier oder Spielende: einfacher Tipp, nur dort sichtbar.
   Beispiele: `ballons`, `memory` und `farben` (neben dem ▶), `snake` und `renner` (Game over),
   `angeln-pro` (immer sichtbar, führt über `onPress` erst zur Levelwahl),
-  `uebermacht` (immer sichtbar, in der Schlacht erst Pause, dann Portal),
+  `outnumbered` (immer sichtbar, in der Schlacht erst Pause, dann Portal),
   `breakout` (Zwischenbildschirm, auf dem nur ▶ und Haus reagieren), `murmelbahn` (sichtbar außer im Lauf;
   im Level führt er über `onPress` zur Levelübersicht, erst dort ins Portal).
 
@@ -79,5 +79,5 @@ Jedes Spiel hängt `mountHomeButton({ href: import.meta.env.BASE_URL })` aus `@w
   `rounds.ts` und ein `draw-*.ts` mit Verweis in `draw-round.ts`. Immer dazu `save.ts`, eine `scene-*.ts` mit
   Verweis in `stage.ts` und Texte in `texts.ts`. Ein Bot-Test muss zeigen, dass
   stumpfes Tippen es nicht löst. Regeln in `docs/superpowers/specs/2026-12-23-angeln-pro-design.md`.
-- Balance in `uebermacht`: Zahlen stehen in `waves.ts`, Karten in `cards.ts`. Nach jeder Änderung muss
+- Balance in `outnumbered`: Zahlen stehen in `waves.ts`, Karten in `cards.ts`. Nach jeder Änderung muss
   `balance.test.ts` grün sein: Der abwägende Bot gewinnt oft, wer in einer Spur stehen bleibt, nie oder selten.
