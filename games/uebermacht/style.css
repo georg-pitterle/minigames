@@ -1,0 +1,34 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #17130f;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Unten links: Oben stehen Welle und Punktestand. `body` davor, weil home.css später lädt. */
+body .walker-home {
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: calc(12px + env(safe-area-inset-left));
+  width: 52px;
+  height: 52px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(20, 15, 10, 0.6);
+  box-shadow: none;
+  color: #ffffff;
+}
+
+body .walker-home__icon {
+  inset: -1px;
+  width: 52px;
+  height: 52px;
+}
+
+body .walker-home__house {
+  stroke-width: 3;
+}
