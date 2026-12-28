@@ -83,4 +83,7 @@ Jedes Spiel hängt `mountHomeButton({ href: import.meta.env.BASE_URL })` aus `@w
   Verweis in `stage.ts` und Texte in `texts.ts`. Ein Bot-Test muss zeigen, dass
   stumpfes Tippen es nicht löst. Regeln in `docs/superpowers/specs/2026-12-23-angeln-pro-design.md`.
 - Balance in `outnumbered`: Zahlen stehen in `waves.ts`, Karten in `cards.ts`. Nach jeder Änderung muss
-  `balance.test.ts` grün sein: Der abwägende Bot gewinnt oft, wer in einer Spur stehen bleibt, nie oder selten.
+  `balance.test.ts` grün sein: Der abwägende Bot hält weit über Welle 10 hinaus durch,
+  wer in einer Spur stehen bleibt oder blind Karten stapelt, nicht. Fässer, Tafeln, Tore und Gegner wachsen
+  über `scaleOf` im selben Takt; die Karten gleichen `toughness` aus. Neue Karten daran messen, ob sie im
+  Mix mit anderen weiter tragen als gar keine.

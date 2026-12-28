@@ -1,8 +1,9 @@
+import { signed } from './format'
 import type { GameEvent } from './logic'
 
 /** Kurzlebiges Beiwerk fürs Bild: Es ändert nichts am Spiel und steht deshalb nicht im Zustand. */
 export type Effect = {
-  kind: 'staub' | 'splitter' | 'text'
+  kind: 'staub' | 'splitter' | 'knall' | 'text'
   x: number
   z: number
   age: number
@@ -32,6 +33,8 @@ export function advanceEffects(
     const { x, z } = event
     if (event.kind === 'gefallen') {
       next.push({ ...base, kind: 'staub', x, z, life: 0.35, drift: rng() - 0.5 })
+    } else if (event.kind === 'granate') {
+      next.push({ ...base, kind: 'knall', x, z, life: 0.45, drift: 0 })
     } else if (event.kind === 'riese' || event.kind === 'tor') {
       for (let i = 0; i < 16; i++) {
         const drift = rng() * 2 - 1
@@ -52,7 +55,7 @@ export function advanceEffects(
       kind: 'text',
       life: 0.9,
       drift: rng() - 0.5,
-      text: value > 0 ? `+${value}` : `−${-value}`,
+      text: signed(value),
       good: value > 0,
     })
   }

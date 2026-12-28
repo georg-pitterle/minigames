@@ -1,4 +1,17 @@
-import { type CardId, type Deck, drawCards, emptyDeck } from './cards'
+import {
+  barrelCount,
+  type CardId,
+  type Deck,
+  drawCards,
+  emptyDeck,
+  fireRate,
+  grenadeForce,
+  lossRate,
+  plateBonus,
+  ramForce,
+  supply,
+  wirePace,
+} from './cards'
 import {
   approach,
   clamp,
@@ -31,12 +44,12 @@ export type Bullet = { x: number; z: number; damage: number }
 /** Negative Tafeln kosten Soldaten; Beschuss dreht sie bis `cap` ins Plus. */
 export type Plate = { z: number; value: number; cap: number }
 export type Barrel = { z: number; value: number }
-export type Gate = { index: number; hp: number; maxHp: number; wait: number }
+export type Gate = { hp: number; maxHp: number; wait: number }
 
 /** Was in diesem Schritt passiert ist — für Ton und Effekte. Gilt genau einen Schritt. */
 export type GameEvent =
   | { kind: 'schuss' | 'tor' | 'welle' | 'sieg' | 'ende'; x: number; z: number }
-  | { kind: 'gefallen' | 'riese'; x: number; z: number }
+  | { kind: 'gefallen' | 'riese' | 'granate'; x: number; z: number }
   | { kind: 'plus' | 'fass' | 'minus' | 'schlag'; x: number; z: number; value: number }
 
 export type Phase = 'start' | 'schlacht' | 'karten' | 'sieg' | 'aus'
@@ -60,6 +73,8 @@ export type GameState = {
   /** Bruchteile, die zwischen den Schritten übrig bleiben. */
   shotDebt: number
   lossDebt: number
+  /** Zeit bis zur nächsten Granate. */
+  grenadeWait: number
   platesMade: number
   nextId: number
   events: GameEvent[]
@@ -80,7 +95,6 @@ const PLATE_START = 25
 const CURSE_EVERY = 6
 const BARREL_GAP = 2.1
 const BARREL_SPEED = 3.4
-const BARRELS = 3
 const GATE_WAIT = 3
 const HOMING = 0.42
 /** Wer so weit neben dem Trupp durchbricht, fällt ihm in die Flanke und kostet doppelt. */
@@ -88,6 +102,8 @@ const FLANK = 1.4
 const GIANT_PAUSE = 1.1
 const ROW = 12
 const ROW_GAP = 0.42
+const GRENADE_EVERY = 4
+const GRENADE_RADIUS = 1.2
 const GIANT_KILLS = 25
 
 export function halfWidth(count: number): number {
@@ -96,7 +112,7 @@ export function halfWidth(count: number): number {
 
 /** Schaden des ganzen Trupps pro Sekunde. */
 export function firepower(state: GameState): number {
-  return state.squad.count * SHOTS_PER_SOLDIER * 1.25 ** state.deck.schnellfeuer
+  return state.squad.count * SHOTS_PER_SOLDIER * fireRate(state.deck)
 }
 
 function createWave(number: number, firstId: number, startZ: number, rng: Rng): Enemy[] {
@@ -134,20 +150,20 @@ function createWave(number: number, firstId: number, startZ: number, rng: Rng): 
   return enemies
 }
 
-function makeGate(index: number): Gate {
-  const hp = gateHp(index)
-  return { index, hp, maxHp: hp, wait: 0 }
+function makeGate(wave: number): Gate {
+  const hp = gateHp(wave)
+  return { hp, maxHp: hp, wait: 0 }
 }
 
-function makeBarrels(index: number, deck: Deck): Barrel[] {
-  return Array.from({ length: BARRELS + deck.fassbinder }, (_, i) => ({
+function makeBarrels(wave: number, deck: Deck): Barrel[] {
+  return Array.from({ length: barrelCount(deck) }, (_, i) => ({
     z: GATE_Z + 1.5 + i * BARREL_GAP,
-    value: barrelValue(index),
+    value: barrelValue(wave),
   }))
 }
 
 function makePlate(z: number, made: number, state: { wave: number; deck: Deck }): Plate {
-  const value = plateValue(state.wave) + state.deck.werbung
+  const value = plateValue(state.wave) * plateBonus(state.deck)
   const cursed = made > 12 && made % CURSE_EVERY === 0
   return cursed ? { z, value: -8 * value, cap: 8 * value } : { z, value, cap: value }
 }
@@ -167,14 +183,15 @@ export function createGame(rng: Rng): GameState {
     enemies,
     bullets: [],
     plates,
-    gate: makeGate(0),
-    barrels: makeBarrels(0, deck),
+    gate: makeGate(1),
+    barrels: makeBarrels(1, deck),
     deck,
     hand: [],
     kills: 0,
     peak: 1,
     shotDebt: 0,
     lossDebt: 0,
+    grenadeWait: GRENADE_EVERY,
     platesMade: plates.length,
     nextId: enemies.length,
     events: [],
@@ -187,7 +204,7 @@ export function proceed(state: GameState, rng: Rng): GameState {
   if (state.phaseTime < LOCK) return state
   if (state.phase === 'aus') return { ...createGame(rng), phase: 'schlacht' }
   if (state.phase === 'sieg') {
-    return { ...state, phase: 'karten', phaseTime: 0, hand: drawCards(rng) }
+    return { ...state, phase: 'karten', phaseTime: 0, hand: drawCards(rng, state.deck) }
   }
   return state
 }
@@ -197,11 +214,8 @@ export function chooseCard(state: GameState, index: number, rng: Rng): GameState
   if (state.phase !== 'karten' || state.phaseTime < LOCK || card === undefined) return state
 
   const deck = { ...state.deck, [card]: state.deck[card] + 1 }
-  const count =
-    card === 'verstaerkung'
-      ? state.squad.count + Math.max(10, Math.round(state.squad.count * 0.35))
-      : state.squad.count
   const wave = state.wave + 1
+  const count = state.squad.count + Math.round(supply(deck) * barrelValue(wave))
   const enemies = createWave(wave, state.nextId, 18, rng)
   // Steht das Tor noch, kommt das neue Fass gleich hinten in die Reihe.
   const last = state.barrels.at(-1)
@@ -273,7 +287,7 @@ function shoot(state: GameState, squad: GameState['squad'], dt: number, rng: Rng
 
 function march(enemy: Enemy, state: GameState, squad: GameState['squad'], dt: number): Enemy {
   const open = enemy.z < GATE_Z
-  const slow = open ? 0.8 ** state.deck.stacheldraht : 1
+  const slow = enemy.z < RANGE_Z - 5 ? wirePace(state.deck) : 1
   const pace = waveOf(state.wave).speed * slow * (enemy.kind === 'riese' ? 0.85 : 1)
   if (enemy.kind === 'riese' && enemy.z <= SQUAD_Z + 0.9) {
     return { ...enemy, x: approach(enemy.x, squad.x, HOMING * dt), windup: enemy.windup - dt }
@@ -293,7 +307,9 @@ function hitThings(state: GameState, dt: number): GameState {
   const gate = { ...state.gate }
   const bullets: Bullet[] = []
   const reach = BULLET_SPEED * dt
-  const ram = 1.6 ** state.deck.rammbock
+  // Mit den Wellen etwas zäher: Sonst drehte ein großer Trupp jede Tafel nebenbei.
+  const curse = Math.min(3, 0.55 + 0.3 * (state.wave - 1))
+  const ram = ramForce(state.deck)
 
   for (const bullet of state.bullets) {
     const { x, z } = bullet
@@ -315,8 +331,9 @@ function hitThings(state: GameState, dt: number): GameState {
       }
       if (hit < 0) break
       const left = hp[hit] ?? 0
-      hp[hit] = left - damage
-      damage -= left
+      const force = state.enemies[hit]?.kind === 'riese' ? ram : 1
+      hp[hit] = left - damage * force
+      damage -= left / force
     }
     if (damage <= 0) continue
 
@@ -325,8 +342,7 @@ function hitThings(state: GameState, dt: number): GameState {
         (plate) => plate.value < plate.cap && plate.z >= z - 0.2 && plate.z <= end,
       )
       if (cursed) {
-        // Je höher die Welle, desto zäher: Sonst drehte ein großer Trupp jede Tafel nebenbei.
-        cursed.value = Math.min(cursed.cap, cursed.value + damage / waveOf(state.wave).hp)
+        cursed.value = Math.min(cursed.cap, cursed.value + damage / curse)
         continue
       }
     }
@@ -338,6 +354,7 @@ function hitThings(state: GameState, dt: number): GameState {
     if (end < RANGE_Z) bullets.push({ x, z: end, damage })
   }
 
+  const grenadeWait = throwGrenade(state, hp, events, dt)
   let kills = state.kills
   const enemies: Enemy[] = []
   state.enemies.forEach((enemy, i) => {
@@ -350,7 +367,29 @@ function hitThings(state: GameState, dt: number): GameState {
     kills += giant ? GIANT_KILLS : 1
     events.push({ kind: giant ? 'riese' : 'gefallen', x: enemy.x, z: enemy.z })
   })
-  return { ...state, bullets, enemies, plates, gate, kills, events }
+  return { ...state, bullets, enemies, plates, gate, kills, grenadeWait, events }
+}
+
+/** Trifft die vorderste Reihe, egal wo der Trupp steht. Zieht von `hp` ab, gibt die Wartezeit zurück. */
+function throwGrenade(state: GameState, hp: number[], events: GameEvent[], dt: number): number {
+  const force = grenadeForce(state.deck)
+  if (force === 0) return state.grenadeWait
+  const wait = state.grenadeWait - dt
+  if (wait > 0) return wait
+  let front: Enemy | null = null
+  state.enemies.forEach((enemy, i) => {
+    if ((hp[i] ?? 0) > 0 && enemy.z < (front?.z ?? RANGE_Z)) front = enemy
+  })
+  if (!front) return 0
+  // Etwas hinter dem Vordersten, damit nicht die halbe Wirkung ins Leere geht.
+  const { x, z } = front as Enemy
+  const center = z + GRENADE_RADIUS * 0.6
+  const damage = firepower(state) * force
+  state.enemies.forEach((enemy, i) => {
+    if (Math.hypot(enemy.x - x, enemy.z - center) < GRENADE_RADIUS) hp[i] = (hp[i] ?? 0) - damage
+  })
+  events.push({ kind: 'granate', x, z: center })
+  return GRENADE_EVERY
 }
 
 /** Bewegt Tafeln und Fässer und sammelt ein, was den Trupp erreicht. */
@@ -393,8 +432,8 @@ function collect(state: GameState, dt: number): GameState {
     if (barrels.length === 0) {
       gate = { ...gate, wait: gate.wait + dt }
       if (gate.wait >= GATE_WAIT) {
-        gate = makeGate(gate.index + 1)
-        barrels = makeBarrels(gate.index, state.deck)
+        gate = makeGate(state.wave)
+        barrels = makeBarrels(state.wave, state.deck)
       }
     }
   }
@@ -414,7 +453,7 @@ function collect(state: GameState, dt: number): GameState {
 
 function clash(state: GameState): GameState {
   const events = [...state.events]
-  const care = 0.8 ** state.deck.sanitaeter
+  const care = lossRate(state.deck)
   let { lossDebt, kills } = state
   let lost = 0
   const strike = (enemy: Enemy, bite: number) => {
@@ -455,7 +494,7 @@ function finish(state: GameState, rng: Rng): GameState {
     phase: won ? 'sieg' : 'karten',
     phaseTime: 0,
     bullets: [],
-    hand: won ? [] : drawCards(rng),
+    hand: won ? [] : drawCards(rng, state.deck),
     events: [...state.events, { kind: won ? 'sieg' : 'welle', x: MIDDLE_X, z: GATE_Z }],
   }
 }
