@@ -33,8 +33,9 @@ Bewusst ohne Spiel-Engine. Klingt eine Aufgabe nach Phaser oder PixiJS: erst fra
     Dev-Server liefert die Originale.
   - `offline-cache.ts` schreibt `dist/sw.js` und hängt die Registrierung an jede Seite. Der
     Service Worker hält jede gebaute Datei im Cache; die Cache-Version ist ein Hash über den
-    Build. Jedes Release mit geänderten Dateien ersetzt den Cache beim nächsten Seitenaufruf,
-    die neue Fassung erscheint ab dem Aufruf danach. Nur im Build, nie im Dev-Server.
+    Build. HTML kommt zuerst aus dem Netz (höchstens 2 s, sonst aus dem Cache), alles andere aus dem
+    Cache: Ein Release erscheint so beim ersten Aufruf, offline läuft weiter alles. Nur im Build,
+    nie im Dev-Server.
   - `web-app.ts` macht den Build installierbar (PWA, `standalone`, Scope `/`): schreibt
     `dist/manifest.webmanifest` und rendert `hub/app-icon.svg` per sharp zu `dist/icons/*.png`,
     verlinkt beides in jeder Seite. Steht in `vite.config.ts` vor `offline-cache`, damit die
