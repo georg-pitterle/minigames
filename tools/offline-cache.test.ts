@@ -1,9 +1,10 @@
 import { runInNewContext } from 'node:vm'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   type BuiltFile,
   CACHE_PREFIX,
   cacheVersion,
+  PAGE_TIMEOUT_MS,
   precacheUrls,
   renderServiceWorker,
 } from './offline-cache'
@@ -60,7 +61,12 @@ type FakeEvent = {
 }
 
 /** Führt sw.js mit nachgebauten Browser-Objekten aus und gibt Zugriff auf Caches und Listener. */
-function startWorker(version: string, urls: string[], oldCaches: string[] = []) {
+function startWorker(
+  version: string,
+  urls: string[],
+  oldCaches: string[] = [],
+  net: (url: string) => Promise<unknown> = () => Promise.reject(new Error('offline')),
+) {
   const listeners = new Map<string, Listener>()
   const stores = new Map<string, Map<string, string>>(oldCaches.map((name) => [name, new Map()]))
   const fetched: { url: string }[] = []
@@ -103,7 +109,10 @@ function startWorker(version: string, urls: string[], oldCaches: string[] = []) 
       keys: () => Promise.resolve([...stores.keys()]),
       delete: (name: string) => Promise.resolve(stores.delete(name)),
     },
-    fetch: (request: { url: string }) => Promise.resolve(`net:${request.url}`),
+    fetch: (request: string | { url: string }) =>
+      net(typeof request === 'string' ? request : request.url),
+    Error,
+    setTimeout,
   })
 
   async function dispatch(type: string, request?: FakeEvent['request']) {
@@ -142,7 +151,40 @@ describe('renderServiceWorker', () => {
     expect([...worker.stores.keys()].sort()).toEqual(['fremd', `${CACHE_PREFIX}v2`])
   })
 
-  it('beantwortet gecachte URLs aus dem Cache, auch ohne index.html', async () => {
+  const page = { method: 'GET', url: 'https://games.example/games/snake/' }
+
+  it('holt Seiten zuerst aus dem Netz, damit ein Release sofort erscheint', async () => {
+    const fresh = { ok: true, redirected: false }
+    const worker = startWorker('v2', urls, [], () => Promise.resolve(fresh))
+    await worker.dispatch('install')
+    expect(await worker.dispatch('fetch', page)).toBe(fresh)
+  })
+
+  it('nimmt die gecachte Seite bei Serverfehler und Umleitung', async () => {
+    for (const bad of [
+      { ok: false, redirected: false, status: 503 },
+      { ok: true, redirected: true, status: 200 },
+    ]) {
+      const worker = startWorker('v2', urls, [], () => Promise.resolve(bad))
+      await worker.dispatch('install')
+      expect(await worker.dispatch('fetch', page)).toBe('cache:/games/snake/index.html')
+    }
+  })
+
+  it('wartet nicht endlos auf ein lahmes Netz', async () => {
+    vi.useFakeTimers()
+    try {
+      const worker = startWorker('v2', urls, [], () => new Promise(() => {}))
+      await worker.dispatch('install')
+      const response = worker.dispatch('fetch', page)
+      await vi.advanceTimersByTimeAsync(PAGE_TIMEOUT_MS)
+      expect(await response).toBe('cache:/games/snake/index.html')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('beantwortet ohne Netz alles aus dem Cache, auch ohne index.html', async () => {
     const worker = startWorker('v2', urls)
     await worker.dispatch('install')
     const get = (url: string) => worker.dispatch('fetch', { method: 'GET', url })

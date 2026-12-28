@@ -4,6 +4,9 @@ import type { Plugin } from 'vite'
 export const SERVICE_WORKER_FILE = 'sw.js'
 export const CACHE_PREFIX = 'walkergames-'
 
+/** So lange darf das Netz für eine Seite brauchen, bevor die gecachte Fassung kommt. */
+export const PAGE_TIMEOUT_MS = 2000
+
 export type BuiltFile = { fileName: string; content: string | Uint8Array }
 
 /**
@@ -35,13 +38,30 @@ export function cacheVersion(files: readonly BuiltFile[]): string {
 
 /**
  * Quelltext des Service Workers. Beim Installieren lädt er jede URL frisch am HTTP-Cache vorbei,
- * beim Aktivieren löscht er ältere WalkerGames-Caches. Anfragen auf gecachte URLs beantwortet er
- * aus dem Cache, alles andere geht unverändert ans Netz. `/games/snake/` steht für
- * `/games/snake/index.html`.
+ * beim Aktivieren löscht er ältere WalkerGames-Caches.
+ *
+ * HTML-Seiten kommen zuerst aus dem Netz, damit ein Release beim ersten Aufruf erscheint. Ist das
+ * Netz weg, langsamer als `PAGE_TIMEOUT_MS` oder antwortet es mit einem Fehler, kommt die Seite aus
+ * dem Cache. Die übrigen gecachten Dateien kommen immer von dort: Skripte, Styles und Fotos tragen einen
+ * Hash im Namen, eine neue Seite verlangt also neue Dateien, und die kennt der alte Cache nicht —
+ * sie gehen wie alles Unbekannte ans Netz. `/games/snake/` steht für `/games/snake/index.html`.
  */
 export function renderServiceWorker(version: string, urls: readonly string[]): string {
   return `const CACHE = ${JSON.stringify(CACHE_PREFIX + version)}
 const URLS = new Set(${JSON.stringify(urls)})
+
+const cached = (path) => caches.open(CACHE).then((cache) => cache.match(path))
+
+// Am HTTP-Cache vorbei: GitHub Pages lässt Seiten sonst zehn Minuten alt werden.
+// Umgeleitete Antworten lehnt der Browser bei Seitenaufrufen ab, deshalb zählen sie als Fehler.
+const freshPage = (url) =>
+  new Promise((resolve, reject) => {
+    setTimeout(() => reject(new Error('timeout')), ${PAGE_TIMEOUT_MS})
+    fetch(url, { cache: 'no-cache' }).then((response) => {
+      if (response.ok && !response.redirected) resolve(response)
+      else reject(new Error('status ' + response.status))
+    }, reject)
+  })
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -75,10 +95,9 @@ self.addEventListener('fetch', (event) => {
   const path = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname
   if (!URLS.has(path)) return
   event.respondWith(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.match(path))
-      .then((cached) => cached || fetch(request)),
+    path.endsWith('.html')
+      ? freshPage(request.url).catch(() => cached(path).then((page) => page || fetch(request)))
+      : cached(path).then((file) => file || fetch(request)),
   )
 })
 `
