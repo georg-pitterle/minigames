@@ -1,5 +1,6 @@
 import type { Effect } from './effects'
 import { FAR, GATE_Z, LEFT_X, RIGHT_X, SQUAD_Z } from './field'
+import { number, signed } from './format'
 import { type Enemy, type GameState, halfWidth } from './logic'
 import { project, type Size } from './projection'
 import type { Sprites } from './sprites'
@@ -10,10 +11,6 @@ export type View = { c: Context; size: Size; clock: number; sprites: Sprites }
 const FONT = 'system-ui, sans-serif'
 const MAX_FIGURES = 90
 const GOLDEN = Math.PI * (3 - Math.sqrt(5))
-
-export function number(value: number): string {
-  return Math.ceil(value).toLocaleString('de-AT')
-}
 
 /** Weiße Schrift mit dunklem Rand, lesbar auf jedem Untergrund. */
 export function label(
@@ -68,7 +65,8 @@ function drawPlates({ c, size }: View, state: GameState): void {
     for (const side of [-1, 1]) {
       c.fillRect(x + (side * w) / 2 - unit * 0.04, y - h * 1.12, unit * 0.08, h * 1.12)
     }
-    label(c, good ? `+${value}` : `−${-value}`, x, y - h * 0.48, unit * 0.62)
+    const text = signed(value)
+    label(c, text, x, y - h * 0.48, unit * Math.min(0.62, 2.9 / text.length))
   }
 }
 
@@ -82,7 +80,8 @@ function drawBarrels({ c, size, clock, sprites }: View, state: GameState, behind
     const h = (w * 200) / 300
     const bob = rolling ? Math.sin(clock * 16 + barrel.z) * unit * 0.05 : 0
     c.drawImage(sprites.barrel, x - w / 2, y - h * 0.86 + bob, w, h)
-    label(c, `+${number(barrel.value)}`, x, y - h * 0.38 + bob, unit * 0.66)
+    const text = signed(barrel.value)
+    label(c, text, x, y - h * 0.38 + bob, unit * Math.min(0.66, 3 / text.length))
   }
 }
 
@@ -206,6 +205,16 @@ function drawEffects({ c, size }: View, effects: readonly Effect[]): void {
       c.arc(x + effect.drift * unit * t, y - unit * 0.4, unit * (0.12 + 0.3 * t), 0, Math.PI * 2)
       c.globalAlpha *= 0.6
       c.fill()
+    } else if (effect.kind === 'knall') {
+      const r = unit * 1.3 * Math.sqrt(t)
+      c.fillStyle = '#ffb52e'
+      c.globalAlpha *= 0.55
+      c.beginPath()
+      c.ellipse(x, y - unit * 0.3, r, r * 0.7, 0, 0, Math.PI * 2)
+      c.fill()
+      c.strokeStyle = '#fff3b8'
+      c.lineWidth = unit * 0.12 * (1 - t)
+      c.stroke()
     } else if (effect.kind === 'splitter') {
       const fall = unit * (3.2 * t - 4.2 * t * t)
       c.fillStyle = effect.drift > 0 ? '#c98a45' : '#7d3a1c'

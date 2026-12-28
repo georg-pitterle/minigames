@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { emptyDeck } from './cards'
+import { type CardId, drawCards, emptyDeck } from './cards'
 import { LEFT_X, MIDDLE_X, RIGHT_X, SQUAD_Z } from './field'
 import { chooseCard, createGame, type Enemy, type GameState, LOCK, proceed, step } from './logic'
-import { LAST_WAVE } from './waves'
+import { seeded } from './random'
+import { barrelValue, LAST_WAVE } from './waves'
 
 const DT = 1 / 60
 const half = () => 0.5
@@ -92,7 +93,7 @@ describe('Einsammeln', () => {
   })
 
   it('stellt danach ein stärkeres Tor auf', () => {
-    const state = battle({ squad: at(LEFT_X), barrels: [] })
+    const state = battle({ wave: 3, squad: at(LEFT_X), barrels: [] })
     const next = run({ ...state, gate: { ...state.gate, hp: 0 } }, 3.1)
     expect(next.gate.hp).toBeGreaterThan(999)
     expect(next.barrels[0]?.value).toBeGreaterThan(33)
@@ -118,6 +119,45 @@ describe('Nahkampf', () => {
     const next = run(battle({ enemies }), DT)
     expect(next.phase).toBe('aus')
     expect(next.squad.count).toBe(0)
+  })
+})
+
+describe('Karten', () => {
+  const pick = (card: CardId, patch: Partial<GameState> = {}) =>
+    chooseCard({ ...battle(patch), phase: 'karten', phaseTime: 1, hand: [card] }, 0, half)
+
+  it('wirken in später Welle so stark wie in früher', () => {
+    const gain = (wave: number) =>
+      (pick('verstaerkung', { wave }).squad.count - 1) / barrelValue(wave + 1)
+    expect(gain(2)).toBeCloseTo(0.3, 1)
+    expect(gain(40)).toBeCloseTo(0.3)
+  })
+
+  it('liefern Verstärkung vor jeder weiteren Welle nach', () => {
+    const deck = { ...emptyDeck(), verstaerkung: 10 }
+    expect(pick('rammbock', { deck }).squad.count).toBe(1 + 3 * barrelValue(2))
+  })
+
+  it('werfen Granaten auf die vorderste Reihe, egal wo der Trupp steht', () => {
+    const state = battle({
+      squad: at(RIGHT_X, 1000),
+      deck: { ...emptyDeck(), granaten: 1 },
+      grenadeWait: 0,
+      enemies: [enemy({ z: 12 }), enemy({ z: 12.5 }), enemy({ z: 19 })],
+    })
+    const next = step(state, { dt: DT, steer: 0, target: null }, half)
+    expect(next.enemies.map((e) => Math.round(e.z))).toEqual([19])
+    expect(next.grenadeWait).toBeGreaterThan(3)
+  })
+
+  it('kommen ausgereizt nicht mehr in die Auswahl', () => {
+    const deck = { ...emptyDeck(), stacheldraht: 3, sanitaeter: 4, fassbinder: 4 }
+    const rng = seeded(3)
+    for (let i = 0; i < 50; i++) {
+      const hand = drawCards(rng, deck)
+      expect(new Set(hand).size).toBe(3)
+      expect(hand).not.toContain('stacheldraht')
+    }
   })
 })
 

@@ -1,5 +1,6 @@
 import { CARD_TEXTS } from './cards'
-import { label, number } from './draw'
+import { label } from './draw'
+import { number } from './format'
 import { cardRects } from './layout'
 import { type GameState, LOCK } from './logic'
 import type { Size } from './projection'
@@ -103,7 +104,9 @@ export function drawCards(c: Context, state: GameState, focus: number, size: Siz
   rects.forEach((rect, i) => {
     const id = state.hand[i]
     if (!id) return
-    const { title, effect, joke } = CARD_TEXTS[id]
+    const { title, effect, joke, total } = CARD_TEXTS[id]
+    const next = { ...state.deck, [id]: state.deck[id] + 1 }
+    const change = `${effect}: ${total(state.deck)} → ${total(next)}`
     const middle = rect.x + rect.width / 2
     const fill = c.createLinearGradient(0, rect.y, 0, rect.y + rect.height)
     fill.addColorStop(0, '#2f6fb8')
@@ -118,7 +121,7 @@ export function drawCards(c: Context, state: GameState, focus: number, size: Siz
     const owned = state.deck[id] > 0 ? ` ×${state.deck[id] + 1}` : ''
     label(c, `${title}${owned}`, middle, rect.y + rect.height * 0.24, 21)
     c.fillStyle = '#ffffff'
-    const after = lines(c, effect, middle, rect.y + rect.height * 0.52, rect.width - 24, 16)
+    const after = lines(c, change, middle, rect.y + rect.height * 0.52, rect.width - 24, 16)
     c.fillStyle = 'rgba(210, 232, 255, 0.75)'
     lines(c, joke, middle, Math.max(after, rect.y + rect.height * 0.78), rect.width - 24, 13)
   })
